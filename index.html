@@ -226,6 +226,13 @@ return maplibregl$1;
              line-height: 1.3; padding: 9px 12px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.35); pointer-events: none;
              transform: translateY(-50%); opacity: 0; transition: opacity .15s; }
   #btn-tip.show { opacity: 1; }
+  /* V1.18: monument popup stays small like Trekta's Tesco card, even with
+     large system fonts / high contrast. Map controls sit above it. */
+  .maplibregl-popup { z-index: 2; max-width: min(230px, 74vw) !important; }
+  .maplibregl-popup-content { padding: 10px 12px !important; border-radius: 12px;
+    max-width: min(230px, 74vw); box-sizing: border-box; overflow-wrap: break-word; }
+  .maplibregl-popup-close-button { font-size: 18px; line-height: 1; padding: 2px 7px; border: none; background: none; }
+  .sb-popup-name { outline: none !important; border: none !important; box-shadow: none !important; }
 </style>
 <style>
   /* Map page collapsible panel headers — flex, title left, chevron right */
@@ -1445,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.17.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.18.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26329,34 +26336,61 @@ function sbUpdateMonumentsList(){
    Details (or tapping the name) opens the warm expandable detail card. */
 let sbPopup=null;
 function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null}
+/* V1.18: popup shows a short name only; the full legal name is in Details.
+   Long descriptive names (Carn Brea) reduce to their place name where the
+   name itself carries one, else a word-boundary shortening. Nothing invented. */
+function sbPopupName(name){
+ const full=String(name||'');const s=sbShort(full);
+ if(s.length<=36)return s;
+ const colon=s.split(':')[0].trim();
+ if(colon.length>=3&&colon.length<=36)return colon;
+ const known=full.match(/known as ['\u2018]?([^',.]{3,36})/i);
+ if(known)return known[1].trim();
+ const tail=full.match(/\b(?:on|at|near)\s+([A-Z][A-Za-z'\-]+(?:\s+(?:[A-Z][A-Za-z'\-]+|of|the|de)){0,3})\s*$/);
+ if(tail&&tail[1].length<=36)return tail[1].trim();
+ let cut=s.slice(0,34);const sp=cut.lastIndexOf(' ');
+ if(sp>12)cut=cut.slice(0,sp);
+ return cut.trim()+'\u2026'}
+/* Anchor the popup so it stays inside the map and clear of the right-hand
+   control stack: near the right edge it opens to the left of the point,
+   near the bottom it opens above the point (Details never cut off). */
+function sbPopupAnchor(mp,lngLat){
+ try{const c=mp.getCanvas();const pt=mp.project(lngLat);
+  const w=c.clientWidth||360,h=c.clientHeight||500;
+  const horiz=pt.x>w-120?'right':(pt.x<110?'left':'');
+  const vert=pt.y>h-210?'bottom':(pt.y<150?'top':'');
+  if(vert&&horiz)return vert+'-'+horiz;
+  return vert||horiz||'bottom';
+ }catch(e){return 'bottom'}}
 function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
  const badge=v?SB().doneCap:'Not '+SB().doneWord;
  const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';
  const div=document.createElement('div');
- div.style.cssText='font-family:system-ui,sans-serif;min-width:160px;max-width:220px;';
+ div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
  div.innerHTML=
-  '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'+
+  '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;padding-right:14px;">'+
   '<div style="width:24px;height:24px;border-radius:50%;background:'+(v?'#15803d':'#7c3aed')+';border:2px solid '+badgeBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+
   '<i class="fas fa-landmark" style="font-size:10px;color:#fff;"></i></div>'+
-  '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-size:13px;font-weight:700;color:#111;line-height:1.2;">'+escapeHtml(sbShort(m.name))+'</button></div>'+
-  '<div style="font-size:11px;color:#555;margin-bottom:4px;">Scheduled Monument'+
+  '<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(m.name))+'</div></div>'+
+  '<div style="font-size:11px;color:#555;margin-bottom:4px;line-height:1.35;">Scheduled Monument'+
   (typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'')+
   (pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):'')+'</div>'+
   '<div style="display:inline-block;font-size:10px;font-weight:600;padding:2px 6px;border-radius:9px;background:'+badgeBg+';color:'+badgeFg+';margin-bottom:6px;">'+badge+'</div>'+
-  '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="display:block;width:100%;padding:7px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
+  '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="display:block;width:100%;padding:8px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
  return div}
 function sbShowPopup(mp,m,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbOpenDetail(m.id);return}
  sbCloseDetail();sbClosePopup();
- sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'240px'})
-  .setLngLat(lngLat||[m.lon,m.lat]).setDOMContent(sbPopupDiv(m)).addTo(mp)}
+ const ll=lngLat||[m.lon,m.lat];
+ sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'230px',anchor:sbPopupAnchor(mp,ll),offset:10})
+  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp)}
 function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbSmCard(name,link);return}
  sbCloseDetail();sbClosePopup();
  const div=document.createElement('div');
- div.style.cssText='font-family:system-ui,sans-serif;min-width:160px;max-width:220px;';
- div.innerHTML='<strong style="font-size:13px;color:#111;line-height:1.2;">'+escapeHtml(sbShort(name))+'</strong>'+
+ div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
+ div.innerHTML='<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;padding-right:14px;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(name))+'</div>'+
   '<div style="font-size:11px;color:#555;margin:4px 0 6px;">Scheduled Monument</div>'+
-  '<button type="button" onclick="sbSmCardFromPopup()" style="display:block;width:100%;padding:7px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
- sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'240px'})
+  '<button type="button" onclick="sbSmCardFromPopup()" style="display:block;width:100%;padding:8px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
+ sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'230px',anchor:sbPopupAnchor(mp,lngLat),offset:10})
   .setLngLat(lngLat).setDOMContent(div).addTo(mp);
  sbPopup._sbSm={name:name,link:link}}
 function sbSmCardFromPopup(){const d=sbPopup&&sbPopup._sbSm;sbClosePopup();if(d)sbSmCard(d.name,d.link)}
