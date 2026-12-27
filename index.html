@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.1.0';         // change whenever you publish (also the header)
+const APP_VERSION = '1.2.0';         // change whenever you publish (also the header)
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
 
@@ -6140,7 +6140,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home shows how many monuments you have visited and the nearest unvisited one. The Monuments tab lists all 20,007 Scheduled Monuments in England. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for its full name. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab lists all 20,007 Scheduled Monuments in England. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for its full name. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Parking shown from OpenStreetMap is a hint, not a promise.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
@@ -16561,7 +16561,7 @@ function renderHomePage() {
 
     <!-- App hero image -->
     <div class="mb-6">
-        <img src="assets/London.png" alt="Stone Botherer — Map Your World" class="w-full rounded-xl shadow-md" style="max-height:200px;object-fit:cover;object-position:center top;">
+        <img src="icon.svg" alt="Stone Botherer" class="w-full rounded-xl shadow-md" style="max-height:140px;object-fit:contain;object-position:center;">
     </div>
 
     <h2 class="text-3xl font-bold text-primary mb-2">Home</h2>
@@ -26104,7 +26104,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
 
 <script>
-/* Stone Botherer V1.0 — Stone Botherer copy adapted. Stones/Trigs switch in engine. */
+/* Stone Botherer V1.2 — Trekta copy adapted; Home is Trekta My Maps. Stones/Trigs switch in engine. */
 const SB_MODES={
  stones:{offered:true,listFile:'monuments.json',placeWord:'Monuments',placeOne:'monument',doneWord:'visited',doneCap:'Visited',undoneWord:'unvisited',marker:'circle',redAreas:true,appName:'Stone Botherer'},
  trigs:{offered:false,listFile:'trig-points.json',placeWord:'Trig Points',placeOne:'trig point',doneWord:'bagged',doneCap:'Bagged',undoneWord:'unbagged',marker:'triangle',redAreas:false,appName:'Trig Bagger'}
@@ -26128,8 +26128,8 @@ function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(la
 function sbInBounds(w,s,e,n,cap){const out=[];const i0=Math.floor(s/SB_CELL),i1=Math.floor(n/SB_CELL),j0=Math.floor(w/SB_CELL),j1=Math.floor(e/SB_CELL);
  if((i1-i0+1)*(j1-j0+1)>400)return out;
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cell=sbCells.get(i+'/'+j);if(!cell)continue;for(const m of cell){if(m.lon>=w&&m.lon<=e&&m.lat>=s&&m.lat<=n){out.push(m);if(out.length>=(cap||400))return out}}}return out}
-function sbEnsureOpenMap(){try{if(!Array.isArray(maps))return null;let m=maps.find(x=>x&&x.status==='Open');if(m)return m;
- if(maps.length){maps[0].status='Open';return maps[0]}
+function sbEnsureOpenMap(force){try{if(!Array.isArray(maps))return null;let m=maps.find(x=>x&&x.status==='Open');if(m)return m;
+ if(maps.length){if(!force)return null;maps[0].status='Open';if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();return maps[0]}
  m={id:'sb-main',name:'Stone Botherer',status:'Open',targets:[],tracks:[],finds:[],photos:[],photoData:'',dateCreated:new Date().toISOString()};
  maps.unshift(m);if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();return m}catch(e){return null}}
 function sbCard(m,pos){const v=sbVisits()[m.id];const d=pos?sbDist(pos.lat,pos.lon,m.lat,m.lon):null;
@@ -26178,8 +26178,10 @@ function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl bg-green-600 text-white font-bold" onclick="sbMarkVisited('${m.id}')">${v.date?'Update visit':'Mark '+SB().doneWord}</button>
  <button type="button" class="py-3 rounded-xl bg-primary text-white font-bold" onclick="sbShowOnMap('${m.id}')">Show on map</button>
+ <button type="button" class="py-3 rounded-xl bg-white border-2 border-green-700 text-green-800 font-bold" onclick="sbAddToMapPanel('${m.id}')">Add to map</button>
  <button type="button" class="py-3 rounded-xl bg-white border-2 border-primary text-primary font-bold" onclick="sbPlanRoute('${m.id}')">Plan route to here</button>
  <label class="py-3 rounded-xl bg-white border-2 border-gray-300 font-bold text-center cursor-pointer">Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label></div>
+ <div id="sb-addmap"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
  <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div>`;
  document.body.appendChild(el);sbShowPhoto(m.id)}
@@ -26187,12 +26189,78 @@ function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e
 function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementById('sb-notes')||{}).value||'';
  v[id]=Object.assign({},v[id],{date:(v[id]&&v[id].date)||new Date().toISOString().slice(0,10),notes});sbSaveVisits(v);
  if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');sbRenderDetail();if(currentPage==='Home'||currentPage==='Places')render()}
+
+/* V1.2: a map is for one or more places of interest. Adding a monument puts a
+   place (target) into that map, linked by monumentId. The visited tick, date,
+   photo and notes stay global in sb_visits / stone-botherer-photos, so visiting
+   once counts everywhere; only map membership is per map. */
+function sbMapList(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&m.status!=='Archived'&&!m.deleted)}
+function sbAddToMapPanel(id){const slot=document.getElementById('sb-addmap');if(!slot)return;
+ const list=sbMapList();
+ slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-green-700 bg-green-50">
+ <p class="font-extrabold text-gray-900">Add to map</p>
+ <p class="text-xs text-gray-600 mt-1">Choose a map, or make a new one for this place.</p>
+ ${list.map(m=>{const has=(m.targets||[]).some(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold ${has?'bg-gray-200 text-gray-500':'bg-white border-2 border-green-700 text-green-800'}" ${has?'disabled':''} onclick="sbAddToMap('${id}','${m.id}')">${has?'✓ Already in ':'Add to '}${escapeHtml(m.name||'Unnamed map')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
+ <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="New map name" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0">
+ <button type="button" class="py-3 px-4 rounded-xl bg-green-600 text-white font-bold" onclick="sbAddToNewMap('${id}')">New map</button></div></div>`;
+ slot.scrollIntoView({block:'nearest'})}
+function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
+ description:sbShort(m.name),category:'',rating:'',type:'Historic Site',status:'Not visited',
+ time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
+ accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
+ notes:m.name+'\nScheduled Monument list entry '+m.id,deleted:false}}
+function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
+ if(!m||!map)return false;
+ if(!Array.isArray(map.targets))map.targets=[];
+ if(map.targets.some(t=>t&&!t.deleted&&String(t.monumentId)===String(id))){
+  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already in '+(map.name||'that map')+'.','info');return false}
+ map.targets.unshift(sbMonumentPlace(m));map.dateLastChanged=Date.now();
+ if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+ if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added to '+(map.name||'the map')+'.','success');
+ sbAddToMapPanel(id);return true}
+function sbAddToNewMap(id){const m=sbById.get(id);if(!m)return;
+ const inp=document.getElementById('sb-newmap-name');
+ const name=(inp&&inp.value.trim())||sbShort(m.name);
+ const map={id:'sbmap-'+Date.now().toString(36),name:name,description:'',status:'Active',folder:'',
+  targets:[],tracks:[],finds:[],photos:[],mapPhotoRef:'',mapPhotoData:'',
+  creationDate:Date.now(),dateLastChanged:Date.now()};
+ if(!Array.isArray(maps))maps=[];
+ maps.unshift(map);
+ if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+ sbAddToMap(id,map.id)}
+/* Small Stone Botherer header above Trekta's Home: total + nearest unvisited.
+   Trekta's layout below it is unchanged. */
+function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.keys(visits).length;
+ const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>!visits[m.id],1)[0]:null;
+ return `<div class="px-4 pt-4"><div class="bg-white rounded-xl shadow p-4">
+ <p class="text-2xl font-extrabold text-gray-900">${total} <span class="text-base font-bold text-gray-600">${SB().doneWord} of ${sbLoaded?sbList.length.toLocaleString('en-GB'):'…'}</span></p>
+ ${near?`<p class="text-sm text-gray-700 mt-1">Nearest ${SB().undoneWord}: <strong>${escapeHtml(sbShort(near.m.name))}</strong>, ${sbFmtDist(near.d)} ${sbDir(pos.lat,pos.lon,near.m.lat,near.m.lon)}
+ <button type="button" class="underline font-bold text-primary" onclick="sbShowOnMap('${near.m.id}')">Show on map</button></p>`
+ :`<p class="text-sm text-gray-600 mt-1">${sbLoaded?'Waiting for your position to find the nearest '+SB().undoneWord+' '+SB().placeOne+'.':'Loading the '+SB().placeWord.toLowerCase()+' list…'}</p>`}
+ <button type="button" class="mt-3 w-full py-3 rounded-xl bg-green-600 text-white font-extrabold shadow" onclick="sbVisitHere()">Visit a ${SB().placeOne}</button>
+ </div></div>`}
+/* Opening a map centres the Map tab on its places, once per open. */
+let sbCentredForMapId=null;
+function sbCentreOpenMap(){try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
+ if(!open){sbCentredForMapId=null;return}
+ if(currentPage!=='Compass')return;
+ if(sbCentredForMapId===String(open.id))return;
+ const pts=(open.targets||[]).filter(t=>t&&!t.deleted&&t.coordinates&&String(t.coordinates).includes(','))
+  .map(t=>String(t.coordinates).split(',').map(Number)).filter(c=>isFinite(c[0])&&isFinite(c[1]));
+ if(!pts.length){sbCentredForMapId=String(open.id);return}
+ if(typeof _mlMap==='undefined'||!_mlMap)return;
+ sbCentredForMapId=String(open.id);
+ const lats=pts.map(c=>c[0]),lons=pts.map(c=>c[1]);
+ if(pts.length===1)_mlMap.jumpTo({center:[lons[0],lats[0]],zoom:15});
+ else _mlMap.fitBounds([[Math.min(...lons),Math.min(...lats)],[Math.max(...lons),Math.max(...lats)]],
+  {padding:60,maxZoom:15,duration:0})}catch(e){}}
 function sbVisitHere(){const pos=sbPos();if(!pos){if(typeof showMessage==='function')showMessage('Waiting for your position first.','warning');return}
  const near=sbNearest(pos.lat,pos.lon,null,1)[0];
  if(near&&near.d<=500){sbOpenDetail(near.m.id)}else if(typeof showMessage==='function')showMessage('No '+SB().placeOne+' within 500 m of you.','warning')}
-function sbShowOnMap(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap();currentPage='Compass';render();
+function sbShowOnMap(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap(true);currentPage='Compass';render();
  setTimeout(()=>{try{if(typeof _mlMap!=='undefined'&&_mlMap)_mlMap.jumpTo({center:[m.lon,m.lat],zoom:15})}catch(e){}},600)}
-function sbPlanRoute(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap();currentPage='Compass';render();
+function sbPlanRoute(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap(true);currentPage='Compass';render();
  setTimeout(()=>{try{if(typeof startPlannedRouteDesign==='function'){startPlannedRouteDesign();
   if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign){plannedRouteDesign.name='Route to '+sbShort(m.name);
    const pos=sbPos();plannedRouteDesign.points=pos?[{lat:pos.lat,lon:pos.lon},{lat:m.lat,lon:m.lon}]:[{lat:m.lat,lon:m.lon}];
@@ -26279,10 +26347,11 @@ function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='un
 function sbExportVisits(){const blob=new Blob([JSON.stringify({app:'Stone Botherer',visits:sbVisits()},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stone-botherer-visits.json';a.click()}
 /* Overrides: Home and Places pages become Stone Botherer pages. */
-renderHomePage=function(){return sbHomeHtml()};
+const sbTrektaHomePage=renderHomePage;
+renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 renderPlacesPage=function(){return sbMonumentsHtml()};
 sbLoad();sbEnsureOpenMap();
-setInterval(()=>{sbEnsureOpenMap();
+setInterval(()=>{sbCentreOpenMap();
  try{if(typeof _mlMap!=='undefined'&&_mlMap)sbHookMap(_mlMap,'map')}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap)sbHookMap(exploreMap,'explore')}catch(e){}
  sbExploreTick()},1000);
