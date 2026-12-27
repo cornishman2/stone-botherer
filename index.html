@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.3.0';         // change whenever you publish (also the header)
+const APP_VERSION = '1.4.0';         // change whenever you publish (also the header)
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
 
@@ -26119,7 +26119,7 @@ function sbDist(a,b,c,d){const R=6371000,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.
 function sbDir(a,b,c,d){const y=Math.sin((d-b)*Math.PI/180)*Math.cos(c*Math.PI/180),x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos((d-b)*Math.PI/180);const br=(Math.atan2(y,x)*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(br/45)%8]}
 function sbFmtDist(m){return m<1000?Math.round(m)+' m':(m/1609.34).toFixed(1)+' miles'}
 function sbPos(){const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;return u&&isFinite(u.lat)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
-async function sbLoad(){if(sbLoaded)return;try{const r=await fetch(SB().listFile);const a=await r.json();sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3]}));sbById=new Map(sbList.map(m=>[m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;if(currentPage==='Home'||currentPage==='Places')render();}catch(e){}}
+async function sbLoad(){if(sbLoaded)return;try{const r=await fetch(SB().listFile);const a=await r.json();sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3]}));sbById=new Map(sbList.map(m=>[m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){}}
 /* Nearest via expanding grid rings — never scans all 20,007 per render. */
 function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(lat/SB_CELL),cj=Math.floor(lon/SB_CELL);let found=[];
  for(let ring=0;ring<40;ring++){for(let i=ci-ring;i<=ci+ring;i++)for(let j=cj-ring;j<=cj+ring;j++){if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==ring)continue;const cell=sbCells.get(i+'/'+j);if(!cell)continue;for(const m of cell){if(filterFn&&!filterFn(m))continue;found.push({m,d:sbDist(lat,lon,m.lat,m.lon)})}}
@@ -26306,13 +26306,13 @@ function sbSmInRing(lon,lat,ring){let ins=false;for(let i=0,j=ring.length-1;i<ri
 function sbMonumentAt(lat,lon){for(const f of sbSmFeatures.values()){for(const poly of sbSmRings(f.geometry)){if(poly.length&&sbSmInRing(lon,lat,poly[0]))return f}}return null}
 const sbHooked=new WeakSet();
 function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
- const setup=()=>{try{if(!mp.getSource('sb-sm'))mp.addSource('sb-sm',{type:'geojson',data:sbSmGeoJson()});
+ const setup=()=>{try{if(mp.isStyleLoaded&&!mp.isStyleLoaded())return;if(!mp.getSource('sb-sm'))mp.addSource('sb-sm',{type:'geojson',data:sbSmGeoJson()});
   if(!mp.getLayer('sb-sm-fill'))mp.addLayer({id:'sb-sm-fill',type:'fill',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'fill-color':'#dc2626','fill-opacity':0.38}});
   if(!mp.getLayer('sb-sm-line'))mp.addLayer({id:'sb-sm-line',type:'line',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'line-color':'#b91c1c','line-width':3}});
   if(kind==='map'&&!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,paint:{'circle-radius':7,'circle-color':['case',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
-  sbMapMoved(mp,kind)}catch(e){}};
- mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));
+  sbMapMoved(mp,kind,true)}catch(e){}};
+ mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('click',e=>{try{if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign)return;
    if(typeof pocketLocked!=='undefined'&&pocketLocked)return;
    if(kind==='map'&&mp.getLayer('sb-monuments')){const hits=mp.queryRenderedFeatures(e.point,{layers:['sb-monuments']});
@@ -26326,9 +26326,18 @@ function sbSmCard(name,link){sbCloseDetailKeep();const el=document.createElement
  <div class="flex-1"><p class="font-extrabold text-red-700">Scheduled Monument</p><p class="text-sm mt-1">${escapeHtml(name)}</p>
  <p class="text-sm mt-2"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(link||'https://historicengland.org.uk/listing/the-list/')}">Official Historic England record</a></p></div>
  <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none">✕</button></div></div>`;document.body.appendChild(el)}
-function sbMapMoved(mp,kind){try{if(mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
- if(kind==='map'&&sbLoaded&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
+const sbMarkerSig=new WeakMap();
+function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
+ add(sbDetailId);try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
+ (open&&open.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId)add(t.monumentId)})}catch(e){}return out}
+function sbMapMoved(mp,kind,force){try{if(mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
+ if(kind==='map'&&sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
+  const forced=sbForcedMonuments();
+  const sig=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+'|'+forced.map(m=>m.id).join(',');
+  if(!force&&sbMarkerSig.get(mp)===sig)return;sbMarkerSig.set(mp,sig);
   const feats=sbInBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),400).map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id]}}));
+  const have=new Set(feats.map(f=>f.properties.id));
+  forced.forEach(m=>{if(!have.has(m.id))feats.push({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id]}})});
   mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats})}}catch(e){}}
 /* Explore: short warning under coordinates, with a gap; nearest monument line. */
 function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='undefined'||!exploreMap)return;
@@ -26351,8 +26360,11 @@ renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 renderPlacesPage=function(){return sbMonumentsHtml()};
 sbLoad();sbEnsureOpenMap();
 setInterval(()=>{sbCentreOpenMap();
- try{if(typeof _mlMap!=='undefined'&&_mlMap)sbHookMap(_mlMap,'map')}catch(e){}
- try{if(typeof exploreMap!=='undefined'&&exploreMap)sbHookMap(exploreMap,'explore')}catch(e){}
+ try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
+  if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
+  else if(currentPage==='Compass')sbMapMoved(_mlMap,'map')}}catch(e){}
+ try{if(typeof exploreMap!=='undefined'&&exploreMap){sbHookMap(exploreMap,'explore');
+  if(exploreMap.isStyleLoaded&&exploreMap.isStyleLoaded()&&!exploreMap.getSource('sb-sm'))exploreMap._sbSetup&&exploreMap._sbSetup()}}catch(e){}
  sbExploreTick()},1000);
 if(currentPage==='Home'||currentPage==='Places')render();
 
