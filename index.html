@@ -1445,7 +1445,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.14.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.15.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -18397,11 +18397,11 @@ let _mlSavedView = null;
 /** V1.898 Centre Map: show the Map tab zoomed in on a place, with its pin briefly highlighted.
  *  It counts as you moving the map, so it stays put (tabs, GPS) until Show everything. */
 const CENTRE_ZOOM = 17.5;
-function centreMapOnPlace(place, map) {
+function centreMapOnPlace(place, map, zoom) {
     const c = place && parseLatLonStr(place.coordinates);
     if (!c) { showMessage('This place has no coordinates to centre on.', 'warning'); return; }
     if (map && map.status !== 'Open') { showMessage('Open this map first to see the place on the Map tab.', 'warning'); return; }
-    const view = { center: [c.lon, c.lat], zoom: CENTRE_ZOOM, bearing: 0 };
+    const view = { center: [c.lon, c.lat], zoom: (zoom && isFinite(zoom)) ? zoom : CENTRE_ZOOM, bearing: 0 };
     const name = place.description || 'this place';
     const highlight = () => {
         try {
@@ -26459,6 +26459,7 @@ function sbCentreOpenMap(){try{const open=(Array.isArray(maps)?maps:[]).find(m=>
  if(!open){sbCentredForMapId=null;return}
  if(currentPage!=='Compass')return;
  if(sbCentredForMapId===String(open.id))return;
+ if(typeof _mlUserInteracted!=='undefined'&&_mlUserInteracted){sbCentredForMapId=String(open.id);return} /* V1.15: never override Centre Map */
  const pts=(open.targets||[]).filter(t=>t&&!t.deleted&&t.coordinates&&String(t.coordinates).includes(','))
   .map(t=>String(t.coordinates).split(',').map(Number)).filter(c=>isFinite(c[0])&&isFinite(c[1]));
  if(!pts.length){sbCentredForMapId=String(open.id);return}
@@ -26471,8 +26472,14 @@ function sbCentreOpenMap(){try{const open=(Array.isArray(maps)?maps:[]).find(m=>
 function sbVisitHere(){const pos=sbPos();if(!pos){if(typeof showMessage==='function')showMessage('Waiting for your position first.','warning');return}
  const near=sbNearest(pos.lat,pos.lon,null,1)[0];
  if(near&&near.d<=500){sbOpenDetail(near.m.id)}else if(typeof showMessage==='function')showMessage('No '+SB().placeOne+' within 500 m of you.','warning')}
-function sbShowOnMap(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap(true);currentPage='Compass';render();
- setTimeout(()=>{try{if(typeof _mlMap!=='undefined'&&_mlMap)_mlMap.jumpTo({center:[m.lon,m.lat],zoom:15})}catch(e){}},600)}
+/* V1.15: Centre Map / Show on map centres the selected monument, as Trekta's
+   Places Centre Map does (centreMapOnPlace: zoom 17.5, pulsing ring, and it
+   counts as you moving the map so GPS does not pull the view back to you).
+   The old bare jumpTo left _mlUserInteracted false, so the next GPS fix
+   refitted the map around your own location. */
+function sbShowOnMap(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();
+ const open=sbEnsureOpenMap(true);
+ centreMapOnPlace({description:sbShort(m.name),coordinates:m.lat+', '+m.lon},open)}
 function sbPlanRoute(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap(true);currentPage='Compass';render();
  setTimeout(()=>{try{if(typeof startPlannedRouteDesign==='function'){startPlannedRouteDesign();
   if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign){plannedRouteDesign.name='Route to '+sbShort(m.name);
@@ -26517,8 +26524,8 @@ function sbParkingListHtml(m,rows,radius){
  <p class="text-xs text-gray-600 mt-2">Parking from OpenStreetMap — a hint, not a promise. Tap one to centre the map on it. Check signs, restrictions and charges on the ground.</p></div>`}
 function sbShowParkingOnMap(lat,lon){sbCloseDetail();
  if(currentPage==='Explore'&&typeof exploreMap!=='undefined'&&exploreMap){exploreMap.jumpTo({center:[lon,lat],zoom:16});return}
- sbEnsureOpenMap(true);currentPage='Compass';render();
- setTimeout(()=>{try{if(typeof _mlMap!=='undefined'&&_mlMap)_mlMap.jumpTo({center:[lon,lat],zoom:16})}catch(e){}},600)}
+ const open=sbEnsureOpenMap(true);
+ centreMapOnPlace({description:'the parking',coordinates:lat+', '+lon},open,16)}
 async function sbParkingFetch(m,radius){
  const q='[out:json][timeout:15];(node["amenity"="parking"](around:'+radius+','+m.lat+','+m.lon+');'+
   'way["amenity"="parking"](around:'+radius+','+m.lat+','+m.lon+');'+
