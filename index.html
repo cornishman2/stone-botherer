@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.29.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.29.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -9725,7 +9725,7 @@ async function checkPhotoSafety() {
         const note = (digId, ids) => { const n = [...(ids || [])].filter(x => gone.has(String(x))).length; if (n) digs.set(String(digId), (digs.get(String(digId)) || 0) + n); };
         (maps || []).forEach(d => { if (d && !d.deleted) note(d.id, collectIndexedDbPhotoIdsFromMap(d)); });
         (favourites || []).forEach(f => { if (f && !f.deleted) note(f.mapId, collectIndexedDbPhotoIdsFromFavourite(f)); });
-        if (gone.size > photoLockAckMissing()) setPhotoLock(true, gone.size + ' photos missing');
+        if (gone.size > photoLockAckMissing()) setPhotoLock(true, gone.size + (gone.size===1?' photo':' photos') + ' missing');
         else if (gone.size < photoLockAckMissing()) { try { localStorage.setItem('stonebotherer_photo_lock_ack', String(gone.size)); } catch (e) {} }   // some restored
         const prev = photoSafety;
         photoSafety = { checked: true, persisted, missing: gone.size, total: inUse.size, goneIds: [...gone],
@@ -14648,7 +14648,7 @@ function updateEditMapPhotoPreview() {
 
     statusSpan.textContent = photos.length === 1
         ? '1 photo selected.'
-        : `${photos.length} photos selected.`;
+        : `${photos.length} photo${photos.length===1?'':'s'} selected.`;
 
     const thumbsHtml = photos.map((src, index) => `
         <div class="relative mb-2 flex justify-center">
@@ -14721,7 +14721,7 @@ function updateNewPlacePhotoPreview() {
 
     statusSpan.textContent = photos.length === 1
         ? '1 photo selected.'
-        : `${photos.length} photos selected.`;
+        : `${photos.length} photo${photos.length===1?'':'s'} selected.`;
 
     const thumbsHtml = photos.map((src, index) => `
         <div class="relative mb-2 flex justify-center">
@@ -14821,7 +14821,7 @@ function updateEditPlacePhotoPreview() {
 
     statusSpan.textContent = photos.length === 1
         ? '1 photo selected.'
-        : `${photos.length} photos selected.`;
+        : `${photos.length} photo${photos.length===1?'':'s'} selected.`;
 
     const thumbsHtml = photos.map((src, index) => `
         <div class="relative mb-2 flex justify-center">
@@ -14931,7 +14931,7 @@ function updateEditFavouritePhotoPreview() {
 
     statusSpan.textContent = photos.length === 1
         ? '1 photo selected.'
-        : `${photos.length} photos selected.`;
+        : `${photos.length} photo${photos.length===1?'':'s'} selected.`;
 
     const thumbsHtml = photos.map((src, index) => `
         <div class="relative mb-2 flex justify-center">
@@ -15025,7 +15025,7 @@ function updateNewMapPhotoPreview() {
 
     statusSpan.textContent = photos.length === 1
         ? '1 photo selected.'
-        : `${photos.length} photos selected.`;
+        : `${photos.length} photo${photos.length===1?'':'s'} selected.`;
 
     const thumbsHtml = photos.map((src, index) => `
         <div class="relative mb-2 flex justify-center">
@@ -16790,7 +16790,7 @@ function renderMapCard(map, isOpen = false) {
                 _items += '<label style="display:flex;align-items:center;gap:12px;padding:8px;background:white;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;margin-bottom:6px;">'
                     + '<input type="checkbox" class="merge-map-checkbox" data-map-id="' + _m.id + '" style="width:16px;height:16px;">'
                     + '<span style="font-size:0.875rem;font-weight:600;color:#374151;">' + (_m.name || 'Unnamed plan') + '</span>'
-                    + '<span style="font-size:0.75rem;color:#9ca3af;margin-left:auto;">' + _cnt + ' places</span>'
+                    + '<span style="font-size:0.75rem;color:#9ca3af;margin-left:auto;">' + _cnt + (_cnt===1?' place':' places') + '</span>'
                     + '</label>';
             }
             _mergePanelHtml = '<div style="margin-top:8px;padding:12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;">'
@@ -21079,10 +21079,10 @@ function renderRoutesPanel(openMap) {
                 : (isJourneyLine && isFinite(_firstTime) && _firstTime > 0)
                     ? _day(_firstTime) + ' \u00b7 ' + _hm(_firstTime) + (isFinite(_lastTime) && _lastTime > _firstTime ? '\u2013' + _hm(_lastTime) : '') + (pointsCount > 1 ? ' \u00b7 ' + plannedRouteDistanceText(route.points) : '')
                     : route.planned && pointsCount > 1 ? plannedRouteDistanceText(route.points) + ' \u00b7 ' + pointsCount + ' points'
-                    : pointsCount + ' points' + (created ? ' \u00b7 ' + created : '');
+                    : pointsCount + (pointsCount===1?' point':' points') + (created ? ' \u00b7 ' + created : '');
             const _extraMeta = [
                 journey ? journeyExtraText(journey) : '',
-                pointsCount + ' points'
+                pointsCount + (pointsCount===1?' point':' points')
             ].filter(Boolean).join(' \u00b7 ');
 
             // V2.015: altitude only when this card is expanded (cached).
@@ -21525,9 +21525,9 @@ if (!openMap) {
                 const _chevronCls = mapSummaryExpanded ? 'fa-chevron-up' : 'fa-chevron-down';
                 const _countsHtml = mapSummaryExpanded
                     ? '<div class="px-4 py-2 flex flex-wrap gap-x-4 gap-y-1">'
-                    + '<span class="text-xs text-gray-600 flex items-center gap-1"><i class="fas fa-map-marker-alt text-primary w-3"></i><span class="font-semibold">' + _totalPlaces + '</span> places</span>'
-                    + '<span class="text-xs text-gray-600 flex items-center gap-1"><span class="text-red-500 font-bold w-3">♥</span><span class="font-semibold">' + _totalFavourites + '</span> favourites</span>'
-                    + '<span class="text-xs text-gray-600 flex items-center gap-1"><i class="fas fa-route text-green-600 w-3"></i><span class="font-semibold">' + _totalRoutes + '</span> routes</span>'
+                    + '<span class="text-xs text-gray-600 flex items-center gap-1"><i class="fas fa-map-marker-alt text-primary w-3"></i><span class="font-semibold">' + _totalPlaces + '</span> ' + (_totalPlaces===1?'place':'places') + '</span>'
+                    + '<span class="text-xs text-gray-600 flex items-center gap-1"><span class="text-red-500 font-bold w-3">♥</span><span class="font-semibold">' + _totalFavourites + '</span> ' + (_totalFavourites===1?'favourite':'favourites') + '</span>'
+                    + '<span class="text-xs text-gray-600 flex items-center gap-1"><i class="fas fa-route text-green-600 w-3"></i><span class="font-semibold">' + _totalRoutes + '</span> ' + (_totalRoutes===1?'route':'routes') + '</span>'
                     + '</div>'
                     : '';
                 return `
@@ -22073,7 +22073,7 @@ async function openUnattachedPhotosPanel() {
         html += '<p class="text-sm text-gray-700 mt-3">Every photo stored on this phone is attached to a place or plan. Nothing to recover.</p>';
     } else {
         html += '<p class="text-sm text-gray-700 mt-2 mb-3">These photos are stored on this phone but not attached to anything. For each one, choose where it belongs and tap <strong>Attach</strong>. The list of places starts with the places logged closest in time to the photo.</p>'
-            + '<button type="button" onclick="deleteAllUnattachedPhotos()" class="w-full mb-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold text-sm"><i class="fas fa-trash-alt mr-1"></i> Delete all ' + list.length + ' unattached photos…</button>';
+            + '<button type="button" onclick="deleteAllUnattachedPhotos()" class="w-full mb-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold text-sm"><i class="fas fa-trash-alt mr-1"></i> Delete all ' + list.length + (list.length===1?' unattached photo':' unattached photos') + '…</button>';
         list.forEach(rec => {
             let url = '';
             try { if (rec.blob) { url = URL.createObjectURL(rec.blob); _unattachedUrls.push(url); } } catch (_) {}
@@ -22143,10 +22143,10 @@ async function deleteUnattachedPhoto(id) {
 async function deleteAllUnattachedPhotos() {
     const list = await listUnattachedPhotos();
     if (!list.length) return;
-    if (!confirm('Permanently delete all ' + list.length + ' unattached photos?\n\nLook through them first - once deleted they cannot be recovered.')) return;
+    if (!confirm('Permanently delete all ' + list.length + (list.length===1?' unattached photo':' unattached photos') + '?\n\nLook through them first - once deleted they cannot be recovered.')) return;
     let n = 0;
     for (const r of list) { try { await deletePhotoBlob(r.id); n++; } catch (_) {} }
-    showMessage(n + ' unattached photos deleted.', 'success');
+    showMessage(n + (n===1?' unattached photo':' unattached photos') + ' deleted.', 'success');
     openUnattachedPhotosPanel();
 }
 
@@ -23875,8 +23875,8 @@ for (const tr of importedMap.tracks) {
         log(`"${filename}" has been successfully imported.`);
         showMessage(
             `Imported map "${importedMap.name || 'Unnamed plan'}" with ` +
-            `${Array.isArray(importedMap.targets) ? importedMap.targets.length : 0} places and ` +
-            `${importedFavourites.length} favourites.`,
+            `${Array.isArray(importedMap.targets) ? importedMap.targets.length : 0} place${(Array.isArray(importedMap.targets) ? importedMap.targets.length : 0)===1?'':'s'} and ` +
+            `${importedFavourites.length} favourite${importedFavourites.length===1?'':'s'}.`,
             'success'
         );
 
@@ -26496,7 +26496,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
   <h2 class="text-3xl font-bold text-primary mb-2">${SB().placeWord}</h2>
   ${filterBarHtml}
   <h3 id="sb-list-heading" class="text-2xl font-bold text-gray-700 mb-3 mt-4">${listHeading}</h3>
-  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?total.toLocaleString('en-GB')+' '+SB().placeWord.toLowerCase()+' match'+(sbScopePlan()?' in '+escapeHtml(sbScopePlan().name||'the selected plan'):' in England')+'. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+rows.length+'.':'Loading…'}</p>
+  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?total.toLocaleString('en-GB')+' '+(total===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(sbScopePlan()?' in '+escapeHtml(sbScopePlan().name||'the selected plan'):' in England')+'. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+rows.length+'.':'Loading…'}</p>
   <div id="places-list" class="space-y-4">
    ${rows.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):rows.map(m=>sbCard(m,pos)).join('')}
   </div>
