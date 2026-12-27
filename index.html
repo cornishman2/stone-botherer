@@ -1452,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.19.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.20.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6157,7 +6157,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to one of my maps puts that monument into one of your own maps as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
@@ -26442,7 +26442,7 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
  ${sbShowBtn?`<button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#2563eb;" onclick="sbShowOnMap('${m.id}')"><i class="fas fa-map mr-1"></i>Show on map</button>`:''}
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0f766e;" onclick="sbAddToMapPanel('${m.id}')"><i class="fas fa-plus mr-1"></i>Add to map</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0f766e;font-size:15px;line-height:1.15;" onclick="sbAddToMapPanel('${m.id}')"><i class="fas fa-plus mr-1"></i>Add to one of my maps</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
  <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
  <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;${sbShowBtn?'':'grid-column:span 2;'}" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
@@ -26465,12 +26465,12 @@ function sbMapList(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&m.status!
 function sbAddToMapPanel(id){const slot=document.getElementById('sb-addmap');if(!slot)return;
  const list=sbMapList();
  slot.innerHTML=`<div class="mt-3 p-3 rounded-xl" style="background:#e9f4e4;border:1px solid #b9d8ae;">
- <p class="font-extrabold text-gray-900">Add to map</p>
- <p class="text-xs text-gray-600 mt-1">Choose a map, or make a new one for this place.</p>
+ <p class="font-extrabold text-gray-900">Add to one of my maps</p>
+ <p class="text-xs text-gray-600 mt-1">Choose one of your maps, or make a new one for this monument.</p>
  ${list.map(m=>{const has=(m.targets||[]).some(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
-  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold text-white" style="background:${has?'#9ca3af':'#15803d'};" ${has?'disabled':''} onclick="sbAddToMap('${id}','${m.id}')">${has?'✓ Already in ':'Add to '}${escapeHtml(m.name||'Unnamed map')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
- <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="New map name" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0" style="background:#fffdf7;">
- <button type="button" class="py-3 px-4 rounded-xl bg-green-600 text-white font-bold" onclick="sbAddToNewMap('${id}')">New map</button></div></div>`;
+  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold text-white" style="background:${has?'#9ca3af':'#15803d'};" ${has?'disabled':''} onclick="sbAddToMap('${id}','${m.id}')">${has?'✓ Already in my map: ':'Add to my map: '}${escapeHtml(m.name||'Unnamed map')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
+ <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="Name for your new map" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0" style="background:#fffdf7;">
+ <button type="button" class="py-3 px-4 rounded-xl bg-green-600 text-white font-bold" onclick="sbAddToNewMap('${id}')">Make new map</button></div></div>`;
  slot.scrollIntoView({block:'nearest'})}
 function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
  description:sbShort(m.name),category:'',rating:'',type:'Historic Site',status:'Not visited',
@@ -26481,10 +26481,10 @@ function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(ma
  if(!m||!map)return false;
  if(!Array.isArray(map.targets))map.targets=[];
  if(map.targets.some(t=>t&&!t.deleted&&String(t.monumentId)===String(id))){
-  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already in '+(map.name||'that map')+'.','info');return false}
+  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already in your map '+(map.name||'')+'.','info');return false}
  map.targets.unshift(sbMonumentPlace(m));map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
- if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added to '+(map.name||'the map')+'.','success');
+ if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added to your map '+(map.name||'')+'.','success');
  sbAddToMapPanel(id);return true}
 function sbAddToNewMap(id){const m=sbById.get(id);if(!m)return;
  const inp=document.getElementById('sb-newmap-name');
