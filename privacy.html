@@ -1,8 +1,133 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stone Botherer — Privacy</title><style>body{font-family:system-ui,sans-serif;max-width:700px;margin:0 auto;padding:20px;line-height:1.55;color:#111827}</style></head>
-<body><h1>Stone Botherer — Privacy</h1><p>Version 0.1.0, 27 December 2026.</p>
-<p>Stone Botherer keeps your visits, dates, notes, photos, planned routes and recorded journeys on your own phone. There is no account and nothing is sent to us.</p>
-<p>Your position is used on the phone to find nearby monuments. When you record a journey, its positions and times are stored on your phone as part of that journey. Nothing is sent anywhere by the app. Map tiles, place search, monument boundaries and parking hints are fetched from OpenStreetMap, OpenFreeMap, Historic England and the Overpass service; those services see the area you are looking at, as with any map.</p>
-<p>Exporting a backup or a GPX file creates a file containing your visits, notes, photos, routes and journeys. Keep it somewhere safe; anyone with the file can read it.</p>
-<p>Monument data © Historic England, Open Government Licence v3.0; contains Ordnance Survey data © Crown copyright and database right. Map data © OpenStreetMap contributors, ODbL.</p>
-<p><a href="./">Back to Stone Botherer</a></p></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy – Stone Botherer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+            color: #1f2937;
+            background: #f9fafb;
+            line-height: 1.6;
+        }
+        h1 { font-size: 1.8rem; font-weight: 800; color: #15803d; margin-bottom: 4px; }
+        h2 { font-size: 1.1rem; font-weight: 700; color: #15803d; margin-top: 28px; margin-bottom: 8px; }
+        .subtitle { font-size: 0.9rem; color: #6b7280; margin-bottom: 24px; }
+        p { margin-bottom: 12px; font-size: 0.95rem; }
+        ul { margin-bottom: 12px; padding-left: 20px; font-size: 0.95rem; }
+        li { margin-bottom: 6px; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 16px; font-size: 0.9rem; }
+        th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+        th { background: #f0fdf4; }
+        .highlight {
+            background: #f0fdf4;
+            border-left: 4px solid #16a34a;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 0.95rem;
+        }
+        .warning {
+            background: #fff7ed;
+            border-left: 4px solid #f59e0b;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 0.95rem;
+        }
+        footer { margin-top: 40px; font-size: 0.8rem; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+        a { color: #15803d; }
+    </style>
+</head>
+<body>
+
+    <h1>Privacy Policy</h1>
+    <p class="subtitle">Stone Botherer – Map Your World &nbsp;·&nbsp; Last updated: December 2026</p>
+
+    <div class="highlight">
+        <strong>Summary:</strong> Stone Botherer has no accounts, no servers of its own, no analytics and no advertising. The developer does not collect any of your data.
+        Your maps, places, planned routes, journeys, photos and GPS positions are stored only on your device.
+        To show the map, the app downloads map pictures from OpenFreeMap, and place-name searches in Explore go to OpenStreetMap (see section 7).
+        Like any website, those services can see your device's internet address and which area or place is being looked up.
+    </div>
+
+    <h2>1. Who We Are</h2>
+    <p>Stone Botherer is a personal mapping and journey-logging app developed by an independent developer. It is available as a Progressive Web App (PWA) and may be offered through the Google Play Store.</p>
+
+    <h2>2. What Data the App Stores on Your Device</h2>
+    <p>Stone Botherer stores the following data <strong>locally on your device only</strong>:</p>
+    <ul>
+        <li>Your profile: name, mobile number and email address, if you choose to enter them in Settings (they are used only in reports and exports you create)</li>
+        <li>Maps you create, including their names and descriptions</li>
+        <li>Places you log, including GPS coordinates, altitude, type, status, rating, notes and photos</li>
+        <li>Planned routes, and journeys you record yourself or Stone Botherer records automatically, as GPS points with times and altitudes where the phone gives them</li>
+        <li>Photos taken or selected within the app</li>
+        <li>App settings and preferences, such as bold colours, pocket lock and journey settings</li>
+        <li>Map pictures you have viewed, kept so the map works without signal</li>
+    </ul>
+    <p>This data is stored in your browser's <strong>localStorage</strong>, <strong>IndexedDB</strong> and <strong>Cache Storage</strong>, which are standard on-device storage. It never leaves your device unless you choose to export or share it.</p>
+
+    <h2>3. Data We Do Not Collect</h2>
+    <p>The developer does not collect, receive or have access to:</p>
+    <ul>
+        <li>Your name, email address or any contact details</li>
+        <li>Your GPS location, your places, routes or journeys</li>
+        <li>Your photos or any media</li>
+        <li>Usage analytics or crash reports</li>
+        <li>Device identifiers</li>
+    </ul>
+
+    <h2>4. GPS and Location Data</h2>
+    <p>Stone Botherer uses your device's GPS to show your position on the map, plan routes, record journeys and log the position of places. Your GPS coordinates are processed on your device and are never sent to the developer or to any other service.</p>
+    <p>However, to draw the map the app downloads the map pictures for the area on screen. On the Map tab this is usually the area around you, so the map service could tell roughly which area you are viewing. Map pictures you have already viewed are reused from your device without being downloaded again.</p>
+    <p>You can use the app without granting location permission, but GPS features (live position, journey recording, logging coordinates) will not be available.</p>
+
+    <h2>5. Camera, Photos and Clipboard</h2>
+    <p>Stone Botherer may ask for access to your camera and photo library so that you can attach photos to places and maps and scan QR codes. Photos are stored on your device in IndexedDB and are never uploaded.</p>
+    <p>When you tap a copy button, the position shown is placed on your device's clipboard so that you can paste it into another app. Stone Botherer does not read your clipboard.</p>
+
+    <h2>6. Exported and Shared Data</h2>
+    <p>If you set up the backup folder, Stone Botherer keeps copies of your photos, map backups and its log in Downloads/Stone Botherer on your device. The log records what you do in Stone Botherer, including map names, places and their descriptions, so that problems can be found and fixed. It stays on your device unless you choose to send it, for example to support.stone-botherer@gmail.com.</p>
+    <div class="warning">
+        <strong>Important:</strong> When you use the Export feature to create a ZIP, GPX, report or photo gallery, or share a place by QR code, the exported data may contain your name, contact details, GPS coordinates and photos. If you choose to share it (for example by WhatsApp or email), you are responsible for that sharing. Only share with people you trust — GPS coordinates show exactly where you have been.
+    </div>
+
+    <h2>7. Third-Party Services</h2>
+    <p>All of the app's software libraries are built into the app, so nothing is downloaded from code libraries when it starts. The app only contacts the services below, and only when you use the feature they provide:</p>
+    <table>
+        <tr><th>Service</th><th>Used for</th><th>What it receives</th></tr>
+        <tr><td><strong>OpenFreeMap</strong> (openfreemap.org)</td><td>The map on the Map tab and in Explore</td><td>Requests for map pictures of the area shown, and your internet address</td></tr>
+        <tr><td><strong>OpenStreetMap Nominatim</strong> (nominatim.openstreetmap.org)</td><td>Place-name search in Explore</td><td>The words you type into the search box, and your internet address. Grid reference and coordinate searches are worked out on your device and are not sent.</td></tr>
+    </table>
+    <p>Map data © OpenStreetMap contributors; map styles © OpenMapTiles. None of your maps, places, photos, routes, journeys or GPS positions are sent to these services. Each service is responsible for its own handling of the requests it receives under its own privacy policy.</p>
+    <p>The app does not use Google Analytics, advertising networks or any tracking services.</p>
+
+    <h2>8. Children's Privacy</h2>
+    <p>Stone Botherer is not directed at children under the age of 13. We do not knowingly collect any information from children.</p>
+
+    <h2>9. Data Security</h2>
+    <p>Since your data is stored on your device, its security depends on the security of your device. We recommend using a screen lock and keeping your device's operating system up to date. Make regular backups using Export, because data stored on a device can be lost.</p>
+    <p>If you use the <strong>Reset All Local Data</strong> function in Settings, all app data on that device is permanently deleted.</p>
+
+    <h2>10. Your Rights</h2>
+    <p>Since the developer holds no data about you, there is nothing for us to provide, correct or delete on your behalf. All your data is on your device and under your full control. You can delete it at any time using the Reset function in Settings, or by clearing the app's data on your device.</p>
+
+    <h2>11. Changes to This Policy</h2>
+    <p>We may update this privacy policy from time to time. Changes will be shown on this page with an updated date. Continued use of the app after changes means you accept the updated policy.</p>
+
+    <h2>12. Contact</h2>
+    <p>If you have any questions about this privacy policy or the app, use <strong>More → Contact us</strong> in Stone Botherer, or contact us at:</p>
+    <p>Contact us opens your own email app; nothing is sent until you send it there, and only your message and the Stone Botherer version are included.</p>
+    <p><a href="mailto:support.stone-botherer@gmail.com">support.stone-botherer@gmail.com</a></p>
+
+    <footer>
+        <p>Stone Botherer – Map Your World &nbsp;·&nbsp; Privacy Policy &nbsp;·&nbsp; December 2026</p>
+        <p>This app is not affiliated with OpenFreeMap, OpenStreetMap or any map provider. All data belongs to the user.</p>
+    </footer>
+
+<p>Stone Botherer covers England only. Scheduled Monument data © Historic England, Open Government Licence v3.0; contains Ordnance Survey data © Crown copyright and database right. Map and search data © OpenStreetMap contributors, ODbL. Protection is not permission to enter: check access, paths and signs on the ground.</p></body>
+</html>

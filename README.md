@@ -1,9 +1,9 @@
 # Stone Botherer
 
-Visit England's Scheduled Monuments: nearest unvisited, map with protected areas in red, tick off visits with photo and notes. Plan routes by tapping points, follow them, and record journeys with real dates and times; GPX export and import included. Simple and crystal clear.
+Visit England's Scheduled Monuments. Built from Trekta V2.046 (copied and adapted; Trekta itself unchanged), renamed Stone Botherer V1.0.
 
-One switchable Stones/Trigs engine; Stones complete first, Trigs switched on when its data is proved (see DATA-NOTES.md). Published later under two names.
+Home shows your total visited and the nearest unvisited monument. Map and Explore show the red Scheduled Monument areas; tap a red area for its full name. Plan routes, follow them, record journeys, keep photos and notes.
 
-Version scheme: V0.1, V0.2 … until Laurence says it is ready for V1.0.
+England only. A red area means the place is protected by law; it does not mean you may enter. Check access, paths and signs on the ground. Some sites are on private land or buried with nothing to see.
 
-Data: Historic England (OGL v3.0), OpenStreetMap (ODbL).
+Data: Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors, ODbL.
