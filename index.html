@@ -1452,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.22.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.23.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6157,7 +6157,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to one of my plans puts that monument into one of your own plans as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, Add to one of my plans marks that monument as an intended destination in one of your plans, shown with a star. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
@@ -16887,6 +16887,7 @@ function renderMapCard(map, isOpen = false) {
     const allPins = Array.isArray(map.targets) ? map.targets.filter(t => t && !t.deleted) : [];
     const placesCount     = allPins.length;
     const favouritesCount = allPins.filter(t => t.favourite).length;
+    const intendedCount = allPins.filter(t => t.intendedDestination).length;
 
     const isExpanded = expandedMapIds.has(map.id);
     if (!isExpanded && map.status !== 'Open') mapMoreOpen.delete(map.id);   // V1.954
@@ -16901,6 +16902,7 @@ function renderMapCard(map, isOpen = false) {
         <p class="mt-1 text-sm text-gray-600">${[
             placesCount + (placesCount === 1 ? ' place' : ' places'),
             favouritesCount + (favouritesCount === 1 ? ' favourite' : ' favourites'),
+            intendedCount ? '★ ' + intendedCount + (intendedCount === 1 ? ' intended destination' : ' intended destinations') : '',
             mapSizeText(map) || '',
             map.folder && mapLibQuery.trim() ? '📁 ' + escapeHtml(map.folder) : ''
         ].filter(Boolean).join(' · ')}</p>`;
@@ -16936,6 +16938,10 @@ function renderMapCard(map, isOpen = false) {
                             <tr>
                                 <td class="p-2 text-gray-500 font-semibold">Places</td>
                                 <td class="p-2 font-bold">${placesCount}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 text-gray-500 font-semibold">★ Intended destinations</td>
+                                <td class="p-2 font-bold">${intendedCount}</td>
                             </tr>
                             <tr>
                                 <td class="p-2 text-gray-500 font-semibold">Favourites</td>
@@ -17029,6 +17035,7 @@ if (placeSortMode === 'id') {
     places.sort((a, b) => when(b) - when(a));
 }
 
+places.sort((a,b)=>((b.intendedDestination?1:0)-(a.intendedDestination?1:0)));
 const listHeading = `Places (${places.length} of ${allActive.length})`;
 const emptyMsg = placesFilter.query || placesFilter.mapId === 'All' || placesFilter.type !== 'All' || placesFilter.status !== 'All' || placesFilter.favourite !== 'All'
     ? 'No places match the current filter.'
@@ -17319,7 +17326,7 @@ function renderPlaceCard(place, mapId) {
                     </span>
                     <div class="min-w-0">
                         <h3 class="text-lg font-bold text-gray-800 truncate">
-                            ${place.favourite ? '<span class="text-red-500 mr-1">♥</span>' : ''}<span data-place-title>${escapeHtml(place.description || 'Unnamed Place')}</span>
+                            ${place.intendedDestination ? '<span class="text-amber-500 mr-1" title="Intended destination">★</span>' : ''}${place.favourite ? '<span class="text-red-500 mr-1">♥</span>' : ''}<span data-place-title>${escapeHtml(place.description || 'Unnamed Place')}</span>
                         </h3>
                         <p class="text-xs text-gray-500">
                             <span data-place-type-text>${escapeHtml(place.type || 'Unknown')}</span> · ${place.rating ? '★'.repeat(Number(place.rating)) : 'No rating'}
@@ -26200,7 +26207,7 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
    <div class="flex items-center space-x-2 min-w-0 flex-1">
     <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas fa-landmark text-lg"></i></span>
     <div class="min-w-0">
-     <h3 class="text-lg font-bold text-gray-800 truncate">${fav?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(sbShort(m.name))}</span></h3>
+     <h3 class="text-lg font-bold text-gray-800 truncate">${sbIntendedPlans(m.id).length?'<span class="text-amber-500 mr-1" title="Intended destination">★</span>':''}${fav?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(sbShort(m.name))}</span></h3>
      <p class="text-xs text-gray-500">Scheduled Monument · ${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}${v&&v.date?' · '+SB().doneWord+' '+escapeHtml(v.date):''}</p>
     </div>
    </div>
@@ -26364,7 +26371,7 @@ function sbPopupAnchor(mp,lngLat){
  }catch(e){return 'bottom'}}
 function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
  const badge=v?SB().doneCap:'Not '+SB().doneWord;
- const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';
+ const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';const intended=sbIntendedPlans(m.id).length>0;
  const div=document.createElement('div');
  div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
  div.innerHTML=
@@ -26375,7 +26382,7 @@ function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
   '<div style="font-size:11px;color:#555;margin-bottom:4px;line-height:1.35;">Scheduled Monument'+
   (typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'')+
   (pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):'')+'</div>'+
-  '<div style="display:inline-block;font-size:10px;font-weight:600;padding:2px 6px;border-radius:9px;background:'+badgeBg+';color:'+badgeFg+';margin-bottom:6px;">'+badge+'</div>'+
+  '<div style="display:inline-block;font-size:10px;font-weight:600;padding:2px 6px;border-radius:9px;background:'+badgeBg+';color:'+badgeFg+';margin-bottom:6px;">'+badge+'</div>'+(intended?'<div style="display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:9px;background:#f59e0b;color:#111;margin:0 0 6px 4px;">★ Intended destination</div>':'')+
   '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="display:block;width:100%;padding:8px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
  return div}
 function sbShowPopup(mp,m,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbOpenDetail(m.id);return}
@@ -26437,6 +26444,7 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${v.date?'#15803d':'#7c3aed'};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
  <div id="sb-detail-body">
  ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
+ ${sbIntendedPlans(m.id).length?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${sbIntendedPlans(m.id).map(x=>escapeHtml(x.name||'Unnamed plan')).join(', ')}</p>`:''}
  <div id="sb-photo-slot"></div>
  <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2">${escapeHtml(v.notes||'')}</textarea></label>
  <div class="grid grid-cols-2 gap-2 mt-3">
@@ -26457,35 +26465,67 @@ function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementBy
  v[id]=Object.assign({},v[id],{date:(v[id]&&v[id].date)||new Date().toISOString().slice(0,10),notes});sbSaveVisits(v);
  if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');sbRenderDetail(false);if(currentPage==='Home'||currentPage==='Places')render()}
 
-/* V1.2: a map is for one or more places of interest. Adding a monument puts a
-   place (target) into that plan, linked by monumentId. The visited tick, date,
-   photo and notes stay global in sb_visits / stone-botherer-photos, so visiting
-   once counts everywhere; only map membership is per map. */
+/* V1.23: the Plan is a layer over the map, not the map itself (Laurence).
+   Monuments in an area show on the map whether or not they are on a plan.
+   Adding a monument to a plan marks it an intended destination in that plan.
+   It is never blocked merely because it already shows on the map or a place
+   for it already exists in the plan data: adding then sets the intention.
+   Favourites are separate and are not used for this. Monuments added before
+   V1.23 were added deliberately, so they migrate as intended destinations. */
+function sbIsIntended(t){return !!(t&&!t.deleted&&t.intendedDestination)}
+function sbMigrateIntended(){let changed=false;
+ (Array.isArray(maps)?maps:[]).forEach(map=>{(map&&map.targets||[]).forEach(t=>{
+  if(t&&!t.deleted&&t.monumentId&&t.intendedDestination===undefined){t.intendedDestination=true;changed=true}})});
+ if(changed&&typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+ return changed}
+function sbIntendedPlansForOpen(){sbMigrateIntended();const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');return (open&&open.targets||[]).filter(t=>sbIsIntended(t)&&t.monumentId).map(t=>String(t.monumentId))}
+function sbIntendedPlans(id){sbMigrateIntended();
+ return sbMapList().filter(map=>(map.targets||[]).some(t=>sbIsIntended(t)&&String(t.monumentId)===String(id)))}
 function sbMapList(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&m.status!=='Archived'&&!m.deleted)}
 function sbAddToMapPanel(id){const slot=document.getElementById('sb-addmap');if(!slot)return;
+ sbMigrateIntended();
  const list=sbMapList();
  slot.innerHTML=`<div class="mt-3 p-3 rounded-xl" style="background:#e9f4e4;border:1px solid #b9d8ae;">
  <p class="font-extrabold text-gray-900">Add to one of my plans</p>
- <p class="text-xs text-gray-600 mt-1">Choose one of your plans, or make a new one for this monument.</p>
- ${list.map(m=>{const has=(m.targets||[]).some(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
-  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold text-white" style="background:${has?'#9ca3af':'#15803d'};" ${has?'disabled':''} onclick="sbAddToMap('${id}','${m.id}')">${has?'✓ Already in my plan: ':'Add to my plan: '}${escapeHtml(m.name||'Unnamed plan')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
+ <p class="text-xs text-gray-600 mt-1">Choose one of your plans, or make a new one for this monument. Adding it marks it as an intended destination in that plan. Monuments showing on the map are not on a plan until you add them.</p>
+ ${list.map(m=>{const t=(m.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+  const intended=sbIsIntended(t);
+  if(intended)return `<div class="mt-2"><button type="button" class="w-full py-3 rounded-xl font-bold text-white" style="background:#9ca3af;" disabled>★ Already an intended destination in my plan: ${escapeHtml(m.name||'Unnamed plan')}${m.status==='Open'?' (open)':''}</button>
+  <button type="button" class="w-full mt-1 py-2 rounded-xl font-bold" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;" onclick="sbRemoveIntention('${id}','${m.id}')">Remove intention from ${escapeHtml(m.name||'Unnamed plan')}</button></div>`;
+  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold text-white" style="background:#15803d;" onclick="sbAddToMap('${id}','${m.id}')">Add to my plan: ${escapeHtml(m.name||'Unnamed plan')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
  <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="Name for your new plan" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0" style="background:#fffdf7;">
  <button type="button" class="py-3 px-4 rounded-xl bg-green-600 text-white font-bold" onclick="sbAddToNewMap('${id}')">Make new plan</button></div></div>`;
  slot.scrollIntoView({block:'nearest'})}
 function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
+ intendedDestination:true,
  description:sbShort(m.name),category:'',rating:'',type:'Historic Site',status:'Not visited',
  time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
  accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
  notes:m.name+'\nScheduled Monument list entry '+m.id,deleted:false}}
 function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
  if(!m||!map)return false;
+ sbMigrateIntended();
  if(!Array.isArray(map.targets))map.targets=[];
- if(map.targets.some(t=>t&&!t.deleted&&String(t.monumentId)===String(id))){
-  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already in your plan '+(map.name||'')+'.','info');return false}
+ const existing=map.targets.find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+ if(existing&&sbIsIntended(existing)){
+  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already an intended destination in your plan '+(map.name||'')+'.','info');
+  sbAddToMapPanel(id);return false}
+ if(existing){existing.intendedDestination=true;map.dateLastChanged=Date.now();
+  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' marked as an intended destination in your plan '+(map.name||'')+'.','success');
+  if(sbDetailId===String(id))sbRenderDetail(false);sbAddToMapPanel(id);return true}
  map.targets.unshift(sbMonumentPlace(m));map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
- if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added to your plan '+(map.name||'')+'.','success');
- sbAddToMapPanel(id);return true}
+ if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added as an intended destination in your plan '+(map.name||'')+'.','success');
+ if(sbDetailId===String(id))sbRenderDetail(false);sbAddToMapPanel(id);return true}
+function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
+ if(!map)return false;
+ const t=(map.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+ if(!t||!sbIsIntended(t))return false;
+ t.intendedDestination=false;map.dateLastChanged=Date.now();
+ if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+ if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'Monument')+' is no longer an intended destination in your plan '+(map.name||'')+'. It still shows on the map.','info');
+ if(sbDetailId===String(id))sbRenderDetail(false);sbAddToMapPanel(id);return true}
 function sbAddToNewMap(id){const m=sbById.get(id);if(!m)return;
  const inp=document.getElementById('sb-newmap-name');
  const name=(inp&&inp.value.trim())||sbShort(m.name);
@@ -26693,7 +26733,7 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
   if(!mp.getLayer('sb-sm-fill'))mp.addLayer({id:'sb-sm-fill',type:'fill',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'fill-color':'#dc2626','fill-opacity':0.38}});
   if(!mp.getLayer('sb-sm-line'))mp.addLayer({id:'sb-sm-line',type:'line',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'line-color':'#b91c1c','line-width':3}});
   if(kind==='map'&&!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,paint:{'circle-radius':7,'circle-color':['case',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
+   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,paint:{'circle-radius':['case',['get','intended'],10,7],'circle-color':['case',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],3,2]}})}
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
@@ -26757,15 +26797,15 @@ function sbSmCard(name,link,scroll){sbCloseDetailKeep();sbDetailId=null;sbSmDeta
 const sbMarkerSig=new WeakMap();
 function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
  add(sbDetailId);try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
- (open&&open.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId)add(t.monumentId)})}catch(e){}return out}
+ (open&&open.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId&&t.intendedDestination)add(t.monumentId)})}catch(e){}return out}
 function sbMapMoved(mp,kind,force){try{if(mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
  if(kind==='map'&&sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
   const forced=sbForcedMonuments();
-  const sig=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+'|'+forced.map(m=>m.id).join(',');
+  const sig=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
   if(!force&&sbMarkerSig.get(mp)===sig)return;sbMarkerSig.set(mp,sig);
-  const feats=sbInBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),400).map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id]}}));
+  const intendedIds=new Set(sbIntendedPlansForOpen());const feats=sbInBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),400).map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id],intended:intendedIds.has(m.id)}}));
   const have=new Set(feats.map(f=>f.properties.id));
-  forced.forEach(m=>{if(!have.has(m.id))feats.push({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id]}})});
+  forced.forEach(m=>{if(!have.has(m.id))feats.push({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id],intended:intendedIds.has(m.id)}})});
   mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats})}}catch(e){}}
 /* Explore readout, Detekta style: coordinates, grid reference and Google Maps
    each on one line; short red warning with a gap when the crosshair is inside
@@ -26795,7 +26835,7 @@ function sbExportVisits(){const blob=new Blob([JSON.stringify({app:'Stone Bother
 const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 renderPlacesPage=function(){return sbMonumentsHtml()};
-sbLoad();sbEnsureOpenMap();
+sbLoad();sbEnsureOpenMap();sbMigrateIntended();
 setInterval(()=>{sbCentreOpenMap();
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
   if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
