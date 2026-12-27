@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.10.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.11.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6136,7 +6136,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for its full name. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details for the full information. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to search OpenStreetMap for parking near it, nearest first; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
@@ -26251,6 +26251,45 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
    ${rows.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):rows.map(m=>sbCard(m,pos)).join('')}
   </div>
  </div>`}
+
+/* V1.11: Trekta pops a small card over the map (Tesco pin screenshot).
+   Tapping a red area or monument marker shows that small MapLibre popup
+   anchored at the tap/monument, with a small X to close as Trekta has.
+   Details (or tapping the name) opens the warm expandable detail card. */
+let sbPopup=null;
+function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null}
+function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
+ const badge=v?SB().doneCap:'Not '+SB().doneWord;
+ const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';
+ const div=document.createElement('div');
+ div.style.cssText='font-family:system-ui,sans-serif;min-width:160px;max-width:220px;';
+ div.innerHTML=
+  '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'+
+  '<div style="width:24px;height:24px;border-radius:50%;background:'+(v?'#15803d':'#7c3aed')+';border:2px solid '+badgeBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+
+  '<i class="fas fa-landmark" style="font-size:10px;color:#fff;"></i></div>'+
+  '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-size:13px;font-weight:700;color:#111;line-height:1.2;">'+escapeHtml(sbShort(m.name))+'</button></div>'+
+  '<div style="font-size:11px;color:#555;margin-bottom:4px;">Scheduled Monument'+
+  (typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'')+
+  (pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):'')+'</div>'+
+  '<div style="display:inline-block;font-size:10px;font-weight:600;padding:2px 6px;border-radius:9px;background:'+badgeBg+';color:'+badgeFg+';margin-bottom:6px;">'+badge+'</div>'+
+  '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="display:block;width:100%;padding:7px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
+ return div}
+function sbShowPopup(mp,m,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbOpenDetail(m.id);return}
+ sbCloseDetail();sbClosePopup();
+ sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'240px'})
+  .setLngLat(lngLat||[m.lon,m.lat]).setDOMContent(sbPopupDiv(m)).addTo(mp)}
+function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbSmCard(name,link);return}
+ sbCloseDetail();sbClosePopup();
+ const div=document.createElement('div');
+ div.style.cssText='font-family:system-ui,sans-serif;min-width:160px;max-width:220px;';
+ div.innerHTML='<strong style="font-size:13px;color:#111;line-height:1.2;">'+escapeHtml(sbShort(name))+'</strong>'+
+  '<div style="font-size:11px;color:#555;margin:4px 0 6px;">Scheduled Monument</div>'+
+  '<button type="button" onclick="sbSmCardFromPopup()" style="display:block;width:100%;padding:7px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
+ sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'240px'})
+  .setLngLat(lngLat).setDOMContent(div).addTo(mp);
+ sbPopup._sbSm={name:name,link:link}}
+function sbSmCardFromPopup(){const d=sbPopup&&sbPopup._sbSm;sbClosePopup();if(d)sbSmCard(d.name,d.link)}
+function sbOpenDetailFromPopup(id){sbClosePopup();sbOpenDetail(id)}
 function sbOpenDetail(id){sbDetailId=id;sbRenderDetail()}
 function sbCloseDetail(){sbDetailId=null;const e=document.getElementById('sb-detail');if(e)e.remove()}
 function sbToggleDetail(){const b=document.getElementById('sb-detail-body');const c=document.getElementById('sb-detail-chev');if(!b)return;const open=b.style.display!=='none';b.style.display=open?'none':'';if(c)c.className='fas '+(open?'fa-chevron-down':'fa-chevron-up')}
@@ -26502,7 +26541,7 @@ document.addEventListener('click',e=>{
   const inMap=currentPage==='Compass'&&t.closest('#place-map-container,#target-map-container');
   const inExplore=currentPage==='Explore'&&t.closest('#explore-map-slot');
   if(!inMap&&!inExplore)return;
-  if(t.closest('button, a, .map-pin, .route-design-marker, #sb-detail'))return;
+  if(t.closest('button, a, .map-pin, .route-design-marker, #sb-detail, .maplibregl-popup'))return;
   if(sbTapDown&&(Math.hypot(e.clientX-sbTapDown.x,e.clientY-sbTapDown.y)>12))return;
   const mp=inMap?(typeof _mlMap!=='undefined'?_mlMap:null):(typeof exploreMap!=='undefined'?exploreMap:null);
   if(!mp||!mp.getLayer||!mp.getCanvas)return;
@@ -26511,15 +26550,16 @@ document.addEventListener('click',e=>{
   const pt=[(e.clientX-r.left)*(canvas.clientWidth/r.width),(e.clientY-r.top)*(canvas.clientHeight/r.height)];
   if(inMap&&mp.getLayer('sb-monuments')){
    const hits=mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers:['sb-monuments']});
-   if(hits.length){sbOpenDetail(String(hits[0].properties.id));return}}
+   if(hits.length){const mm=sbById.get(String(hits[0].properties.id));if(mm)sbShowPopup(mp,mm,[mm.lon,mm.lat]);return}}
   if(inExplore){
    const layers=['ex-places','ex-places-dot'].filter(l=>mp.getLayer(l));
    if(layers.length&&mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers}).length)return;}
   if(mp.getZoom()>=SB_SM_MIN_ZOOM&&mp.getLayer('sb-sm-fill')){
    const hits=mp.queryRenderedFeatures(pt,{layers:['sb-sm-fill']});
    if(hits.length){const pr=hits[0].properties;const m=(pr.id&&sbById.get(String(pr.id)))||sbList.find(x=>x.name===pr.name);
-    if(m)sbOpenDetail(m.id);else sbSmCard(pr.name,pr.link);return}}
-  sbCloseDetail();
+    const ll=mp.unproject?mp.unproject(pt):null;const anchor=ll?[ll.lng,ll.lat]:(m?[m.lon,m.lat]:null);
+    if(m)sbShowPopup(mp,m,anchor);else sbShowSmPopup(mp,pr.name,pr.link,anchor);return}}
+  sbClosePopup();sbCloseDetail();
  }catch(err){}},true);
 function sbSmCard(name,link){sbCloseDetailKeep();const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
  el.innerHTML=`<div class="container mx-auto max-w-lg rounded-2xl shadow-2xl p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid #b91c1c;"><div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse">
