@@ -1452,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.21.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.22.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5419,7 +5419,7 @@ const TOURS = {
         { page: 'Compass', target: () => document.querySelector('div[onclick="toggleMapRouting()"]'),
           text: "To record a walk, a ride or a drive, open Record a journey and tap Record journey. Stone Botherer also records journeys by itself when you travel with it open." },
         { page: 'Places', target: () => document.getElementById('places-list'),
-          text: "The Places tab lists everything you've logged, newest first, each in its own colour. Tap a place to edit it, add photos, or navigate back to it." },
+          text: "The Monuments tab lists all 20,007 Scheduled Monuments in England. Search by name or grid reference, and tap a card to open it." },
         { page: 'Places', target: () => tourVisible('nav .nav-btn[data-page="Explore"]') || tourVisible('.nav-btn[data-page="Explore"]'),
           text: "Explore lets you look anywhere in the world, search for places, add them to your plan, and save areas to use with no signal." },
         { page: 'Places', target: () => tourVisible('nav .nav-btn[data-page="More"]') || tourVisible('.nav-btn[data-page="More"]'),
@@ -5441,7 +5441,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
       text: "Tap Save place and it is saved where you are. Type, rating, status and notes can all be added later on the place card." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Places tab, the newest places are at the top. Under Search and Filter you can find a place by name, sort them by type instead, or show only some." },
+      text: "On the Monuments tab, Search and Filter finds a monument by name or grid reference, and can show only visited, unvisited or favourite monuments." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. Navigate, Centre Map and Favourite are there straight away. Everything else is in sections underneath - Details, Notes, Coordinates and More actions - so the card stays short. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -5610,7 +5610,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
       text: "Tap Save place and it is saved where you are. Type, rating, status and notes can all be added later on the place card. Handy when you only have a moment." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Places tab, the newest places come first. Open Search and Filter to find a place by name, sort them by type instead, or show only some, such as places you still want to visit." },
+      text: "On the Monuments tab, open Search and Filter to find a monument by name or grid reference, or show only visited, unvisited or favourite monuments." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. The coloured stripe down its side shows its type at a glance. Navigate, Centre Map and Favourite are there straight away, and the rest is in sections underneath - Photos, Details, Notes, Coordinates and More actions. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -5648,7 +5648,7 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
 TOURS.navigate = { title: 'Navigate & Google Maps', mins: 3, icon: 'fa-location-arrow', steps: [
     { text: "This tour shows two ways to get back to a place you've saved: Stone Botherer's own Navigate, which works with no internet connection, and Google Maps, which gives directions along roads." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp3'); }, target: () => TOUR_PC('__tp3') && TOUR_PC('__tp3').querySelector('[data-action="navigate"]'),
-      text: "Open a place on the Places tab and tap Navigate. Stone Botherer switches to the Map tab and guides you to the place." },
+      text: "Open a monument on the Monuments tab and tap Plan route to here. Stone Botherer switches to the Map tab and guides you to it." },
     { page: 'Compass', setup: () => { tourStartNav(); }, target: () => { const b = document.getElementById('nav-bar'); return b || tourVisible('#place-map-container'); },
       text: "This bar at the top of the map shows the place's name, how far away it is, and which way to go. It updates as you walk, and tells you when you've arrived." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
@@ -6205,7 +6205,7 @@ function renderHelpPage() {
       <!-- HOME PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-home"></i> Home</h3>
-        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Places tabs show and where new places are saved. Tap any other map to open its card, then tap <strong>Open this plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
+        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Monuments tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
 
         <p class="text-sm font-bold text-gray-700 mb-1">Creating a plan</p>
         <p class="text-sm text-gray-700 mb-3">Tap <strong>Create a new plan</strong>, then enter a name and description. There is no plan type to choose. Place types are chosen later on each place card, in separate expandable category lists.</p>
@@ -15370,7 +15370,7 @@ function toggleMapCard(mapId) {
         if (map) {
             const nameEl = document.getElementById('inline-map-name-' + mapId);
             const descEl = document.getElementById('inline-map-desc-' + mapId);
-            if (nameEl || descEl || typeEl) {
+            if (nameEl || descEl) {
                 if (nameEl && nameEl.value.trim()) map.name = nameEl.value.trim();
                 if (descEl) map.description = descEl.value.trim();
                 map.dateLastChanged = Date.now();
@@ -16927,7 +16927,7 @@ function renderMapCard(map, isOpen = false) {
                     onclick="handleMapAction(this)" data-id="${map.id}" data-action="open" data-name="${escapeHtml(map.name || '')}">
                     <i class="fas fa-folder-open mr-2"></i> Open this plan
                 </button>
-                <p class="mt-1 text-xs text-gray-500 text-center">The open plan is the one the Map and Places tabs show, and where new places are saved.</p>` : ''}
+                <p class="mt-1 text-xs text-gray-500 text-center">The open plan is the one the Map and Monuments tabs show, and where new places are saved.</p>` : ''}
                 ${mapRepairHtml(map)}
 
                 <div class="mt-3 overflow-x-auto">
