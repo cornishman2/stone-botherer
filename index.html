@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.32.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.32.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -24458,7 +24458,7 @@ async function executeMergeMaps(targetMapId) {
                 const place = srcMap.targets[j];
                 if (!place || place.deleted) continue;
                 if (existingPlaceIds.has(place.id)) continue;
-                if (place.monumentId && (targetMap.targets || []).some(function(t) { return t && !t.deleted && String(t.monumentId) === String(place.monumentId); })) continue;   // V1.32: one place per plan per monument
+                if (place.monumentId && typeof sbSameMonumentPlace === 'function' && (targetMap.targets || []).some(function(t) { return sbSameMonumentPlace(t, place); })) continue;   // V1.32.1: exact duplicates only — same list entry at different coordinates is a different place
                 if (!Array.isArray(targetMap.targets)) targetMap.targets = [];
                 targetMap.targets.push(JSON.parse(JSON.stringify(place)));
                 existingPlaceIds.add(place.id);
@@ -26722,14 +26722,33 @@ function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementBy
    Favourites are separate and are not used for this. Monuments added before
    V1.23 were added deliberately, so they migrate as intended destinations. */
 function sbIsIntended(t){return !!(t&&!t.deleted&&t.intendedDestination)}
-/* V1.32 (Laurence): three places had the same id. One place per plan per
-   monument list-entry id, enforced. Repeated adds before the intended-
-   destination model (and plan merges/imports) could leave duplicate
-   place records for one monument in one plan. Migration merges them
-   into the first record, preserving intended destination, visited
-   status, distinct notes, photos, favourite and route references.
-   Ordinary places without a monumentId are untouched, and the same
-   monument in different plans stays in each plan. */
+/* V1.32.1 correction (Laurence): three places had the same list-entry
+   id but DIFFERENT coordinates — three different places (for example
+   three bowl barrows inside one Scheduled Monument). V1.32 wrongly
+   merged by list-entry id alone. Identity is plan + monumentId +
+   coordinates: only exact duplicates (same id, same coordinates)
+   merge, preserving intended destination, visited status, distinct
+   notes, photos, favourite and route references. Places with no
+   readable coordinates are never merged. Ordinary places without a
+   monumentId are untouched, and the same monument in different plans
+   stays in each plan. */
+function sbCoordKey(coords){
+ if(coords===undefined||coords===null)return null;
+ const parts=String(coords).split(',');
+ if(parts.length<2)return null;
+ const lat=parseFloat(parts[0]),lon=parseFloat(parts[1]);
+ if(!isFinite(lat)||!isFinite(lon))return null;
+ return lat.toFixed(6)+','+lon.toFixed(6)}
+function sbMonumentCoordKey(m){return m?sbCoordKey(m.lat+', '+m.lon):null}
+function sbSameMonumentPlace(a,b){
+ if(!a||!b||a.deleted||b.deleted||!a.monumentId||!b.monumentId)return false;
+ if(String(a.monumentId)!==String(b.monumentId))return false;
+ const ka=sbCoordKey(a.coordinates),kb=sbCoordKey(b.coordinates);
+ return !!ka&&ka===kb}
+function sbPlaceAtMonument(t,m){
+ if(!t||t.deleted||!m||String(t.monumentId)!==String(m.id))return false;
+ const k=sbCoordKey(t.coordinates);
+ return !!k&&k===sbMonumentCoordKey(m)}
 function sbMergeDuplicatePlace(keep,dup){
  const rank={'Visited':4,'To return':3,'Avoid':2,'Not visited':1};
  if((rank[dup.status]||0)>(rank[keep.status]||0))keep.status=dup.status;
@@ -26767,7 +26786,9 @@ function sbDedupeMonumentPlaces(){
   const byMonument=new Map();const out=[];
   map.targets.forEach(t=>{
    if(!t||!t.monumentId){out.push(t);return}
-   const key=String(t.monumentId);
+   const coordKey=sbCoordKey(t.coordinates);
+   if(!coordKey){out.push(t);return}   /* no coordinates: never merge */
+   const key=String(t.monumentId)+'|'+coordKey;
    const keep=byMonument.get(key);
    if(!keep){byMonument.set(key,t);out.push(t);return}
    /* A live record beats a deleted one; otherwise first record wins. */
@@ -26790,7 +26811,7 @@ function sbMigrateIntended(){let changed=sbDedupeMonumentPlaces();
   if(t&&!t.deleted&&t.monumentId&&t.intendedDestination===undefined){t.intendedDestination=true;changed=true}})});
  if(changed&&typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  return changed}
-function sbIntendedPlansForOpen(){sbMigrateIntended();const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');return (open&&open.targets||[]).filter(t=>sbIsIntended(t)&&t.monumentId).map(t=>String(t.monumentId))}
+function sbIntendedPlansForOpen(){sbMigrateIntended();const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');return [...new Set((open&&open.targets||[]).filter(t=>sbIsIntended(t)&&t.monumentId).map(t=>String(t.monumentId)))]}
 function sbIntendedPlans(id){sbMigrateIntended();
  return sbMapList().filter(map=>(map.targets||[]).some(t=>sbIsIntended(t)&&String(t.monumentId)===String(id)))}
 function sbMapList(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&m.status!=='Archived'&&!m.deleted)}
@@ -26805,12 +26826,13 @@ function sbPlanButtonLabel(open,intended){const name=(open.name||'Unnamed plan')
 function sbPlanButtonHtml(m){const open=sbOpenPlan();
  const base='grid-column:span 2;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;';
  if(!open)return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:#0f766e;${base}" onclick="sbOpenPlanFirst()"><i class="fas fa-folder-open mr-1"></i>Open a plan first</button>`;
- const t=(open.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(m.id));
+ const t=(open.targets||[]).find(t=>sbPlaceAtMonument(t,m));
  const intended=sbIsIntended(t);
  return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:${intended?'#9a3412':'#0f766e'};${base}" onclick="sbToggleOpenPlan('${m.id}')"><i class="fas ${intended?'fa-minus':'fa-plus'} mr-1"></i>${escapeHtml(sbPlanButtonLabel(open,intended))}</button>`}
 function sbToggleOpenPlan(id){const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return false}
  const notes=(document.getElementById('sb-notes')||{}).value;
- const t=(open.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+ const m=sbById.get(id);
+ const t=(open.targets||[]).find(t=>sbPlaceAtMonument(t,m));
  const done=sbIsIntended(t)?sbRemoveIntention(id,open.id):sbAddToMap(id,open.id);
  const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
  return done}
@@ -26842,7 +26864,7 @@ function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(ma
  if(!m||!map)return false;
  sbMigrateIntended();
  if(!Array.isArray(map.targets))map.targets=[];
- const existing=map.targets.find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+ const existing=map.targets.find(t=>sbPlaceAtMonument(t,m));   /* distinct-coordinate places for this monument are left alone */
  if(existing&&sbIsIntended(existing)){
   if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already an intended destination in your plan '+(map.name||'')+'.','info');
   return false}
@@ -26856,11 +26878,12 @@ function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(ma
  sbRefreshIntention(id);return true}
 function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
  if(!map)return false;
- const t=(map.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+ const t=(map.targets||[]).find(t=>sbPlaceAtMonument(t,m));
  if(!t||!sbIsIntended(t))return false;
  t.intendedDestination=false;map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
- if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'Monument')+' is no longer an intended destination in your plan '+(map.name||'')+'. It still shows on the map.','info');
+ const others=(map.targets||[]).filter(x=>x!==t&&sbIsIntended(x)&&String(x.monumentId)===String(id)).length;
+ if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'Monument')+' is no longer an intended destination in your plan '+(map.name||'')+'. It still shows on the map.'+(others?' '+others+' other place'+(others===1?'':'s')+' for this monument in the plan '+(others===1?'is':'are')+' still intended.':''),'info');
  sbRefreshIntention(id);return true}
 /* Small Stone Botherer header above Trekta's Home: total + nearest unvisited.
    Trekta's layout below it is unchanged. */
