@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.0.0';         // change whenever you publish (also the header)
+const APP_VERSION = '1.1.0';         // change whenever you publish (also the header)
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
 
@@ -1840,8 +1840,8 @@ async function deleteMapAndAllAssociatedData(mapId) {
         saveMapsToLocalStorage();
     } else {
         // Fallback: older builds sometimes save separately
-        try { localStorage.setItem('trektaMaps', JSON.stringify(maps)); } catch (_) {}
-        try { localStorage.setItem('trektaFavourites', JSON.stringify(favourites)); } catch (_) {}
+        try { localStorage.setItem('stonebothererMaps', JSON.stringify(maps)); } catch (_) {}
+        try { localStorage.setItem('stonebothererFavourites', JSON.stringify(favourites)); } catch (_) {}
     }
 
     return true;
@@ -2029,13 +2029,13 @@ async function purgeDeletedEverywhere() {
         if (typeof saveMapsToLocalStorage === 'function') {
             saveMapsToLocalStorage();
         } else {
-            try { localStorage.setItem('trektaMaps', JSON.stringify(maps)); } catch (_) {}
+            try { localStorage.setItem('stonebothererMaps', JSON.stringify(maps)); } catch (_) {}
         }
 
         if (typeof saveFavouritesToLocalStorage === 'function') {
             saveFavouritesToLocalStorage();
         } else {
-            try { localStorage.setItem('trektaFavourites', JSON.stringify(favourites)); } catch (_) {}
+            try { localStorage.setItem('stonebothererFavourites', JSON.stringify(favourites)); } catch (_) {}
         }
     } catch (e) {
         console.warn('Purge deleted records failed:', e);
@@ -2108,8 +2108,8 @@ async function purgeDeletedEverywhere() {
 
 
 const NAV_OVERLAY_SETTINGS_KEY = "stonebotherer_nav_overlay_settings";
-const PHOTO_SETTINGS_KEY        = 'trektaPhotoSettings';
-const ROUTE_TYPE_SETTINGS_KEY   = 'trektaRouteTypeSettings';
+const PHOTO_SETTINGS_KEY        = 'stonebothererPhotoSettings';
+const ROUTE_TYPE_SETTINGS_KEY   = 'stonebothererRouteTypeSettings';
 
 // Font Awesome icon for each route type
 const ROUTE_TYPE_ICONS = {
@@ -2899,7 +2899,7 @@ function renderFsControls() {
 // =====================================================================
 const OFFLINE_CACHE = 'stone-botherer-offline-areas-v1';            // never trimmed (the service worker knows it too)
 const OFFLINE_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
-const OFFLINE_NAMES_PREFIX = location.origin + '/__trekta/names-';
+const OFFLINE_NAMES_PREFIX = location.origin + '/__stonebotherer/names-';
 const OFFLINE_MAX_TILES = 6000;
 let offlineSheetOpen = false;
 let offlineBusy = false;
@@ -3186,8 +3186,8 @@ function offlineSheetHtml() {
 // journey map from the same outing/day, otherwise into a new map named for
 // the place and date. Fragmented legs no longer make a map each.
 // =====================================================================
-const JOURNEY_STORE = location.origin + '/__trekta/journeys.json';
-const JOURNEY_LIVE = location.origin + '/__trekta/journey-live.json';
+const JOURNEY_STORE = location.origin + '/__stonebotherer/journeys.json';
+const JOURNEY_LIVE = location.origin + '/__stonebotherer/journey-live.json';
 let journeys = [];                  // {id,name,start,end,km,mode,src,pts:[[t,lat,lon,alt?],...]   // V2.016: alt (metres) only when GPS gave it; older points have 3 items,straight,from,to,added,kept,folder,trip,part,parts}  folder = same folders as maps ('' = loose)
 let journeysLoaded = false;
 let showJourneys = (function () { try { return localStorage.getItem('stonebotherer_show_journeys') !== '0'; } catch (e) { return true; } })();
@@ -6872,7 +6872,7 @@ async function exportPhotoGallery_Download() {
             const bodyHtml = built.map(b => b.sectionHtml).join('\n\n');
 
             const indexHtml = wrapHtmlDocument({
-                title: 'trekta Gallery',
+                title: 'Stone Botherer Gallery',
                 topCardsHtml: cardsHtml,
                 bodyHtml,
                 exportedText
@@ -8847,7 +8847,7 @@ function resetLiveRoutingAndRecordingState() {
 // =====================
 
 // DB / store names
-const PHOTO_DB_NAME    = 'trektaDB';
+const PHOTO_DB_NAME    = 'stoneBothererDB';
 const PHOTO_DB_VERSION = 2;   // 2: re-checks that the photo store exists
 const PHOTO_STORE_NAME = 'photos';
 
@@ -8864,7 +8864,7 @@ function resetAllAppData() {
         localStorage.clear();
 
         // Clear IndexedDB photo database
-        indexedDB.deleteDatabase('trektaDB');
+        indexedDB.deleteDatabase('stoneBothererDB');
         try { if (_dataDbPromise) _dataDbPromise.then(db => db.close()).catch(() => {}); } catch (_) {}
         _mapsIdbReady = false;           // nothing may be saved again before the restart
         indexedDB.deleteDatabase(DATA_DB_NAME);
@@ -9234,7 +9234,7 @@ function lgSetupHooks() {
     lgWrap('handlePlaceQrScanned', (a) => bkLog('QR scanned', '', '', lgDigName(), '', String(a[0] || '').slice(0, 80)));
     lgWrap('setPhotoLock', (a) => bkLog('Photo lock', '', a[0] ? 'on' : 'off', '', '', a[1] || ''));
     lgWrap('testPhotoStorage', () => setTimeout(() => bkLog('Storage test', '', '', '', '', photoLocked() ? 'FAILED - photos stay switched off' : 'passed (2 MB test photo saved, read back, removed)'), 300));
-    lgWrap('savePhotoSettingsToLocalStorage', () => { try { bkLog('Settings', '', 'Photo settings', '', '', lgShow(localStorage.getItem('geoFindPhotoSettings') || '')); } catch (e) {} });
+    lgWrap('savePhotoSettingsToLocalStorage', () => { try { bkLog('Settings', '', 'Photo settings', '', '', lgShow(localStorage.getItem('stonebothererGeoFindPhotoSettings') || '')); } catch (e) {} });
     lgWrap('saveUserMapTilerKey', () => bkLog('Settings', '', 'Map key', '', '', 'changed'));
     lgWrap('bkRepairDig', (a, v) => bkLog('Repair', '', '', ((maps || []).find(d => d && String(d.id) === String(a[0])) || {}).name || '', '', (a[1] ? 'lost and deleted photos' : 'lost photos') + (v != null ? ' · result ' + lgShow(v) : '')));
     lgWrap('bkAllow', () => bkLog('Backup folder', '', '', '', '', 'allow tapped, now ' + bkState));
@@ -10933,7 +10933,7 @@ function saveFavouritesToLocalStorage() {
 // Now the maps are kept in IndexedDB (no practical limit). localStorage keeps
 // a copy only while it is small, so the app can still start instantly.
 // ======================================================================
-const DATA_DB_NAME = 'trektaDataDB';
+const DATA_DB_NAME = 'stoneBothererDataDB';
 const DATA_STORE_NAME = 'kv';
 const MAPS_LS_MIRROR_MAX_CHARS = 1500000;   // keep localStorage free for settings
 let _dataDbPromise = null;
@@ -11015,17 +11015,17 @@ function flushMapsSave() {
         catch (e) { console.error('Saving maps to IndexedDB failed:', e); problem = (e && (e.name || e.message)) || 'database error'; }
         try {
             if (json.length <= MAPS_LS_MIRROR_MAX_CHARS || !idbOk) {
-                localStorage.setItem('trektaMaps', json);
-                localStorage.setItem('trektaMapsSavedAt', String(savedAt));
-                localStorage.removeItem('trektaMapsInIdb');
+                localStorage.setItem('stonebothererMaps', json);
+                localStorage.setItem('stonebothererMapsSavedAt', String(savedAt));
+                localStorage.removeItem('stonebothererMapsInIdb');
                 lsOk = true;
             } else {
                 throw new Error('too big for the quick-start copy');
             }
         } catch (e) {
             // Too big (or full): drop the quick-start copy so it can't be mistaken for the latest data
-            try { localStorage.removeItem('trektaMaps'); localStorage.removeItem('trektaMapsSavedAt'); } catch (_) {}
-            try { if (idbOk) localStorage.setItem('trektaMapsInIdb', '1'); } catch (_) {}
+            try { localStorage.removeItem('stonebothererMaps'); localStorage.removeItem('stonebothererMapsSavedAt'); } catch (_) {}
+            try { if (idbOk) localStorage.setItem('stonebothererMapsInIdb', '1'); } catch (_) {}
             if (!idbOk) problem = problem || ((e && e.name) || 'storage full');
         }
         const ok = idbOk || lsOk;
@@ -11048,11 +11048,11 @@ window.addEventListener('pagehide', () => flushMapsSave());
 
 /** Called once at start-up: use the newest saved copy of the maps. */
 async function loadMapsFromDataDbAtStartup() {
-    const waited = localStorage.getItem('trektaMapsInIdb') === '1';
+    const waited = localStorage.getItem('stonebothererMapsInIdb') === '1';
     try {
         const rec = await dataDbGet('maps');
-        const lsAt = Number(localStorage.getItem('trektaMapsSavedAt') || 0);
-        if (rec && typeof rec.json === 'string' && (waited || !localStorage.getItem('trektaMaps') || (rec.savedAt || 0) > lsAt)) {
+        const lsAt = Number(localStorage.getItem('stonebothererMapsSavedAt') || 0);
+        if (rec && typeof rec.json === 'string' && (waited || !localStorage.getItem('stonebothererMaps') || (rec.savedAt || 0) > lsAt)) {
             const loaded = JSON.parse(rec.json);
             if (Array.isArray(loaded)) {
                 maps = loaded;
@@ -11070,7 +11070,7 @@ async function loadMapsFromDataDbAtStartup() {
     _mapsIdbReady = true;
     try { journeysEnsureMaps(); } catch (_) {}
     if (waited && (!Array.isArray(maps) || !maps.length)) { try { createDemoMapIfNeeded(); } catch (_) {} }
-    try { localStorage.removeItem('trektaFavourites'); } catch (_) {}   // old, no longer used
+    try { localStorage.removeItem('stonebothererFavourites'); } catch (_) {}   // old, no longer used
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(() => checkPhotoSafety()); } catch (_) {}
     await flushMapsSave();
     setTimeout(checkPhotoSafety, 1500);
@@ -11083,8 +11083,8 @@ function saveMapsToLocalStorage() {
     _mapsDirty = true; try { bkCopySoon(); lgDiffSoon(); } catch (e) {}
     if (_mapsIdbReady && !_mapsSaveTimer) _mapsSaveTimer = setTimeout(() => { _mapsSaveTimer = null; flushMapsSave(); }, 700);
     try {
-        localStorage.setItem('trektaProfile', JSON.stringify(userProfile));
-        localStorage.setItem('trektaUserId', userId);
+        localStorage.setItem('stonebothererProfile', JSON.stringify(userProfile));
+        localStorage.setItem('stonebothererUserId', userId);
     } catch (e) {
         console.error("Error saving to Local Storage:", e);
         // Only show message for actual localStorage errors (like quota exceeded)
@@ -11102,10 +11102,10 @@ function saveMapsToLocalStorage() {
  /** Loads data from Local Storage. Initializes if no data found. */
 function loadDataFromLocalStorage() {
     try {
-        const storedMaps = localStorage.getItem('trektaMaps');
+        const storedMaps = localStorage.getItem('stonebothererMaps');
         // trektaFavourites removed — favourites are now place.favourite = true
-        const storedProfile = localStorage.getItem('trektaProfile');
-        const storedUserId  = localStorage.getItem('trektaUserId');
+        const storedProfile = localStorage.getItem('stonebothererProfile');
+        const storedUserId  = localStorage.getItem('stonebothererUserId');
         loadPhotoSettingsFromLocalStorage();
     loadRouteTypeSettingsFromLocalStorage();
         loadNavOverlaySettingsFromLocalStorage();
@@ -17476,7 +17476,7 @@ const FREE_MAP_STYLES = {
 };
 const MAP_LABEL_FONT = ['Noto Sans Regular'];   // a font OpenFreeMap serves
 let mapTilerStyle = 'liberty';
-try { localStorage.removeItem('trektaMapStyle'); } catch (e) {}   // the old style choice is no longer used
+try { localStorage.removeItem('stonebothererMapStyle'); } catch (e) {}   // the old style choice is no longer used
 
 function getMaptilerStyleUrl(style) {
     return (FREE_MAP_STYLES[style] || FREE_MAP_STYLES.liberty).url;
@@ -17484,7 +17484,7 @@ function getMaptilerStyleUrl(style) {
 
 function setMapLibreStyle(style) {
     mapTilerStyle = style;
-    localStorage.setItem('trektaMapStyle', style);
+    localStorage.setItem('stonebothererMapStyle', style);
     if (!_mlMap) return;
 
     // Show a loading overlay on top of the existing map — no flicker
@@ -24069,7 +24069,7 @@ if (sortByDateBtn) {
         });
         
     loadDataFromLocalStorage();
-    if (localStorage.getItem('trektaMapsInIdb') !== '1') createDemoMapIfNeeded();
+    if (localStorage.getItem('stonebothererMapsInIdb') !== '1') createDemoMapIfNeeded();
     attachNavDelegationOnce();   // your delegated nav handler
 
     
