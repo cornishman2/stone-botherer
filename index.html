@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.32.2';         // change whenever you publish; header follows this
+const APP_VERSION = '1.32.3';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26552,9 +26552,11 @@ function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null;
  /* V1.26: one popup at a time — closing/opening the monument popup also
     closes Trekta's place popup, and vice versa in handleMapPlaceClick. */
  try{if(typeof _mlPopup!=='undefined'&&_mlPopup){_mlPopup.remove();_mlPopup=null}}catch(e){}}
-/* Popup and map label use the official Historic England name, wrapped.
-   No short names anywhere. */
-function sbPopupName(name){return sbShort(name)}
+/* Laurence: “if you want something to act as a short name, use the id.”
+   Map label and popup heading use the list entry id (e.g. 1005431);
+   the official Historic England name is in the list, popup body and
+   Details. No invented short names anywhere. */
+function sbPopupName(name,id){return id?String(id):String(name||'')}
 /* Anchor the popup so it stays inside the map and clear of the right-hand
    control stack: near the right edge it opens to the left of the point,
    near the bottom it opens above the point (Details never cut off). */
@@ -26575,7 +26577,8 @@ function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
   '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;padding-right:14px;">'+
   '<div style="width:24px;height:24px;border-radius:50%;background:'+(v?'#15803d':'#7c3aed')+';border:2px solid '+badgeBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+
   '<i class="fas fa-landmark" style="font-size:10px;color:#fff;"></i></div>'+
-  '<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(m.name))+'</div></div>'+
+  '<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(m.name,m.id))+'</div></div>'+
+  '<div style="font-size:12px;color:#222;margin-bottom:4px;line-height:1.3;overflow-wrap:break-word;">'+escapeHtml(m.name)+'</div>'+
   '<div style="font-size:11px;color:#555;margin-bottom:4px;line-height:1.35;">Scheduled Monument'+
   (typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'')+
   (pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):'')+'</div>'+
@@ -26591,7 +26594,9 @@ function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefin
  sbCloseDetail();sbClosePopup();
  const div=document.createElement('div');
  div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
- div.innerHTML='<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;padding-right:14px;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(name))+'</div>'+
+ const smId=(String(link||'').match(/list-entry\/(\d+)/)||[])[1]||'';
+ div.innerHTML='<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;padding-right:14px;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(name,smId))+'</div>'+
+  '<div style="font-size:12px;color:#222;margin:4px 0;line-height:1.3;overflow-wrap:break-word;">'+escapeHtml(name)+'</div>'+
   '<div style="font-size:11px;color:#555;margin:4px 0 6px;">Scheduled Monument</div>'+
   '<button type="button" onclick="sbSmCardFromPopup()" style="display:block;width:100%;padding:8px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
  sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'230px',anchor:sbPopupAnchor(mp,lngLat),offset:10})
@@ -27182,7 +27187,7 @@ function sbMonumentFeatures(list,forced,visits,intendedIds,centre){
  const intended=rows.filter(m=>intendedIds.has(m.id));
  intended.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
  const labelled=new Set(intended.slice(0,40).map(m=>m.id));
- return rows.map(m=>sbMarkerFeature(m,visits,intendedIds,labelled.has(m.id)?sbPopupName(m.name):''))}
+ return rows.map(m=>sbMarkerFeature(m,visits,intendedIds,labelled.has(m.id)?sbPopupName(m.name,m.id):''))}
 function sbMapMoved(mp,kind,force){try{if(kind!=='pocket'&&mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
  if(sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
   const forced=sbForcedMonuments();
