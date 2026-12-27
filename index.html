@@ -1452,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.24.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.25.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -21530,7 +21530,7 @@ if (!openMap) {
       );
     })()}
     <button type="button"
-            onclick="showUserPosition=!showUserPosition;rerenderCompassIfActive()"
+            onclick="sbToggleUserPosition()"
             class="w-full py-2 rounded-lg text-sm font-semibold transition duration-150 ${showUserPosition ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-green-600 text-white hover:bg-green-700'}">
       <i class="fas ${showUserPosition ? 'fa-eye-slash' : 'fa-eye'} mr-2"></i>
       ${showUserPosition ? 'Hide my position' : 'Show my position'}
@@ -23850,6 +23850,7 @@ if (gpsBtn) {
             }
             if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
         }
+        if (typeof sbPositionToggled === 'function') sbPositionToggled();
         showMessage(showUserPosition ? 'Showing your position.' : 'Hiding your position.', 'info');
     };
 }
@@ -26389,7 +26390,7 @@ function sbShowPopup(mp,m,lngLat){if(!mp||typeof maplibregl==='undefined'||!mapl
  sbCloseDetail();sbClosePopup();
  const ll=lngLat||[m.lon,m.lat];
  sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'230px',anchor:sbPopupAnchor(mp,ll),offset:10})
-  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp)}
+  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp);sbPopup._sbId=String(m.id)}
 function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbSmCard(name,link);return}
  sbCloseDetail();sbClosePopup();
  const div=document.createElement('div');
@@ -26509,6 +26510,21 @@ function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),
  time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
  accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
  notes:m.name+'\nScheduled Monument list entry '+m.id,deleted:false}}
+/* V1.25: toggling intention updates everything at once — detail panel,
+   Monuments list card star, popup, map marker and plan counts — without
+   reload, preserving search, focus, scroll and typed notes. The list
+   update replaces only the list (search box untouched) and re-inserts
+   the same detail element after its card. */
+function sbRefreshIntention(id){
+ const y=window.scrollY||0;
+ const notes=(document.getElementById('sb-notes')||{}).value;
+ if(sbDetailId===String(id))sbRenderDetail(false);
+ if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();
+ else if(currentPage==='Home'){render();if(sbDetailId===String(id))sbRenderDetail(false)}
+ try{if(sbPopup&&sbPopup._sbId===String(id)){const m=sbById.get(String(id));if(m)sbPopup.setDOMContent(sbPopupDiv(m))}}catch(e){}
+ try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map',true)}catch(e){}
+ const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
+ try{window.scrollTo(0,y)}catch(e){}}
 function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
  if(!m||!map)return false;
  sbMigrateIntended();
@@ -26520,11 +26536,11 @@ function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(ma
  if(existing){existing.intendedDestination=true;map.dateLastChanged=Date.now();
   if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
   if(typeof showMessage==='function')showMessage(sbShort(m.name)+' marked as an intended destination in your plan '+(map.name||'')+'.','success');
-  if(sbDetailId===String(id))sbRenderDetail(false);return true}
+  sbRefreshIntention(id);return true}
  map.targets.unshift(sbMonumentPlace(m));map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added as an intended destination in your plan '+(map.name||'')+'.','success');
- if(sbDetailId===String(id))sbRenderDetail(false);return true}
+ sbRefreshIntention(id);return true}
 function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
  if(!map)return false;
  const t=(map.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
@@ -26532,7 +26548,7 @@ function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isA
  t.intendedDestination=false;map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'Monument')+' is no longer an intended destination in your plan '+(map.name||'')+'. It still shows on the map.','info');
- if(sbDetailId===String(id))sbRenderDetail(false);return true}
+ sbRefreshIntention(id);return true}
 /* Small Stone Botherer header above Trekta's Home: total + nearest unvisited.
    Trekta's layout below it is unchanged. */
 function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.keys(visits).length;
@@ -26545,6 +26561,57 @@ function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const tota
  </div></div>`}
 /* Opening a map centres the Map tab on its places, once per open. */
 let sbCentredForMapId=null;
+/* V1.25 (Laurence): Map page, when my location is hidden it should zoom
+   in on the open plan. Hiding position frames the open plan (intended
+   destinations, places, routes and journeys, with padding) at once.
+   Pan/zoom afterwards is respected until the toggle or the open plan
+   changes. Showing position keeps the existing GPS behaviour. */
+let sbFramedPlanId=null;
+function sbPlanBbox(open){
+ let bb=(typeof routesPanelMapBbox==='function')?routesPanelMapBbox(open):null;
+ bb=bb?bb.slice():null;
+ try{const ids=(typeof journeyMapIds==='function')?journeyMapIds(open):[];
+  (Array.isArray(journeys)?journeys:[]).forEach(j=>{
+   if(!j||!ids.includes(String(j.id)))return;
+   const jb=(typeof journeyBboxCached==='function')?journeyBboxCached(j):null;
+   if(!jb)return;
+   if(!bb)bb=jb.slice();
+   else{bb[0]=Math.min(bb[0],jb[0]);bb[1]=Math.min(bb[1],jb[1]);bb[2]=Math.max(bb[2],jb[2]);bb[3]=Math.max(bb[3],jb[3])}})}catch(e){}
+ return bb}
+function sbFrameOpenPlan(announce,attempt){
+ if(currentPage!=='Compass')return false;
+ const open=sbOpenPlan();
+ if(!open){sbFramedPlanId=null;
+  if(announce&&typeof showMessage==='function')showMessage('No plan is open, so the map stays where it is.','info');
+  return false}
+ if(typeof _mlMap==='undefined'||!_mlMap){
+  if((attempt||0)<10)setTimeout(()=>sbFrameOpenPlan(announce,(attempt||0)+1),200);
+  return false}
+ const bb=sbPlanBbox(open);
+ sbFramedPlanId=String(open.id);sbCentredForMapId=String(open.id);
+ if(!bb){if(announce&&typeof showMessage==='function')
+   showMessage('Your open plan '+(open.name||'')+' has nothing in it yet, so the map stays where it is.','info');
+  return false}
+ try{_mlUserInteracted=true}catch(e){}
+ try{
+  if(Math.abs(bb[2]-bb[0])<0.002&&Math.abs(bb[3]-bb[1])<0.002)
+   _mlMap.jumpTo({center:[(bb[0]+bb[2])/2,(bb[1]+bb[3])/2],zoom:15});
+  else _mlMap.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:60,maxZoom:15,duration:0});
+ }catch(e){return false}
+ return true}
+function sbPositionToggled(){
+ if(showUserPosition){sbFramedPlanId=null;return}
+ setTimeout(()=>sbFrameOpenPlan(true),350)}
+function sbToggleUserPosition(){
+ showUserPosition=!showUserPosition;
+ if(typeof rerenderCompassIfActive==='function')rerenderCompassIfActive();
+ sbPositionToggled()}
+function sbPlanFrameTick(){
+ try{if(currentPage!=='Compass'||showUserPosition)return;
+  const open=sbOpenPlan();if(!open)return;
+  if(sbFramedPlanId===String(open.id))return;
+  if(sbFramedPlanId===null&&(typeof _mlUserInteracted!=='undefined'&&_mlUserInteracted))return;
+  sbFrameOpenPlan(false)}catch(e){}}
 function sbCentreOpenMap(){try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
  if(!open){sbCentredForMapId=null;return}
  if(currentPage!=='Compass')return;
@@ -26833,7 +26900,7 @@ const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 renderPlacesPage=function(){return sbMonumentsHtml()};
 sbLoad();sbEnsureOpenMap();sbMigrateIntended();
-setInterval(()=>{sbCentreOpenMap();
+setInterval(()=>{sbCentreOpenMap();sbPlanFrameTick();
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
   if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
   else if(currentPage==='Compass')sbMapMoved(_mlMap,'map')}}catch(e){}
