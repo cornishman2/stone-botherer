@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.6.0';         // change whenever you publish (also the header)
+const APP_VERSION = '1.7.0';         // change whenever you publish (also the header)
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
 
@@ -26257,6 +26257,8 @@ function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(
  el.innerHTML=`<div class="container mx-auto max-w-lg bg-white rounded-2xl shadow-2xl p-4" style="max-height:72vh;overflow-y:auto">
  <div class="flex items-start gap-2"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
  <p class="text-sm text-gray-700">${escapeHtml(m.name)}</p>
+ <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
+ <p class="text-xs text-gray-700">Detecting here without consent from Historic England is a criminal offence.</p>
  <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}</p></div>
  <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none" title="Close">✕</button></div>
  ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
@@ -26377,7 +26379,7 @@ function sbSmLon2Tile(lon,z){return Math.floor((lon+180)/360*Math.pow(2,z))}
 function sbSmLat2Tile(lat,z){const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z))}
 function sbSmTile2Lon(x,z){return x/Math.pow(2,z)*360-180}
 function sbSmTile2Lat(y,z){const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}
-function sbSmGeoJson(){return{type:'FeatureCollection',features:Array.from(sbSmFeatures.values()).map(f=>({type:'Feature',geometry:f.geometry,properties:{name:(f.properties&&f.properties.Name)||'Scheduled Monument',link:(f.properties&&f.properties.hyperlink)||('https://historicengland.org.uk/listing/the-list/list-entry/'+((f.properties&&f.properties.ListEntry)||''))}}))}}
+function sbSmGeoJson(){return{type:'FeatureCollection',features:Array.from(sbSmFeatures.values()).map(f=>({type:'Feature',geometry:f.geometry,properties:{id:String((f.properties&&f.properties.ListEntry)||''),name:(f.properties&&f.properties.Name)||'Scheduled Monument',link:(f.properties&&f.properties.hyperlink)||('https://historicengland.org.uk/listing/the-list/list-entry/'+((f.properties&&f.properties.ListEntry)||''))}}))}}
 function sbSmEnsure(w,s,e,n){if(!SB().redAreas||!(e>-6.5&&w<2&&n>49.8&&s<55.9))return;const z=13;
  const x0=sbSmLon2Tile(w,z),x1=sbSmLon2Tile(e,z),y0=sbSmLat2Tile(n,z),y1=sbSmLat2Tile(s,z);
  if((x1-x0+1)*(y1-y0+1)>16)return;
@@ -26401,17 +26403,48 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
    mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,paint:{'circle-radius':7,'circle-color':['case',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
- mp.on('click',e=>{try{if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign)return;
-   if(typeof pocketLocked!=='undefined'&&pocketLocked)return;
-   if(kind==='map'&&mp.getLayer('sb-monuments')){const hits=mp.queryRenderedFeatures(e.point,{layers:['sb-monuments']});
-    if(hits.length){sbOpenDetail(String(hits[0].properties.id));return}}
-   if(mp.getZoom()>=SB_SM_MIN_ZOOM&&mp.getLayer('sb-sm-fill')){const hits=mp.queryRenderedFeatures(e.point,{layers:['sb-sm-fill']});
-    if(hits.length){const p=hits[0].properties;const m=sbList.find(x=>x.name===p.name);
-     if(m)sbOpenDetail(m.id);else sbSmCard(p.name,p.link);return}}
-   sbCloseDetail()}catch(err){}})}
+}
+/* V1.7: tap a red area for its information, as in Detekta. Detekta uses a
+   document-level tap handler because overlays sit above the map canvas and a
+   canvas-only click can be swallowed; Stone Botherer relied on mp.on('click')
+   alone, so taps on the red area could do nothing on the phone. This handler
+   covers both Map and Explore, nearer things (pins, buttons) win, route
+   design and pocket lock are left alone, and a drag does not open the card. */
+let sbTapDown=null;
+document.addEventListener('pointerdown',e=>{sbTapDown={x:e.clientX,y:e.clientY,t:Date.now()}},true);
+document.addEventListener('click',e=>{
+ try{
+  if(currentPage!=='Compass'&&currentPage!=='Explore')return;
+  if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign)return;
+  if(typeof pocketLocked!=='undefined'&&pocketLocked)return;
+  if(!SB().redAreas)return;
+  const t=e.target;if(!t||!t.closest)return;
+  const inMap=currentPage==='Compass'&&t.closest('#place-map-container,#target-map-container');
+  const inExplore=currentPage==='Explore'&&t.closest('#explore-map-slot');
+  if(!inMap&&!inExplore)return;
+  if(t.closest('button, a, .map-pin, .route-design-marker, #sb-detail'))return;
+  if(sbTapDown&&(Math.hypot(e.clientX-sbTapDown.x,e.clientY-sbTapDown.y)>12))return;
+  const mp=inMap?(typeof _mlMap!=='undefined'?_mlMap:null):(typeof exploreMap!=='undefined'?exploreMap:null);
+  if(!mp||!mp.getLayer||!mp.getCanvas)return;
+  const canvas=mp.getCanvas(),r=canvas.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const pt=[(e.clientX-r.left)*(canvas.clientWidth/r.width),(e.clientY-r.top)*(canvas.clientHeight/r.height)];
+  if(inMap&&mp.getLayer('sb-monuments')){
+   const hits=mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers:['sb-monuments']});
+   if(hits.length){sbOpenDetail(String(hits[0].properties.id));return}}
+  if(inExplore){
+   const layers=['ex-places','ex-places-dot'].filter(l=>mp.getLayer(l));
+   if(layers.length&&mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers}).length)return;}
+  if(mp.getZoom()>=SB_SM_MIN_ZOOM&&mp.getLayer('sb-sm-fill')){
+   const hits=mp.queryRenderedFeatures(pt,{layers:['sb-sm-fill']});
+   if(hits.length){const pr=hits[0].properties;const m=(pr.id&&sbById.get(String(pr.id)))||sbList.find(x=>x.name===pr.name);
+    if(m)sbOpenDetail(m.id);else sbSmCard(pr.name,pr.link);return}}
+  sbCloseDetail();
+ }catch(err){}},true);
 function sbSmCard(name,link){sbCloseDetailKeep();const el=document.createElement('div');el.id='sb-detail';el.className='fixed left-0 right-0 bottom-16 sm:bottom-4 z-50 px-3';
  el.innerHTML=`<div class="container mx-auto max-w-lg bg-white rounded-2xl shadow-2xl p-4"><div class="flex items-start gap-2">
- <div class="flex-1"><p class="font-extrabold text-red-700">Scheduled Monument</p><p class="text-sm mt-1">${escapeHtml(name)}</p>
+ <div class="flex-1"><p class="text-xs font-semibold uppercase" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p><p class="text-base font-bold text-gray-900">${escapeHtml(name)}</p>
+ <p class="text-xs text-gray-700">Detecting here without consent from Historic England is a criminal offence.</p>
  <p class="text-sm mt-2"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(link||'https://historicengland.org.uk/listing/the-list/')}">Official Historic England record</a></p></div>
  <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none">✕</button></div></div>`;document.body.appendChild(el)}
 const sbMarkerSig=new WeakMap();
