@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.31.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.32.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -11104,6 +11104,7 @@ async function loadMapsFromDataDbAtStartup() {
             const loaded = JSON.parse(rec.json);
             if (Array.isArray(loaded)) {
                 maps = loaded;
+                try { if (typeof sbMigrateIntended === 'function') sbMigrateIntended(); } catch (_) {}   // V1.32: merge duplicate monument places on load
                 maps.forEach(m => (Array.isArray(m && m.targets) ? m.targets : []).forEach(t => { if (t && t.favourite === undefined) t.favourite = false; }));
                 try { if (typeof clearStaleRecordingRoutesOnLoad === 'function') clearStaleRecordingRoutesOnLoad(); } catch (_) {}
                 _mapsDirty = false;
@@ -16304,7 +16305,7 @@ function mapDuplicate(id, empty) {
         (copy.targets || []).forEach(t => { if (t) { t.id = generateId(); t.centerOnMap = false; } });
         (copy.tracks || []).forEach(r => { if (r) { r.id = generateId(); r.isRecording = false; delete r.journeyId; delete r.journeyRoute; } });
     }
-    maps.push(copy); saveMapsToLocalStorage(); mapMenuOpenId = null;
+    maps.push(copy); try { if (typeof sbMigrateIntended === 'function') sbMigrateIntended(); } catch (_) {} saveMapsToLocalStorage(); mapMenuOpenId = null;
     showMessage(empty ? `Made '${copy.name}': same settings, no places or routes.` : `Made '${copy.name}' with all its places, routes and photos.`, 'success'); render();
 }
 function mapMoveToFolder(id) {
@@ -22661,7 +22662,7 @@ async function exportAllMapsPhotoGalleries_ToFolder(rootPick) {
                     () => {
                         // Overwrite global state
                         // Overwrite global state
-                        maps = importedData.maps;
+                        maps = importedData.maps; try { if (typeof sbMigrateIntended === 'function') sbMigrateIntended(); } catch (_) {}
                         userProfile = importedData.profile;
                         userId = importedData.userId || generateId(); // Use existing ID or generate a new one
 
@@ -24457,6 +24458,7 @@ async function executeMergeMaps(targetMapId) {
                 const place = srcMap.targets[j];
                 if (!place || place.deleted) continue;
                 if (existingPlaceIds.has(place.id)) continue;
+                if (place.monumentId && (targetMap.targets || []).some(function(t) { return t && !t.deleted && String(t.monumentId) === String(place.monumentId); })) continue;   // V1.32: one place per plan per monument
                 if (!Array.isArray(targetMap.targets)) targetMap.targets = [];
                 targetMap.targets.push(JSON.parse(JSON.stringify(place)));
                 existingPlaceIds.add(place.id);
@@ -26720,7 +26722,70 @@ function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementBy
    Favourites are separate and are not used for this. Monuments added before
    V1.23 were added deliberately, so they migrate as intended destinations. */
 function sbIsIntended(t){return !!(t&&!t.deleted&&t.intendedDestination)}
-function sbMigrateIntended(){let changed=false;
+/* V1.32 (Laurence): three places had the same id. One place per plan per
+   monument list-entry id, enforced. Repeated adds before the intended-
+   destination model (and plan merges/imports) could leave duplicate
+   place records for one monument in one plan. Migration merges them
+   into the first record, preserving intended destination, visited
+   status, distinct notes, photos, favourite and route references.
+   Ordinary places without a monumentId are untouched, and the same
+   monument in different plans stays in each plan. */
+function sbMergeDuplicatePlace(keep,dup){
+ const rank={'Visited':4,'To return':3,'Avoid':2,'Not visited':1};
+ if((rank[dup.status]||0)>(rank[keep.status]||0))keep.status=dup.status;
+ if(dup.favourite||dup.isFavourite){keep.favourite=true;if(dup.isFavourite)keep.isFavourite=true}
+ const notes=[];[keep.notes,dup.notes].forEach(n=>{String(n||'').split(/\n+/).forEach(line=>{
+  const v=line.trim();if(v&&!notes.includes(v))notes.push(v)})});
+ if(notes.length)keep.notes=notes.join('\n');
+ const seen=new Set();const photos=[];
+ [keep.photos,dup.photos].forEach(list=>(Array.isArray(list)?list:[]).forEach(ph=>{
+  const key=typeof ph==='string'?ph:JSON.stringify(ph);
+  if(key&&!seen.has(key)){seen.add(key);photos.push(ph)}}));
+ if(photos.length)keep.photos=photos;
+ ['placePhotoRef','placePhotoData','coordinates','description','category','accuracy','user','device'].forEach(k=>{
+  if((keep[k]===undefined||keep[k]===null||keep[k]==='')&&dup[k])keep[k]=dup[k]});
+ if((!keep.type||keep.type==='Unknown')&&dup.type)keep.type=dup.type;
+ const kr=parseFloat(keep.rating),dr=parseFloat(dup.rating);
+ if(isFinite(dr)&&(!isFinite(kr)||dr>kr))keep.rating=dup.rating;
+ ['time','dateCreated'].forEach(k=>{const a=Number(keep[k]),b=Number(dup[k]);
+  if(isFinite(b)&&b>0&&(!isFinite(a)||a<=0||b<a))keep[k]=dup[k]});
+ Object.keys(dup).forEach(k=>{if(k==='id'||k==='deleted'||k==='intendedDestination')return;
+  if(keep[k]===undefined||keep[k]===null||keep[k]==='')keep[k]=dup[k];
+  else if(Array.isArray(keep[k])&&Array.isArray(dup[k])&&k!=='photos'){
+   const have=new Set(keep[k].map(x=>JSON.stringify(x)));
+   dup[k].forEach(x=>{const key=JSON.stringify(x);if(!have.has(key)){have.add(key);keep[k].push(x)}})}});
+ return keep}
+function sbRewritePlaceRefs(node,fromId,toId,depth){
+ if(!node||typeof node!=='object'||depth>8)return;
+ Object.keys(node).forEach(k=>{const v=node[k];
+  if(v===fromId&&k!=='id')node[k]=toId;
+  else if(v&&typeof v==='object')sbRewritePlaceRefs(v,fromId,toId,depth+1)})}
+function sbDedupeMonumentPlaces(){
+ let changed=false;
+ (Array.isArray(maps)?maps:[]).forEach(map=>{
+  if(!map||!Array.isArray(map.targets))return;
+  const byMonument=new Map();const out=[];
+  map.targets.forEach(t=>{
+   if(!t||!t.monumentId){out.push(t);return}
+   const key=String(t.monumentId);
+   const keep=byMonument.get(key);
+   if(!keep){byMonument.set(key,t);out.push(t);return}
+   /* A live record beats a deleted one; otherwise first record wins. */
+   let winner=keep,loser=t;
+   if(keep.deleted&&!t.deleted){winner=t;loser=keep;
+    out[out.indexOf(keep)]=t;byMonument.set(key,t)}
+   const intended=[winner,loser].some(x=>x.intendedDestination===true)
+    ||[winner,loser].every(x=>x.intendedDestination===undefined);
+   sbMergeDuplicatePlace(winner,loser);
+   winner.intendedDestination=intended;
+   if(loser.id&&winner.id&&String(loser.id)!==String(winner.id)){
+    sbRewritePlaceRefs(map.tracks,String(loser.id),String(winner.id),0);
+    try{(Array.isArray(favourites)?favourites:[]).forEach(f=>{
+     if(f&&String(f.mapId)===String(map.id))sbRewritePlaceRefs(f,String(loser.id),String(winner.id),0)})}catch(e){}}
+   changed=true});
+  if(out.length!==map.targets.length){map.targets=out;map.dateLastChanged=Date.now()}});
+ return changed}
+function sbMigrateIntended(){let changed=sbDedupeMonumentPlaces();
  (Array.isArray(maps)?maps:[]).forEach(map=>{(map&&map.targets||[]).forEach(t=>{
   if(t&&!t.deleted&&t.monumentId&&t.intendedDestination===undefined){t.intendedDestination=true;changed=true}})});
  if(changed&&typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
