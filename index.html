@@ -230,7 +230,13 @@ return maplibregl$1;
      large system fonts / high contrast. Map controls sit above it. */
   .maplibregl-popup { z-index: 2; max-width: min(230px, 74vw) !important; }
   .maplibregl-popup-content { padding: 10px 12px !important; border-radius: 12px;
-    max-width: min(230px, 74vw); box-sizing: border-box; overflow-wrap: break-word; }
+    max-width: min(230px, 74vw); box-sizing: border-box; overflow-wrap: break-word;
+    /* V1.26: a drag or pinch starting on the popup body moves/zooms the
+       map underneath; only its buttons (Details, X) take taps. The popup
+       stays anchored to its point and follows as the map moves. */
+    pointer-events: none; }
+  .maplibregl-popup-content button, .maplibregl-popup-content a,
+  .maplibregl-popup-close-button { pointer-events: auto; }
   .maplibregl-popup-close-button { font-size: 18px; line-height: 1; padding: 2px 7px; border: none; background: none; }
   .sb-popup-name { outline: none !important; border: none !important; box-shadow: none !important; }
 </style>
@@ -1452,7 +1458,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.25.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.26.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5111,8 +5117,21 @@ function ensureExploreMap(slot) {
             // nearest pin to the tap
             let best = hit[0], bd = Infinity;
             hit.forEach(f => { try { const p = exploreMap.project(f.geometry.coordinates); const d = (p.x - e.point.x) ** 2 + (p.y - e.point.y) ** 2; if (d < bd) { bd = d; best = f; } } catch (er) {} });
-            exploreSelectedPlace = best.properties.id; exploreAddBoxOpen = false;
-            render();
+            /* V1.26: one popup at a time in Explore too. A monument place
+               opens the unified monument popup; any other place closes it. */
+            const exOpen = maps.find(s => s.status === 'Open');
+            const exPlace = exOpen && (exOpen.targets || []).find(t => t.id === best.properties.id);
+            const exMon = exPlace && exPlace.monumentId && typeof sbById !== 'undefined'
+                ? sbById.get(String(exPlace.monumentId)) : null;
+            if (exMon && typeof sbShowPopup === 'function') {
+                exploreSelectedPlace = null; exploreAddBoxOpen = false;
+                sbShowPopup(exploreMap, exMon, [exMon.lon, exMon.lat]);
+                render();
+            } else {
+                if (typeof sbClosePopup === 'function') sbClosePopup();
+                exploreSelectedPlace = best.properties.id; exploreAddBoxOpen = false;
+                render();
+            }
         } else if (exploreSelectedPlace) { exploreSelectedPlace = null; render(); }
     });
     return true;
@@ -15682,6 +15701,7 @@ case 'edit': {
     if (event) event.stopPropagation();
     if (!placeId) {
         if (_mlPopup) { _mlPopup.remove(); _mlPopup = null; }
+        if (typeof sbClosePopup === 'function') sbClosePopup();
         return;
     }
 
@@ -15689,6 +15709,21 @@ case 'edit': {
     if (!openMap) return;
     const place = openMap.targets.find(t => t.id === placeId);
     if (!place) return;
+
+    /* V1.26: an intended-destination place marker and its monument marker
+       are the same thing. Tapping either opens the one unified monument
+       popup — never the place popup as well (Laurence's two popups). */
+    if (place.monumentId && typeof sbById !== 'undefined' && typeof sbShowPopup === 'function') {
+        const mon = sbById.get(String(place.monumentId));
+        if (mon) {
+            if (!(typeof sbPopup !== 'undefined' && sbPopup && sbPopup._sbId === String(mon.id)
+                  && Date.now() - (sbPopup._sbAt || 0) < 600)) {
+                sbShowPopup(_mlMap, mon, [mon.lon, mon.lat]);
+            }
+            return;
+        }
+    }
+    if (typeof sbClosePopup === 'function') sbClosePopup();
 
     const parts = String(place.coordinates || '').split(',').map(c => parseFloat(c.trim()));
     if (parts.length < 2 || isNaN(parts[0])) return;
@@ -26343,7 +26378,10 @@ function sbUpdateMonumentsList(){
    anchored at the tap/monument, with a small X to close as Trekta has.
    Details (or tapping the name) opens the warm expandable detail card. */
 let sbPopup=null;
-function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null}
+function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null;
+ /* V1.26: one popup at a time — closing/opening the monument popup also
+    closes Trekta's place popup, and vice versa in handleMapPlaceClick. */
+ try{if(typeof _mlPopup!=='undefined'&&_mlPopup){_mlPopup.remove();_mlPopup=null}}catch(e){}}
 /* V1.18: popup shows a short name only; the full legal name is in Details.
    Long descriptive names (Carn Brea) reduce to their place name where the
    name itself carries one, else a word-boundary shortening. Nothing invented. */
@@ -26372,7 +26410,7 @@ function sbPopupAnchor(mp,lngLat){
  }catch(e){return 'bottom'}}
 function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
  const badge=v?SB().doneCap:'Not '+SB().doneWord;
- const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';const intended=sbIntendedPlans(m.id).length>0;
+ const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';const intended=sbIntendedPlansForOpen().indexOf(String(m.id))>=0;
  const div=document.createElement('div');
  div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
  div.innerHTML=
@@ -26390,7 +26428,7 @@ function sbShowPopup(mp,m,lngLat){if(!mp||typeof maplibregl==='undefined'||!mapl
  sbCloseDetail();sbClosePopup();
  const ll=lngLat||[m.lon,m.lat];
  sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'230px',anchor:sbPopupAnchor(mp,ll),offset:10})
-  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp);sbPopup._sbId=String(m.id)}
+  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp);sbPopup._sbId=String(m.id);sbPopup._sbAt=Date.now()}
 function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbSmCard(name,link);return}
  sbCloseDetail();sbClosePopup();
  const div=document.createElement('div');
@@ -26828,6 +26866,13 @@ document.addEventListener('click',e=>{
   const inExplore=currentPage==='Explore'&&t.closest('#explore-map-slot');
   if(!inMap&&!inExplore)return;
   if(t.closest('button, a, .map-pin, .route-design-marker, #sb-detail, .maplibregl-popup'))return;
+  /* V1.26: popup body lets drags/pinches through to the map, so a tap on
+     it lands on the canvas. A tap inside the popup's box is not an
+     empty-map tap: leave the one popup as it is. */
+  try{const pe=(sbPopup&&sbPopup.getElement&&sbPopup.getElement())||
+    (typeof _mlPopup!=='undefined'&&_mlPopup&&_mlPopup.getElement&&_mlPopup.getElement());
+   if(pe){const pr2=pe.getBoundingClientRect();
+    if(e.clientX>=pr2.left&&e.clientX<=pr2.right&&e.clientY>=pr2.top&&e.clientY<=pr2.bottom)return}}catch(err2){}
   if(sbTapDown&&(Math.hypot(e.clientX-sbTapDown.x,e.clientY-sbTapDown.y)>12))return;
   const mp=inMap?(typeof _mlMap!=='undefined'?_mlMap:null):(typeof exploreMap!=='undefined'?exploreMap:null);
   if(!mp||!mp.getLayer||!mp.getCanvas)return;
