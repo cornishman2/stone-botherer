@@ -1445,7 +1445,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.16.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.17.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26493,9 +26493,36 @@ function sbVisitHere(){const pos=sbPos();if(!pos){if(typeof showMessage==='funct
    counts as you moving the map so GPS does not pull the view back to you).
    The old bare jumpTo left _mlUserInteracted false, so the next GPS fix
    refitted the map around your own location. */
+/* V1.17: frame the whole red area with surroundings. Trekta's place zoom
+   (17.5) filled the map with the red area. Fit the polygon bounds with
+   padding, never closer than zoom 16 for a tiny monument and never further
+   out than 11.6 (red areas hide below 11.5); no polygon, zoom 15.5. */
+function sbGeomBounds(g){if(!g||!g.coordinates)return null;let w=180,s=90,e=-180,n=-90,found=false;
+ const walk=x=>{if(!Array.isArray(x))return;if(x.length>=2&&typeof x[0]==='number'&&typeof x[1]==='number'){found=true;if(x[0]<w)w=x[0];if(x[0]>e)e=x[0];if(x[1]<s)s=x[1];if(x[1]>n)n=x[1];return}x.forEach(walk)};
+ walk(g.coordinates);return found?[w,s,e,n]:null}
+function sbFrameZoom(b){const box=document.getElementById('place-map-container');
+ const width=Math.max(280,(box&&box.clientWidth)||window.innerWidth||390);
+ const height=Math.max(280,(box&&box.clientHeight)||Math.round((window.innerHeight||700)*0.55));
+ const pad=1.7,dlon=Math.max(1e-6,(b[2]-b[0])*pad);
+ const merc=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
+ const dy=Math.max(1e-9,(merc(b[3])-merc(b[1]))*pad);
+ const zx=Math.log2(width/(512*dlon/360)),zy=Math.log2(height/(512*dy/(2*Math.PI)));
+ return Math.max(11.6,Math.min(16,Math.min(zx,zy)))}
+async function sbMonumentBounds(m){try{const cached=(typeof sbSmFeatures!=='undefined')?sbSmFeatures.get(String(m.id)):null;
+  const cb=cached&&sbGeomBounds(cached.geometry);if(cb)return cb;
+  if(typeof SB_SM_SERVICE==='undefined')return null;
+  const url=SB_SM_SERVICE+'?where='+encodeURIComponent('ListEntry='+m.id)+'&outFields=Name%2CListEntry%2Chyperlink&returnGeometry=true&outSR=4326&geometryPrecision=6&maxAllowableOffset=0.000005&f=geojson';
+  const fetchP=fetch(url).then(r=>r.json());
+  const gj=await Promise.race([fetchP,new Promise(res=>setTimeout(()=>res(null),3500))]);
+  const f=gj&&gj.features&&gj.features[0];if(!f)return null;
+  try{if(typeof sbSmFeatures!=='undefined'&&!sbSmFeatures.has(String(m.id))){sbSmFeatures.set(String(m.id),f);if(typeof sbSmRefresh==='function')sbSmRefresh()}}catch(e){}
+  return sbGeomBounds(f.geometry)}catch(e){return null}}
 function sbShowOnMap(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();
  const open=sbEnsureOpenMap(true);
- centreMapOnPlace({description:sbShort(m.name),coordinates:m.lat+', '+m.lon},open)}
+ sbMonumentBounds(m).then(b=>{
+  if(b)centreMapOnPlace({description:sbShort(m.name),coordinates:((b[1]+b[3])/2)+', '+((b[0]+b[2])/2)},open,sbFrameZoom(b));
+  else centreMapOnPlace({description:sbShort(m.name),coordinates:m.lat+', '+m.lon},open,15.5);
+ }).catch(()=>centreMapOnPlace({description:sbShort(m.name),coordinates:m.lat+', '+m.lon},open,15.5))}
 function sbPlanRoute(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();sbEnsureOpenMap(true);currentPage='Compass';render();
  setTimeout(()=>{try{if(typeof startPlannedRouteDesign==='function'){startPlannedRouteDesign();
   if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign){plannedRouteDesign.name='Route to '+sbShort(m.name);
