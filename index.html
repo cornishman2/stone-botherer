@@ -1452,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.21.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.21.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -16602,7 +16602,7 @@ function renderHomePage() {
         <img src="icon.svg" alt="Stone Botherer" class="w-full rounded-xl shadow-md" style="max-height:140px;object-fit:contain;object-position:center;">
     </div>
 
-    <h2 class="text-3xl font-bold text-primary mb-2">Home</h2>
+    <h2 class="text-3xl font-bold text-primary mb-2">My Plans</h2>
     ${photoSafetyBannerHtml()}
     ${tourWelcomeHtml()}
 
