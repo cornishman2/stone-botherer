@@ -1452,7 +1452,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.23.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.24.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6157,7 +6157,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, Add to one of my plans marks that monument as an intended destination in one of your plans, shown with a star. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, the full-width Add to my plan button marks that monument as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
@@ -26450,12 +26450,11 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
  ${sbShowBtn?`<button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#2563eb;" onclick="sbShowOnMap('${m.id}')"><i class="fas fa-map mr-1"></i>Show on map</button>`:''}
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0f766e;font-size:15px;line-height:1.15;" onclick="sbAddToMapPanel('${m.id}')"><i class="fas fa-plus mr-1"></i>Add to one of my plans</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
  <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
- <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;${sbShowBtn?'':'grid-column:span 2;'}" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
+ <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;${sbShowBtn?'grid-column:span 2;':''}" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button>
+ ${sbPlanButtonHtml(m)}</div>
  <div id="sb-parking" style="display:none;"></div>
- <div id="sb-addmap"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
  <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div></div>`;
  if(!sbPlaceDetailPanel(el,scroll))return;sbShowPhoto(m.id);
@@ -26482,20 +26481,28 @@ function sbIntendedPlansForOpen(){sbMigrateIntended();const open=(Array.isArray(
 function sbIntendedPlans(id){sbMigrateIntended();
  return sbMapList().filter(map=>(map.targets||[]).some(t=>sbIsIntended(t)&&String(t.monumentId)===String(id)))}
 function sbMapList(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&m.status!=='Archived'&&!m.deleted)}
-function sbAddToMapPanel(id){const slot=document.getElementById('sb-addmap');if(!slot)return;
- sbMigrateIntended();
- const list=sbMapList();
- slot.innerHTML=`<div class="mt-3 p-3 rounded-xl" style="background:#e9f4e4;border:1px solid #b9d8ae;">
- <p class="font-extrabold text-gray-900">Add to one of my plans</p>
- <p class="text-xs text-gray-600 mt-1">Choose one of your plans, or make a new one for this monument. Adding it marks it as an intended destination in that plan. Monuments showing on the map are not on a plan until you add them.</p>
- ${list.map(m=>{const t=(m.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
-  const intended=sbIsIntended(t);
-  if(intended)return `<div class="mt-2"><button type="button" class="w-full py-3 rounded-xl font-bold text-white" style="background:#9ca3af;" disabled>★ Already an intended destination in my plan: ${escapeHtml(m.name||'Unnamed plan')}${m.status==='Open'?' (open)':''}</button>
-  <button type="button" class="w-full mt-1 py-2 rounded-xl font-bold" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;" onclick="sbRemoveIntention('${id}','${m.id}')">Remove intention from ${escapeHtml(m.name||'Unnamed plan')}</button></div>`;
-  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold text-white" style="background:#15803d;" onclick="sbAddToMap('${id}','${m.id}')">Add to my plan: ${escapeHtml(m.name||'Unnamed plan')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
- <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="Name for your new plan" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0" style="background:#fffdf7;">
- <button type="button" class="py-3 px-4 rounded-xl bg-green-600 text-white font-bold" onclick="sbAddToNewMap('${id}')">Make new plan</button></div></div>`;
- slot.scrollIntoView({block:'nearest'})}
+/* V1.24 (Laurence): Add/Remove acts on the OPEN plan only. One full-width
+   button, either Add or Remove, carrying the plan name. No list of plans:
+   to use another plan, open it first. No open plan is never silently
+   chosen for the user. */
+function sbOpenPlan(){sbMigrateIntended();return (Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open'&&!m.deleted)||null}
+function sbPlanButtonLabel(open,intended){const name=(open.name||'Unnamed plan').trim()||'Unnamed plan';
+ const planWord=/\bplan$/i.test(name)?'':' plan';
+ return (intended?'Remove from my ':'Add to my ')+name+planWord}
+function sbPlanButtonHtml(m){const open=sbOpenPlan();
+ const base='grid-column:span 2;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;';
+ if(!open)return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:#0f766e;${base}" onclick="sbOpenPlanFirst()"><i class="fas fa-folder-open mr-1"></i>Open a plan first</button>`;
+ const t=(open.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(m.id));
+ const intended=sbIsIntended(t);
+ return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:${intended?'#9a3412':'#0f766e'};${base}" onclick="sbToggleOpenPlan('${m.id}')"><i class="fas ${intended?'fa-minus':'fa-plus'} mr-1"></i>${escapeHtml(sbPlanButtonLabel(open,intended))}</button>`}
+function sbToggleOpenPlan(id){const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return false}
+ const notes=(document.getElementById('sb-notes')||{}).value;
+ const t=(open.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
+ const done=sbIsIntended(t)?sbRemoveIntention(id,open.id):sbAddToMap(id,open.id);
+ const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
+ return done}
+function sbOpenPlanFirst(){sbCloseDetail();currentPage='Home';render();window.scrollTo(0,0);
+ if(typeof showMessage==='function')showMessage('Open the plan you are using, then add the monument to it.','info')}
 function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
  intendedDestination:true,
  description:sbShort(m.name),category:'',rating:'',type:'Historic Site',status:'Not visited',
@@ -26509,15 +26516,15 @@ function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(ma
  const existing=map.targets.find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
  if(existing&&sbIsIntended(existing)){
   if(typeof showMessage==='function')showMessage(sbShort(m.name)+' is already an intended destination in your plan '+(map.name||'')+'.','info');
-  sbAddToMapPanel(id);return false}
+  return false}
  if(existing){existing.intendedDestination=true;map.dateLastChanged=Date.now();
   if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
   if(typeof showMessage==='function')showMessage(sbShort(m.name)+' marked as an intended destination in your plan '+(map.name||'')+'.','success');
-  if(sbDetailId===String(id))sbRenderDetail(false);sbAddToMapPanel(id);return true}
+  if(sbDetailId===String(id))sbRenderDetail(false);return true}
  map.targets.unshift(sbMonumentPlace(m));map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage(sbShort(m.name)+' added as an intended destination in your plan '+(map.name||'')+'.','success');
- if(sbDetailId===String(id))sbRenderDetail(false);sbAddToMapPanel(id);return true}
+ if(sbDetailId===String(id))sbRenderDetail(false);return true}
 function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
  if(!map)return false;
  const t=(map.targets||[]).find(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
@@ -26525,17 +26532,7 @@ function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isA
  t.intendedDestination=false;map.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'Monument')+' is no longer an intended destination in your plan '+(map.name||'')+'. It still shows on the map.','info');
- if(sbDetailId===String(id))sbRenderDetail(false);sbAddToMapPanel(id);return true}
-function sbAddToNewMap(id){const m=sbById.get(id);if(!m)return;
- const inp=document.getElementById('sb-newmap-name');
- const name=(inp&&inp.value.trim())||sbShort(m.name);
- const map={id:'sbmap-'+Date.now().toString(36),name:name,description:'',status:'Active',folder:'',
-  targets:[],tracks:[],finds:[],photos:[],mapPhotoRef:'',mapPhotoData:'',
-  creationDate:Date.now(),dateLastChanged:Date.now()};
- if(!Array.isArray(maps))maps=[];
- maps.unshift(map);
- if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
- sbAddToMap(id,map.id)}
+ if(sbDetailId===String(id))sbRenderDetail(false);return true}
 /* Small Stone Botherer header above Trekta's Home: total + nearest unvisited.
    Trekta's layout below it is unchanged. */
 function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.keys(visits).length;
