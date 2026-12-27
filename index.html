@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.7.0';         // change whenever you publish (also the header)
+const APP_VERSION = '1.7.1';         // change whenever you publish (also the header)
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
 
@@ -26396,13 +26396,23 @@ function sbSmInRing(lon,lat,ring){let ins=false;for(let i=0,j=ring.length-1;i<ri
 function sbMonumentAt(lat,lon){for(const f of sbSmFeatures.values()){for(const poly of sbSmRings(f.geometry)){if(poly.length&&sbSmInRing(lon,lat,poly[0]))return f}}return null}
 const sbHooked=new WeakSet();
 function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
- const setup=()=>{try{if(mp.isStyleLoaded&&!mp.isStyleLoaded())return;if(!mp.getSource('sb-sm'))mp.addSource('sb-sm',{type:'geojson',data:sbSmGeoJson()});
+ const setup=()=>{try{if(mp.isStyleLoaded&&!mp.isStyleLoaded())return;
+  try{if(mp.getLayer('background'))mp.setPaintProperty('background','background-color','#f8f4f0');
+  if(mp.getLayer('water'))mp.setPaintProperty('water','fill-color','rgb(158,189,255)')}catch(e){}if(!mp.getSource('sb-sm'))mp.addSource('sb-sm',{type:'geojson',data:sbSmGeoJson()});
   if(!mp.getLayer('sb-sm-fill'))mp.addLayer({id:'sb-sm-fill',type:'fill',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'fill-color':'#dc2626','fill-opacity':0.38}});
   if(!mp.getLayer('sb-sm-line'))mp.addLayer({id:'sb-sm-line',type:'line',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'line-color':'#b91c1c','line-width':3}});
   if(kind==='map'&&!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,paint:{'circle-radius':7,'circle-color':['case',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
+ mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
+  if(!/tile|style|fetch|network|load/i.test(msg))return;
+  const host=mp.getContainer&&mp.getContainer();if(!host||host.querySelector('.sb-map-error'))return;
+  const b=document.createElement('div');b.className='sb-map-error';
+  b.style.cssText='position:absolute;left:10px;right:10px;top:10px;z-index:20;background:#fff;border:2px solid #b91c1c;border-radius:12px;padding:10px;font-weight:700;color:#111827;';
+  b.innerHTML='Map pictures could not load. Check your signal. <button type="button" style="text-decoration:underline;font-weight:800;">Retry</button>';
+  b.querySelector('button').onclick=()=>{b.remove();try{mp.setStyle('https://tiles.openfreemap.org/styles/liberty')}catch(e){}};
+  host.appendChild(b)}catch(e){}});
 }
 /* V1.7: tap a red area for its information, as in Detekta. Detekta uses a
    document-level tap handler because overlays sit above the map canvas and a

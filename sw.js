@@ -1,4 +1,4 @@
-const CACHE_NAME = "stone-botherer-cache-v8"; // <-- bump this on every deployment
+const CACHE_NAME = "stone-botherer-cache-v9"; // <-- bump this on every deployment
 const TILE_CACHE = "stone-botherer-tiles-v1";  // OpenFreeMap pictures you have viewed, kept for use without signal (v2 held MapTiler pictures and is removed)
 const OFFLINE_CACHE = "stone-botherer-offline-areas-v1";  // V1.919: areas you saved for offline use - never trimmed
 const TILE_CACHE_MAX = 4000;            // about 100-200 MB; the oldest are removed first
@@ -110,9 +110,10 @@ async function tileStaleWhileRevalidate(event) {
   const cache = await caches.open(TILE_CACHE);
   const off = await caches.open(OFFLINE_CACHE);
   const inOffline = await off.match(event.request);
-  const cached = inOffline || (await cache.match(event.request));
+  let cached = inOffline || (await cache.match(event.request));
+  if (cached && (!cached.ok || cached.status === 504)) cached = null;
   const refresh = fetch(event.request).then(async (resp) => {
-    if (resp && (resp.ok || resp.type === "opaque")) {
+    if (resp && resp.ok) {
       if (inOffline) await off.put(event.request, resp.clone());   // keep saved areas up to date
       else { await cache.put(event.request, resp.clone()); trimTileCache(); }
     }
@@ -135,6 +136,15 @@ self.addEventListener("fetch", (event) => {
 
   // Map service: OpenFreeMap (styles, map pictures, fonts and symbols)
   if (url.hostname === "tiles.openfreemap.org") {
+    // Style files network-first: a stale cached style without its tiles
+    // leaves a pale, washed-out map with labels only.
+    if (url.pathname.startsWith("/styles/")) {
+      event.respondWith(fetch(event.request).then(async (resp) => {
+        if (resp && resp.ok) { const c = await caches.open(TILE_CACHE); await c.put(event.request, resp.clone()); }
+        return resp;
+      }).catch(async () => (await (await caches.open(TILE_CACHE)).match(event.request)) || new Response("", { status: 504, statusText: "Offline" })));
+      return;
+    }
     event.respondWith(tileStaleWhileRevalidate(event));
     return;
   }
