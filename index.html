@@ -1445,7 +1445,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.15.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.16.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -18420,12 +18420,16 @@ function centreMapOnPlace(place, map, zoom) {
         highlight();
         return;
     }
-    // Going to the Map tab builds a fresh map, which starts at the remembered view
+    // Going to the Map tab builds a fresh map, which starts at the remembered view.
+    // V1.16: the remembered view must be set BEFORE rendering. With an empty
+    // open map and no GPS fix the render otherwise returns the "Waiting for
+    // your position…" placeholder and no map is ever created to centre.
     const om = maps.find(s => s.status === 'Open');
     currentPage = 'Compass';
+    _mlSavedView = { mapId: om ? om.id : null, center: view.center, zoom: view.zoom, bearing: 0 };
+    try { updateGpsWaitBadge(false); } catch (e) {}
     try { updateActiveNavButtons(); } catch (e) {}
     render();
-    _mlSavedView = { mapId: om ? om.id : null, center: view.center, zoom: view.zoom, bearing: 0 };
     if (_mlMap && _mlMapReady) { _mlUserInteracted = true; _mlMap.jumpTo(view); _mlSavedView = null; highlight(); return; }
     const t0 = Date.now();
     const wait = () => {
@@ -19015,7 +19019,7 @@ function renderPlacePlot(places, userCoordsOrNull = null) {
         typeof effectiveUserCoords.lon === 'number' &&
         !isNaN(effectiveUserCoords.lat) &&
         !isNaN(effectiveUserCoords.lon);
-    updateGpsWaitBadge(!hasUserGPS && showUserPosition);   // V1.955: say when the map is still waiting for a fix
+    updateGpsWaitBadge(!hasUserGPS && showUserPosition && !(typeof _mlSavedView !== 'undefined' && _mlSavedView) && !(typeof _mlUserInteracted !== 'undefined' && _mlUserInteracted));   // V1.955/V1.16: say when waiting for a fix, but never over a centred/chosen view
 
     const userAccuracy = (typeof currentUserAccuracy === 'number') ? currentUserAccuracy : 0;
     const diameterInMeters = userAccuracy * 2;
@@ -19098,11 +19102,23 @@ function renderPlacePlot(places, userCoordsOrNull = null) {
     if (hasUserGPS) { try { const now = Date.now(); if (!window._lastFixSaved || now - window._lastFixSaved > 60000) { window._lastFixSaved = now; localStorage.setItem('stonebotherer_last_fix', JSON.stringify({ lat: effectiveUserCoords.lat, lon: effectiveUserCoords.lon, t: now })); } } catch (e) {} }
     if (!allCoords.length) {
         const addBound = (la, lo) => allCoords.push({ id: 'empty-bound', lat: la, lon: lo, type: 'Bound', description: '', category: '', status: '', accuracy: 0, centerOnMap: false, isFavourite: false, isUser: false });
+        // 0. V1.16: a place centred with Centre Map / Show on map. The map must
+        // render on that place even with no GPS fix and nothing in the open map;
+        // the waiting-for-position placeholder must never blank it.
+        try {
+            const v = (typeof _mlSavedView !== 'undefined') ? _mlSavedView : null;
+            if (v && Array.isArray(v.center) && isFinite(v.center[0]) && isFinite(v.center[1])) {
+                const dLat = 400 / M_PER_DEG_LAT, dLon = 400 / (M_PER_DEG_LON_AT_EQUATOR * Math.cos(v.center[1] * Math.PI / 180));
+                addBound(v.center[1] - dLat, v.center[0] - dLon); addBound(v.center[1] + dLat, v.center[0] + dLon);
+            }
+        } catch (e) {}
         // 1. an area Stone Botherer saved for this map's name (e.g. a map called Redruth)
         try {
+            if (!allCoords.length) {
             const om = (maps || []).find(m => m && m.status === 'Open'), nm = String(om && om.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').trim();
             const a = nm ? offlineAreas().find(x => { const an = String(x.name || '').toLowerCase(); return an && (an.includes(nm) || nm.includes(an.split(',')[0].trim())); }) : null;
             if (a && Array.isArray(a.bbox)) { addBound(a.bbox[1], a.bbox[0]); addBound(a.bbox[3], a.bbox[2]); }
+            }
         } catch (e) {}
         // 2. where you were last seen (this session, or saved from an earlier one)
         if (!allCoords.length) {
