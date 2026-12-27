@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Stone Botherer</title>
+<meta name="description" content="Visit England's Scheduled Monuments. See the nearest one you have not visited, tick it off, keep your photo and notes.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#374151">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f4f6;color:#111827}
+header{background:#374151;color:#fff;padding:14px 16px 10px}
+header h1{margin:0;font-size:24px}header p{margin:2px 0 0;font-size:14px;color:#e5e7eb}
+main{padding:12px 12px 92px;max-width:760px;margin:0 auto}
+.card{background:#fff;border:1px solid #d1d5db;border-radius:14px;padding:16px;margin:0 0 12px}
+.card h2{margin:0 0 8px;font-size:18px}.big{font-size:44px;font-weight:800;line-height:1.05}
+.muted{color:#4b5563;font-size:14px}.small{font-size:13px}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-block;background:#374151;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:16px;width:100%}
+.btn:active{background:#1f2937}.btn2{background:#fff;color:#111827;border:2px solid #374151}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.seg{display:flex;border:2px solid #374151;border-radius:12px;overflow:hidden;margin:0 0 12px;background:#fff}
+.seg button{flex:1;background:#fff;border:0;padding:11px 4px;font-weight:700;font-size:15px;color:#374151}
+.seg button.on{background:#374151;color:#fff}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid #e5e7eb}
+.list button{width:100%;text-align:left;background:none;border:0;padding:12px 2px;font-size:16px;color:#111827}
+.list .nm{font-weight:600}.tick{color:#15803d;font-weight:800}
+input[type=search],input[type=text],textarea{width:100%;font:inherit;padding:12px;border:2px solid #9ca3af;border-radius:12px;background:#fff;color:#111827}
+textarea{min-height:84px}
+#map,#exploreMap{height:52vh;min-height:320px;border-radius:14px;border:1px solid #9ca3af;overflow:hidden;position:relative;background:#e5e7eb}
+.cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;color:#b91c1c;pointer-events:none;z-index:5;text-shadow:0 0 3px #fff}
+.panel{background:#fff;border:1px solid #d1d5db;border-radius:14px;padding:12px 16px;margin-top:12px}
+.warn{color:#b91c1c;font-weight:800;margin-top:6px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #d1d5db;display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:10px 2px 12px;font-size:13px;font-weight:700;color:#4b5563}
+nav button.on{color:#111827;box-shadow:inset 0 3px 0 #374151}
+nav .ic{display:block;font-size:20px;line-height:1.2}
+#detail{position:fixed;inset:0;background:#f3f4f6;z-index:60;overflow:auto;padding:12px 12px 40px}
+#detail .inner{max-width:760px;margin:0 auto}
+#detail img{width:100%;border-radius:14px;margin:8px 0}
+a{color:#1d4ed8}.hidden{display:none!important}
+.btns{display:inline-block;background:#fff;color:#111827;border:2px solid #374151;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;margin:2px 2px 2px 0}
+.btns.on{background:#374151;color:#fff}.btns.danger{border-color:#b91c1c;color:#b91c1c}
+.rrow{border-top:1px solid #e5e7eb;padding:10px 0}.rrow:first-child{border-top:0}
+.status{background:#fef3c7;border:2px solid #92400e;border-radius:14px;padding:12px 16px;margin:0 0 12px}
+@media (forced-colors:active){.card,.panel,nav,.status{border:1px solid CanvasText}.seg button.on,nav button.on,.btns.on{outline:2px solid Highlight}}
+</style>
+</head>
+<body>
+<header><h1 id="appTitle">Stone Botherer</h1><p id="appSub">England's Scheduled Monuments</p></header>
+<main id="main"><div class="card"><p>Loading the monument list…</p></div></main>
+<nav id="tabs" aria-label="Main"></nav>
+<div id="detail" class="hidden" role="dialog" aria-modal="true"></div>
+<script>
+'use strict';
+const APP_VERSION='0.1.0';
+/* One switchable engine. Trigs are in the structure but NOT offered to users
+   until trig data source, licence and completeness are proved (DATA-NOTES.md). */
+const MODES={
+ stones:{key:'stones',appName:'Stone Botherer',sub:"England's Scheduled Monuments",listFile:'monuments.json',
+   item:'monument',items:'Monuments',doneWord:'visited',doneCap:'Visited',notDoneWord:'unvisited',
+   markLabel:'Mark visited',totalLabel:'visited',marker:'circle',redAreas:true,offered:true},
+ trigs:{key:'trigs',appName:'Trig Bagger',sub:'Trig pillars of Britain',listFile:'trigs.json',
+   item:'trig point',items:'Trig Points',doneWord:'bagged',doneCap:'Bagged',notDoneWord:'unbagged',
+   markLabel:'Bag this trig',totalLabel:'bagged',marker:'triangle',redAreas:false,offered:false}
+};
+let MODE=MODES.stones;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function shortName(name){const n=String(name||'').trim();const i=n.indexOf(',');return i>8?n.slice(0,i):n;}
+function haversine(a,b,c,d){const R=6371000,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function bearing(a,b,c,d){const t=x=>x*Math.PI/180;const y=Math.sin(t(d-b))*Math.cos(t(c));const x=Math.cos(t(a))*Math.sin(t(c))-Math.sin(t(a))*Math.cos(t(c))*Math.cos(t(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360;}
+function compass(deg){return ['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(deg/45)%8];}
+function fmtDist(m){if(m<950)return Math.round(m/10)*10+' m';const mi=m/1609.344;return (mi<10?mi.toFixed(1):Math.round(mi))+' miles';}
+let ITEMS=[]; // {id,name,short,lat,lng}
+let byId=new Map();
+let visits={}; try{visits=JSON.parse(localStorage.getItem('sb_visits')||'{}');}catch(e){visits={};}
+function saveVisits(){try{localStorage.setItem('sb_visits',JSON.stringify(visits));}catch(e){alert('Could not save on this phone. Export a backup from More.');}}
+/* Routes and journeys, settled model as in Trekta/Detekta:
+   a Route is planned, no date or time, drawn dashed, designed by tapping points;
+   a Journey has been travelled, with real dates and times, drawn solid;
+   following a route creates a journey. */
+function loadJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v==null?fallback:v;}catch(e){return fallback;}}
+let routes=loadJson('sb_routes',[]); if(!Array.isArray(routes))routes=[];
+let journeys=loadJson('sb_journeys',[]); if(!Array.isArray(journeys))journeys=[];
+function saveRoutes(){try{localStorage.setItem('sb_routes',JSON.stringify(routes));}catch(e){alert('Could not save routes on this phone. Export a backup from More.');}}
+function saveJourneys(){try{localStorage.setItem('sb_journeys',JSON.stringify(journeys));}catch(e){alert('Could not save journeys on this phone. Export a backup from More.');}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function pathDistance(points){let d=0;for(let i=1;i<points.length;i++)d+=haversine(points[i-1].lat,points[i-1].lng,points[i].lat,points[i].lng);return d;}
+function fmtDuration(ms){const s=Math.max(0,Math.round(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
+ return h?h+' h '+m+' min':(m?m+' min '+ss+' s':ss+' s');}
+function nextRouteName(list){let n=0;for(const r of list){const m=/^Route (\d+)$/.exec(r.name||'');if(m)n=Math.max(n,+m[1]);}return 'Route '+(n+1);}
+function makeRoute(name,points,list){return {id:uid(),name:(name||'').trim()||nextRouteName(list||routes),
+ points:points.map(p=>({lat:+p.lat,lng:+p.lng})),visible:true};}
+function journeyStats(points){
+ if(!points||points.length<2)return {distance:0,durationMs:0,started:null,ended:null};
+ return {distance:pathDistance(points),durationMs:points[points.length-1].t-points[0].t,
+  started:points[0].t,ended:points[points.length-1].t};}
+function makeJourney(name,points,routeInfo){const st=journeyStats(points);
+ return {id:uid(),name:(name||'').trim()||'Journey '+new Date(st.started||Date.now()).toLocaleDateString('en-GB'),
+  points:points.map(p=>({lat:+p.lat,lng:+p.lng,t:+p.t})),visible:true,
+  routeId:routeInfo?routeInfo.routeId:null,routeName:routeInfo?routeInfo.routeName:null,
+  reverse:!!(routeInfo&&routeInfo.reverse),targetName:routeInfo?routeInfo.targetName||null:null};}
+/* Distance from a point to a planned line, and distance still to go along it.
+   Local flat projection; honest at walking scale. */
+function lineProgress(points,here){
+ if(!points||points.length<2||!here)return null;
+ const kx=111320*Math.cos(here.lat*Math.PI/180),ky=110540;
+ const X=p=>(p.lng-here.lng)*kx,Y=p=>(p.lat-here.lat)*ky;
+ let best=null,along=0;
+ for(let i=1;i<points.length;i++){
+  const ax=X(points[i-1]),ay=Y(points[i-1]),bx=X(points[i]),by=Y(points[i]);
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  const segLen=haversine(points[i-1].lat,points[i-1].lng,points[i].lat,points[i].lng);
+  let t=len2?-(ax*dx+ay*dy)/len2:0;t=Math.max(0,Math.min(1,t));
+  const px=ax+dx*t,py=ay+dy*t,off=Math.hypot(px,py);
+  if(!best||off<best.off)best={off,remaining:pathDistance(points)-along-segLen*t};
+  along+=segLen;
+ }
+ return best;
+}
+const xmlEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function gpxExport(routeList,journeyList){
+ let out='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Stone Botherer" xmlns="http://www.topografix.com/GPX/1/1">\n';
+ for(const r of routeList){out+='  <rte>\n    <name>'+xmlEsc(r.name)+'</name>\n    <desc>Planned route. No date or time.</desc>\n';
+  for(const p of r.points)out+='    <rtept lat="'+p.lat+'" lon="'+p.lng+'"></rtept>\n';
+  out+='  </rte>\n';}
+ for(const j of journeyList){out+='  <trk>\n    <name>'+xmlEsc(j.name)+'</name>\n    <trkseg>\n';
+  for(const p of j.points)out+='      <trkpt lat="'+p.lat+'" lon="'+p.lng+'"><time>'+new Date(p.t).toISOString()+'</time></trkpt>\n';
+  out+='    </trkseg>\n  </trk>\n';}
+ return out+'</gpx>\n';
+}
+function gpxPoints(block,tag){
+ const pts=[];const re=new RegExp('<'+tag+'\\b[^>]*\\blat="([\\-0-9.]+)"[^>]*\\blon="([\\-0-9.]+)"[^>]*(?:/>|>([\\s\\S]*?)</'+tag+'>)','g');
+ let m;while((m=re.exec(block))){const inner=m[3]||'';const tm=/<time>([^<]+)<\/time>/.exec(inner);
+  pts.push({lat:+m[1],lng:+m[2],t:tm?Date.parse(tm[1]):null});}
+ return pts.filter(p=>isFinite(p.lat)&&isFinite(p.lng));
+}
+function parseGpx(text){
+ const out={routes:[],journeys:[],skipped:0};
+ const nameOf=b=>{const m=/<name>([\s\S]*?)<\/name>/.exec(b);return m?m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim():'';};
+ let m;const rteRe=/<rte>([\s\S]*?)<\/rte>/g;
+ while((m=rteRe.exec(text))){const pts=gpxPoints(m[1],'rtept');
+  if(pts.length>=2)out.routes.push({name:nameOf(m[1]),points:pts.map(p=>({lat:p.lat,lng:p.lng}))});else out.skipped++;}
+ const trkRe=/<trk>([\s\S]*?)<\/trk>/g;
+ while((m=trkRe.exec(text))){
+  const segs=m[1].split(/<trkseg>/).slice(1);const blocks=segs.length?segs:[m[1]];
+  blocks.forEach((seg,i)=>{
+   const pts=gpxPoints(seg,'trkpt');
+   if(pts.length<2){out.skipped++;return;}
+   const nm=(nameOf(m[1])||'')+(blocks.length>1&&i?' '+(i+1):'');
+   const timed=pts.every(p=>p.t&&isFinite(p.t))&&pts.every((p,j)=>j===0||p.t>pts[j-1].t);
+   if(timed)out.journeys.push({name:nm,points:pts});
+   else out.routes.push({name:nm,points:pts.map(p=>({lat:p.lat,lng:p.lng}))}); // untimed track: planned route, no invented times
+  });
+ }
+ return out;
+}
+let design=null;   // {points:[],undo:[],name:'',target:{id,name,lat,lng}|null}
+let live=null;     // {points:[],name:'',routeId,routeName,reverse,targetName,watchId}
+let renamingRoute=null, deletingRoute=null, deletingJourney=null;
+function saveLive(){try{if(live)localStorage.setItem('sb_live',JSON.stringify({points:live.points,name:live.name,
+ routeId:live.routeId,routeName:live.routeName,reverse:live.reverse,targetName:live.targetName}));
+ else localStorage.removeItem('sb_live');}catch(e){}}
+let pos=null; // {lat,lng}
+let tab='Home', mapFilter='all', listFilter='all', listQuery='';
+let mapObj=null, exploreObj=null, mapCentre=null, exploreCentre={lat:50.2225,lng:-5.2449,zoom:13};
+let detailId=null;
+function visitedCount(){return Object.keys(visits).filter(id=>byId.has(String(id))).length;}
+function nearest(from,onlyUnvisited){let best=null;for(const it of ITEMS){if(onlyUnvisited&&visits[it.id])continue;const d=haversine(from.lat,from.lng,it.lat,it.lng);if(!best||d<best.d)best={it,d};}return best;}
+function nearList(from,n,onlyUnvisited){return ITEMS.filter(it=>!onlyUnvisited||!visits[it.id]).map(it=>({it,d:haversine(from.lat,from.lng,it.lat,it.lng)})).sort((a,b)=>a.d-b.d).slice(0,n);}
+function officialLink(it){return 'https://historicengland.org.uk/listing/the-list/list-entry/'+it.id;}
+const OSGB = (() => {
+    const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+    const WGS84 = { a: 6378137, b: 6356752.314245 };
+    const AIRY = { a: 6377563.396, b: 6356256.909 };
+    const H = { tx: -446.448, ty: 125.157, tz: -542.060, s: 20.4894, rx: -0.1502, ry: -0.2470, rz: -0.8421 }; // WGS84 -> OSGB36
+    function toCartesian(lat, lon, e) {
+        const φ = toRad(lat), λ = toRad(lon), h = 0;
+        const e2 = 1 - (e.b * e.b) / (e.a * e.a);
+        const ν = e.a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2);
+        return [(ν + h) * Math.cos(φ) * Math.cos(λ), (ν + h) * Math.cos(φ) * Math.sin(λ), (ν * (1 - e2) + h) * Math.sin(φ)];
+    }
+    function fromCartesian([x, y, z], e) {
+        const e2 = 1 - (e.b * e.b) / (e.a * e.a), p = Math.sqrt(x * x + y * y);
+        let φ = Math.atan2(z, p * (1 - e2)), φp = 2 * Math.PI;
+        while (Math.abs(φ - φp) > 1e-12) { const ν = e.a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2); φp = φ; φ = Math.atan2(z + e2 * ν * Math.sin(φ), p); }
+        return [toDeg(φ), toDeg(Math.atan2(y, x))];
+    }
+    function helmert([x, y, z], t, sign) {
+        const s1 = 1 + sign * t.s / 1e6, k = sign * Math.PI / (180 * 3600);
+        const rx = t.rx * k, ry = t.ry * k, rz = t.rz * k, tx = sign * t.tx, ty = sign * t.ty, tz = sign * t.tz;
+        return [tx + x * s1 - y * rz + z * ry, ty + x * rz + y * s1 - z * rx, tz - x * ry + y * rx + z * s1];
+    }
+    const F0 = 0.9996012717, φ0 = toRad(49), λ0 = toRad(-2), N0 = -100000, E0 = 400000;
+    const a = AIRY.a, b = AIRY.b, e2 = 1 - (b * b) / (a * a), n = (a - b) / (a + b), n2 = n * n, n3 = n * n * n;
+    function meridional(φ) {
+        const dφ = φ - φ0, sφ = φ + φ0;
+        const Ma = (1 + n + (5 / 4) * n2 + (5 / 4) * n3) * dφ;
+        const Mb = (3 * n + 3 * n * n + (21 / 8) * n3) * Math.sin(dφ) * Math.cos(sφ);
+        const Mc = ((15 / 8) * n2 + (15 / 8) * n3) * Math.sin(2 * dφ) * Math.cos(2 * sφ);
+        const Md = (35 / 24) * n3 * Math.sin(3 * dφ) * Math.cos(3 * sφ);
+        return b * F0 * (Ma - Mb + Mc - Md);
+    }
+    function osgb36ToEN(lat, lon) {
+        const φ = toRad(lat), λ = toRad(lon), sin = Math.sin(φ), cos = Math.cos(φ), tan = Math.tan(φ);
+        const ν = a * F0 / Math.sqrt(1 - e2 * sin * sin), ρ = a * F0 * (1 - e2) / Math.pow(1 - e2 * sin * sin, 1.5), η2 = ν / ρ - 1;
+        const M = meridional(φ), cos3 = cos ** 3, cos5 = cos ** 5, tan2 = tan * tan, tan4 = tan2 * tan2;
+        const I = M + N0, II = (ν / 2) * sin * cos, III = (ν / 24) * sin * cos3 * (5 - tan2 + 9 * η2), IIIA = (ν / 720) * sin * cos5 * (61 - 58 * tan2 + tan4);
+        const IV = ν * cos, V = (ν / 6) * cos3 * (ν / ρ - tan2), VI = (ν / 120) * cos5 * (5 - 18 * tan2 + tan4 + 14 * η2 - 58 * tan2 * η2);
+        const dλ = λ - λ0;
+        return [E0 + IV * dλ + V * dλ ** 3 + VI * dλ ** 5, I + II * dλ ** 2 + III * dλ ** 4 + IIIA * dλ ** 6];
+    }
+    function enToOsgb36(E, N) {
+        let φ = φ0, M = 0;
+        do { φ = (N - N0 - M) / (a * F0) + φ; M = meridional(φ); } while (Math.abs(N - N0 - M) >= 0.00001);
+        const sin = Math.sin(φ), cos = Math.cos(φ), tan = Math.tan(φ);
+        const ν = a * F0 / Math.sqrt(1 - e2 * sin * sin), ρ = a * F0 * (1 - e2) / Math.pow(1 - e2 * sin * sin, 1.5), η2 = ν / ρ - 1;
+        const tan2 = tan * tan, tan4 = tan2 * tan2, tan6 = tan4 * tan2, sec = 1 / cos;
+        const VII = tan / (2 * ρ * ν), VIII = tan / (24 * ρ * ν ** 3) * (5 + 3 * tan2 + η2 - 9 * tan2 * η2), IX = tan / (720 * ρ * ν ** 5) * (61 + 90 * tan2 + 45 * tan4);
+        const X = sec / ν, XI = sec / (6 * ν ** 3) * (ν / ρ + 2 * tan2), XII = sec / (120 * ν ** 5) * (5 + 28 * tan2 + 24 * tan4), XIIA = sec / (5040 * ν ** 7) * (61 + 662 * tan2 + 1320 * tan4 + 720 * tan6);
+        const dE = E - E0;
+        return [toDeg(φ - VII * dE ** 2 + VIII * dE ** 4 - IX * dE ** 6), toDeg(λ0 + X * dE - XI * dE ** 3 + XII * dE ** 5 - XIIA * dE ** 7)];
+    }
+    function wgs84ToEN(lat, lon) {
+        const [la, lo] = fromCartesian(helmert(toCartesian(lat, lon, WGS84), H, 1), AIRY);
+        return osgb36ToEN(la, lo);
+    }
+    function enToWgs84(E, N) {
+        const [la, lo] = enToOsgb36(E, N);
+        return fromCartesian(helmert(toCartesian(la, lo, AIRY), H, -1), WGS84);
+    }
+    const LETTERS = 'ABCDEFGHJKLMNOPQRSTUVWXYZ';   // no I
+    function enToGridRef(E, N, digits = 10) {
+        if (!(E >= 0 && E < 700000 && N >= 0 && N < 1300000)) return '';
+        const e100k = Math.floor(E / 100000), n100k = Math.floor(N / 100000);
+        let l1 = (19 - n100k) - (19 - n100k) % 5 + Math.floor((e100k + 10) / 5);
+        let l2 = (19 - n100k) * 5 % 25 + e100k % 5;
+        const sq = LETTERS[l1] + LETTERS[l2], d = digits / 2;
+        const ee = Math.floor((E % 100000) / Math.pow(10, 5 - d)), nn = Math.floor((N % 100000) / Math.pow(10, 5 - d));
+        return `${sq} ${String(ee).padStart(d, '0')} ${String(nn).padStart(d, '0')}`;
+    }
+    /** 'SW 7654 4321', 'sw76544321', 'SW7643' ... -> [E, N] of the square's centre, or null */
+    function parseGridRef(text) {
+        const m = String(text || '').trim().toUpperCase().replace(/\s+/g, ' ').match(/^([A-HJ-Z])([A-HJ-Z])\s*(\d+)\s*(\d*)$/);
+        if (!m) return null;
+        let digits = m[3] + m[4];
+        if (m[4] && m[3].length !== m[4].length) return null;
+        if (digits.length % 2 || digits.length < 2 || digits.length > 10) return null;
+        const l1 = LETTERS.indexOf(m[1]), l2 = LETTERS.indexOf(m[2]);
+        const e100k = ((l1 - 2) % 5) * 5 + (l2 % 5), n100k = (19 - Math.floor(l1 / 5) * 5) - Math.floor(l2 / 5);
+        if (e100k < 0 || e100k > 6 || n100k < 0 || n100k > 12) return null;
+        const d = digits.length / 2, unit = Math.pow(10, 5 - d);
+        const E = e100k * 100000 + Number(digits.slice(0, d)) * unit + unit / 2;
+        const N = n100k * 100000 + Number(digits.slice(d)) * unit + unit / 2;
+        return [E, N, unit];
+    }
+    return { wgs84ToEN, enToWgs84, enToGridRef, parseGridRef, osgb36ToEN, enToOsgb36 };
+})();
+
+// V2.45: IRISH GRID REFERENCES (Northern Ireland and Ireland) - the same method on the Irish Grid
+const IRISH_GRID = (() => {
+    const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+    const WGS84 = { a: 6378137, b: 6356752.314245 };
+    const AIRY = { a: 6377340.189, b: 6356034.447938 };   // Airy Modified
+    const H = { tx: -482.530, ty: 130.596, tz: -564.557, s: -8.150, rx: 1.042, ry: 0.214, rz: 0.631 }; // WGS84 -> Ireland 1965
+    function toCartesian(lat, lon, e) {
+        const φ = toRad(lat), λ = toRad(lon), h = 0;
+        const e2 = 1 - (e.b * e.b) / (e.a * e.a);
+        const ν = e.a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2);
+        return [(ν + h) * Math.cos(φ) * Math.cos(λ), (ν + h) * Math.cos(φ) * Math.sin(λ), (ν * (1 - e2) + h) * Math.sin(φ)];
+    }
+    function fromCartesian([x, y, z], e) {
+        const e2 = 1 - (e.b * e.b) / (e.a * e.a), p = Math.sqrt(x * x + y * y);
+        let φ = Math.atan2(z, p * (1 - e2)), φp = 2 * Math.PI;
+        while (Math.abs(φ - φp) > 1e-12) { const ν = e.a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2); φp = φ; φ = Math.atan2(z + e2 * ν * Math.sin(φ), p); }
+        return [toDeg(φ), toDeg(Math.atan2(y, x))];
+    }
+    function helmert([x, y, z], t, sign) {
+        const s1 = 1 + sign * t.s / 1e6, k = sign * Math.PI / (180 * 3600);
+        const rx = t.rx * k, ry = t.ry * k, rz = t.rz * k, tx = sign * t.tx, ty = sign * t.ty, tz = sign * t.tz;
+        return [tx + x * s1 - y * rz + z * ry, ty + x * rz + y * s1 - z * rx, tz - x * ry + y * rx + z * s1];
+    }
+    const F0 = 1.000035, φ0 = toRad(53.5), λ0 = toRad(-8), N0 = 250000, E0 = 200000;
+    const a = AIRY.a, b = AIRY.b, e2 = 1 - (b * b) / (a * a), n = (a - b) / (a + b), n2 = n * n, n3 = n * n * n;
+    function meridional(φ) {
+        const dφ = φ - φ0, sφ = φ + φ0;
+        const Ma = (1 + n + (5 / 4) * n2 + (5 / 4) * n3) * dφ;
+        const Mb = (3 * n + 3 * n * n + (21 / 8) * n3) * Math.sin(dφ) * Math.cos(sφ);
+        const Mc = ((15 / 8) * n2 + (15 / 8) * n3) * Math.sin(2 * dφ) * Math.cos(2 * sφ);
+        const Md = (35 / 24) * n3 * Math.sin(3 * dφ) * Math.cos(3 * sφ);
+        return b * F0 * (Ma - Mb + Mc - Md);
+    }
+    function localToEN(lat, lon) {
+        const φ = toRad(lat), λ = toRad(lon), sin = Math.sin(φ), cos = Math.cos(φ), tan = Math.tan(φ);
+        const ν = a * F0 / Math.sqrt(1 - e2 * sin * sin), ρ = a * F0 * (1 - e2) / Math.pow(1 - e2 * sin * sin, 1.5), η2 = ν / ρ - 1;
+        const M = meridional(φ), cos3 = cos ** 3, cos5 = cos ** 5, tan2 = tan * tan, tan4 = tan2 * tan2;
+        const I = M + N0, II = (ν / 2) * sin * cos, III = (ν / 24) * sin * cos3 * (5 - tan2 + 9 * η2), IIIA = (ν / 720) * sin * cos5 * (61 - 58 * tan2 + tan4);
+        const IV = ν * cos, V = (ν / 6) * cos3 * (ν / ρ - tan2), VI = (ν / 120) * cos5 * (5 - 18 * tan2 + tan4 + 14 * η2 - 58 * tan2 * η2);
+        const dλ = λ - λ0;
+        return [E0 + IV * dλ + V * dλ ** 3 + VI * dλ ** 5, I + II * dλ ** 2 + III * dλ ** 4 + IIIA * dλ ** 6];
+    }
+    function enToLocal(E, N) {
+        let φ = φ0, M = 0;
+        do { φ = (N - N0 - M) / (a * F0) + φ; M = meridional(φ); } while (Math.abs(N - N0 - M) >= 0.00001);
+        const sin = Math.sin(φ), cos = Math.cos(φ), tan = Math.tan(φ);
+        const ν = a * F0 / Math.sqrt(1 - e2 * sin * sin), ρ = a * F0 * (1 - e2) / Math.pow(1 - e2 * sin * sin, 1.5), η2 = ν / ρ - 1;
+        const tan2 = tan * tan, tan4 = tan2 * tan2, tan6 = tan4 * tan2, sec = 1 / cos;
+        const VII = tan / (2 * ρ * ν), VIII = tan / (24 * ρ * ν ** 3) * (5 + 3 * tan2 + η2 - 9 * tan2 * η2), IX = tan / (720 * ρ * ν ** 5) * (61 + 90 * tan2 + 45 * tan4);
+        const X = sec / ν, XI = sec / (6 * ν ** 3) * (ν / ρ + 2 * tan2), XII = sec / (120 * ν ** 5) * (5 + 28 * tan2 + 24 * tan4), XIIA = sec / (5040 * ν ** 7) * (61 + 662 * tan2 + 1320 * tan4 + 720 * tan6);
+        const dE = E - E0;
+        return [toDeg(φ - VII * dE ** 2 + VIII * dE ** 4 - IX * dE ** 6), toDeg(λ0 + X * dE - XI * dE ** 3 + XII * dE ** 5 - XIIA * dE ** 7)];
+    }
+    function wgs84ToEN(lat, lon) {
+        const [la, lo] = fromCartesian(helmert(toCartesian(lat, lon, WGS84), H, 1), AIRY);
+        return localToEN(la, lo);
+    }
+    function enToWgs84(E, N) {
+        const [la, lo] = enToLocal(E, N);
+        return fromCartesian(helmert(toCartesian(la, lo, AIRY), H, -1), WGS84);
+    }
+    const LETTERS = 'ABCDEFGHJKLMNOPQRSTUVWXYZ';   // one letter per 100 km square, no I
+    function enToGridRef(E, N, digits = 10) {
+        if (!(E >= 0 && E < 500000 && N >= 0 && N < 500000)) return '';
+        const e100k = Math.floor(E / 100000), n100k = Math.floor(N / 100000), d = digits / 2;
+        const ee = Math.floor((E % 100000) / Math.pow(10, 5 - d)), nn = Math.floor((N % 100000) / Math.pow(10, 5 - d));
+        return `${LETTERS[(4 - n100k) * 5 + e100k]} ${String(ee).padStart(d, '0')} ${String(nn).padStart(d, '0')}`;
+    }
+    /** 'C 8477 3779', 'c84773779' ... -> [E, N, unit] of the square's centre, or null */
+    function parseGridRef(text) {
+        const m = String(text || '').trim().toUpperCase().replace(/\s+/g, ' ').match(/^([A-HJ-Z])\s*(\d+)\s*(\d*)$/);
+        if (!m) return null;
+        const digits = m[2] + m[3];
+        if (m[3] && m[2].length !== m[3].length) return null;
+        if (digits.length % 2 || digits.length < 2 || digits.length > 10) return null;
+        const i = LETTERS.indexOf(m[1]), e100k = i % 5, n100k = 4 - Math.floor(i / 5);
+        const d = digits.length / 2, unit = Math.pow(10, 5 - d);
+        return [e100k * 100000 + Number(digits.slice(0, d)) * unit + unit / 2, n100k * 100000 + Number(digits.slice(d)) * unit + unit / 2, unit];
+    }
+    return { wgs84ToEN, enToWgs84, enToGridRef, parseGridRef };
+})();
+function gridRef(lat,lng,digits){try{const [E,N]=OSGB.wgs84ToEN(lat,lng);return OSGB.enToGridRef(E,N,digits||8);}catch(e){return '';}}
+/* Photos: IndexedDB. Never delete an old photo to make room for a new one;
+   if saving fails, stop and say so (photo principle). */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('stone-botherer',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function photoPut(id,blob){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(blob,String(id));tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function photoGet(id){const db=await idb();return new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(String(id));rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>res(null);});}
+async function photoAll(){const db=await idb();return new Promise(res=>{const out={};const cur=db.transaction('photos').objectStore('photos').openCursor();cur.onsuccess=()=>{const c=cur.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};cur.onerror=()=>res(out);});}
+function shrinkPhoto(file){return new Promise((res,rej)=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);cv.toBlob(b=>b?res(b):rej(new Error('photo')),'image/jpeg',0.82);};img.onerror=rej;img.src=url;});}
+async function addPhoto(id,file){const blob=await shrinkPhoto(file);await photoPut(id,blob);visits[id]=visits[id]||{date:new Date().toISOString().slice(0,10),notes:''};visits[id].photo=true;saveVisits();}
+/* Parking hint from OpenStreetMap via Overpass, cached. A hint, never a promise. */
+async function parkingNear(it){
+ const key='sb_park_'+it.id;try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<30*864e5)return c.v;}catch(e){}
+ const q='[out:json][timeout:15];(node["amenity"="parking"](around:800,'+it.lat+','+it.lng+');way["amenity"="parking"](around:800,'+it.lat+','+it.lng+'););out center 5;';
+ const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+ if(!r.ok)throw new Error('overpass');
+ const j=await r.json();const v=(j.elements||[]).map(e=>{const la=e.lat||(e.center&&e.center.lat),lo=e.lon||(e.center&&e.center.lon);return la?{lat:la,lng:lo,d:haversine(it.lat,it.lng,la,lo)}:null;}).filter(Boolean).sort((a,b)=>a.d-b.d).slice(0,3);
+ try{localStorage.setItem(key,JSON.stringify({t:Date.now(),v}));}catch(e){}
+ return v;
+}
+/* Scheduled Monument red areas, as in Detekta: Historic England boundaries
+   fetched in z13 squares, fill #dc2626 at 0.38, outline #b91c1c width 3, from zoom 11.5. */
+const SM_SERVICE='https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/ArcGIS/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6/query';
+const SM_MIN_ZOOM=11.5;
+const smTiles=new Set(), smFeatures=new Map();
+const lon2tile=(lon,z)=>Math.floor((lon+180)/360*Math.pow(2,z));
+const lat2tile=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z));};
+const tile2lon=(x,z)=>x/Math.pow(2,z)*360-180;
+const tile2lat=(y,z)=>{const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));};
+function ensureRedAreas(map,onNew){
+ if(!MODE.redAreas||!map||map.getZoom()<SM_MIN_ZOOM)return;
+ const b=map.getBounds(),z=13;
+ const x0=lon2tile(b.getWest(),z),x1=lon2tile(b.getEast(),z),y0=lat2tile(b.getNorth(),z),y1=lat2tile(b.getSouth(),z);
+ if((x1-x0+1)*(y1-y0+1)>16)return;
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+  const k=x+'/'+y;if(smTiles.has(k))continue;smTiles.add(k);
+  const url=SM_SERVICE+'?where=1%3D1&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326&outSR=4326&geometry='+
+   [tile2lon(x,z),tile2lat(y+1,z),tile2lon(x+1,z),tile2lat(y,z)].map(v=>v.toFixed(6)).join('%2C')+
+   '&outFields=Name%2CListEntry%2Chyperlink&returnGeometry=true&geometryPrecision=6&maxAllowableOffset=0.000005&resultRecordCount=2000&f=geojson';
+  fetch(url).then(r=>r.json()).then(gj=>{let added=0;((gj&&gj.features)||[]).forEach(f=>{const id=f&&f.properties&&f.properties.ListEntry;if(id&&f.geometry&&!smFeatures.has(String(id))){smFeatures.set(String(id),f);added++;}});if(added&&onNew)onNew();})
+  .catch(()=>{setTimeout(()=>smTiles.delete(k),60000);});
+ }
+}
+function redGeoJson(){return {type:'FeatureCollection',features:[...smFeatures.values()]};}
+function addRedLayers(map){
+ if(!MODE.redAreas||map.getSource('sm'))return;
+ map.addSource('sm',{type:'geojson',data:redGeoJson()});
+ map.addLayer({id:'sm-fill',type:'fill',source:'sm',minzoom:SM_MIN_ZOOM,paint:{'fill-color':'#dc2626','fill-opacity':0.38}});
+ map.addLayer({id:'sm-line',type:'line',source:'sm',minzoom:SM_MIN_ZOOM,paint:{'line-color':'#b91c1c','line-width':3}});
+}
+function refreshRed(map){const s=map&&map.getSource('sm');if(s)s.setData(redGeoJson());}
+function pointInRing(lon,lat,ring){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-12)+xi))ins=!ins;}return ins;}
+function monumentAt(lat,lng){
+ for(const f of smFeatures.values()){const g=f.geometry;const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+  for(const poly of polys){if(poly.length&&pointInRing(lng,lat,poly[0])){let hole=false;for(let h=1;h<poly.length;h++)if(pointInRing(lng,lat,poly[h]))hole=true;if(!hole)return f;}}}
+ return null;
+}
+const MAP_STYLE='https://tiles.openfreemap.org/styles/liberty';
+function makeMap(el,centre,zoom){
+ const map=new maplibregl.Map({container:el,style:MAP_STYLE,center:[centre.lng,centre.lat],zoom:zoom,attributionControl:{compact:true}});
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ map.on('load',()=>{addRedLayers(map);addMarkers(map);addRouteLayers(map);ensureRedAreas(map,()=>refreshRed(map));});
+ map.on('moveend',()=>ensureRedAreas(map,()=>refreshRed(map)));
+ return map;
+}
+function markerGeoJson(){
+ return {type:'FeatureCollection',features:ITEMS.filter(it=>mapFilter==='all'||(mapFilter==='visited')===!!visits[it.id])
+  .map(it=>({type:'Feature',geometry:{type:'Point',coordinates:[it.lng,it.lat]},properties:{id:it.id,visited:visits[it.id]?1:0}}))};
+}
+function addMarkers(map){
+ if(map.getSource('items'))return;
+ map.addSource('items',{type:'geojson',data:markerGeoJson()});
+ map.addLayer({id:'items-dot',type:'circle',source:'items',paint:{
+  'circle-radius':['interpolate',['linear'],['zoom'],7,3,12,6,16,9],
+  'circle-color':['case',['==',['get','visited'],1],'#15803d','#374151'],
+  'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
+ map.on('click','items-dot',e=>{if(design)return;const f=e.features&&e.features[0];if(f)openDetail(String(f.properties.id));});
+}
+function refreshMarkers(map){const s=map&&map.getSource('items');if(s)s.setData(markerGeoJson());}
+function lineFeatures(list){return list.filter(x=>x.visible!==false&&x.points&&x.points.length>=2)
+ .map(x=>({type:'Feature',geometry:{type:'LineString',coordinates:x.points.map(p=>[p.lng,p.lat])},properties:{id:x.id}}));}
+function designPoints(){if(!design)return[];return design.target?design.points.concat([design.target]):design.points;}
+function addRouteLayers(map){
+ if(map.getSource('routes'))return;
+ map.addSource('routes',{type:'geojson',data:{type:'FeatureCollection',features:lineFeatures(routes)}});
+ map.addLayer({id:'routes-line',type:'line',source:'routes',paint:{'line-color':'#7c3aed','line-width':4,'line-dasharray':[2,1.6]}});
+ map.addSource('journeys',{type:'geojson',data:{type:'FeatureCollection',features:lineFeatures(journeys)}});
+ map.addLayer({id:'journeys-line',type:'line',source:'journeys',paint:{'line-color':'#0369a1','line-width':4}});
+ map.addSource('design',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'design-line',type:'line',source:'design',paint:{'line-color':'#ea580c','line-width':4,'line-dasharray':[2,1.6]}});
+ map.addLayer({id:'design-pts',type:'circle',source:'design',paint:{'circle-radius':7,'circle-color':'#ea580c','circle-stroke-color':'#ffffff','circle-stroke-width':2}});
+ map.addSource('live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'live-line',type:'line',source:'live',paint:{'line-color':'#15803d','line-width':5}});
+ map.addSource('me',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'me-dot',type:'circle',source:'me',paint:{'circle-radius':8,'circle-color':'#1d4ed8','circle-stroke-color':'#ffffff','circle-stroke-width':3}});
+ refreshRouteLayers(map);
+}
+function refreshRouteLayers(map){
+ if(!map)return;
+ const set=(id,features)=>{const s=map.getSource(id);if(s)s.setData({type:'FeatureCollection',features});};
+ set('routes',lineFeatures(routes));set('journeys',lineFeatures(journeys));
+ const dp=designPoints();
+ set('design',(dp.length>=2?[{type:'Feature',geometry:{type:'LineString',coordinates:dp.map(p=>[p.lng,p.lat])},properties:{}}]:[])
+  .concat((design?design.points:[]).map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.lng,p.lat]},properties:{}}))));
+ set('live',live&&live.points.length>=2?[{type:'Feature',geometry:{type:'LineString',coordinates:live.points.map(p=>[p.lng,p.lat])},properties:{}}]:[]);
+ set('me',pos?[{type:'Feature',geometry:{type:'Point',coordinates:[pos.lng,pos.lat]},properties:{}}]:[]);
+}
+</script>
+<script>
+function itemRow(it,d){
+ const v=visits[it.id];
+ return '<li><button data-open="'+it.id+'"><span class="nm">'+(v?'<span class="tick">✓</span> ':'')+esc(it.short)+'</span>'+
+ (d!=null?'<br><span class="muted">'+fmtDist(d)+(pos?' '+compass(bearing(pos.lat,pos.lng,it.lat,it.lng)):'')+'</span>':'')+
+ (v?'<br><span class="muted">'+MODE.doneCap+' '+esc(v.date||'')+'</span>':'')+'</button></li>';
+}
+function segHtml(cur,fn){
+ const opts=[['all','All'],['unvisited',MODE.notDoneWord==='unvisited'?'Unvisited':'Unbagged'],['visited',MODE.doneCap]];
+ return '<div class="seg" role="group">'+opts.map(o=>'<button class="'+(cur===o[0]?'on':'')+'" data-seg="'+fn+':'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
+}
+function renderTabs(){
+ const tabs=[['Home','⌂'],['Map','🗺'],['Monuments','☰'],['Explore','◎'],['More','…']];
+ $('#tabs').innerHTML=tabs.map(t=>'<button class="'+(tab===t[0]?'on':'')+'" data-tab="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+(t[0]==='Monuments'?MODE.items:t[0])+'</button>').join('');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();window.scrollTo(0,0);});
+}
+function render(){
+ renderTabs();
+ ({Home:renderHome,Map:renderMap,Monuments:renderList,Explore:renderExplore,More:renderMore})[tab]();
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open));
+ document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{const [fn,v]=b.dataset.seg.split(':');if(fn==='map'){mapFilter=v;render();}else{listFilter=v;renderListBody();}});
+}
+function renderHome(){
+ const from=pos||{lat:50.2225,lng:-5.2449};
+ const near=nearest(from,true);
+ const recent=Object.entries(visits).filter(([id])=>byId.has(id)).sort((a,b)=>String(b[1].date).localeCompare(String(a[1].date))).slice(0,4);
+ $('#main').innerHTML=
+ '<div class="card"><div class="big">'+visitedCount()+' '+MODE.totalLabel+'</div><p class="muted">of '+ITEMS.length.toLocaleString('en-GB')+' Scheduled Monuments in England</p></div>'+
+ '<div class="card"><h2>Nearest '+MODE.notDoneWord+'</h2>'+(near?
+   '<p><strong>'+esc(near.it.short)+'</strong><br><span class="muted">'+fmtDist(near.d)+' '+compass(bearing(from.lat,from.lng,near.it.lat,near.it.lng))+(pos?'':' (from Carn Brea until we have your position)')+'</span></p>'+
+   '<button class="btn" id="nearMap">Show on map</button>':'<p>You have visited them all. Remarkable.</p>')+'</div>'+
+ '<div class="card"><button class="btn" id="visitHere">Visit a '+MODE.item+'</button><p class="muted">Tap this when you are there. We find the '+MODE.item+' you are in, or the nearest one, and record today\'s date.</p><p class="muted" id="visitMsg"></p></div>'+
+ '<div class="card"><h2>Near me</h2><ul class="list">'+nearList(from,6,false).map(x=>itemRow(x.it,x.d)).join('')+'</ul></div>'+
+ (recent.length?'<div class="card"><h2>Recently '+MODE.doneWord+'</h2><ul class="list">'+recent.map(([id])=>itemRow(byId.get(id),null)).join('')+'</ul></div>':'');
+ if(near)$('#nearMap').onclick=()=>{mapCentre={lat:near.it.lat,lng:near.it.lng,zoom:14};tab='Map';render();};
+ $('#visitHere').onclick=visitHere;
+}
+function visitHere(){
+ const msg=$('#visitMsg');msg.textContent='Finding your position…';
+ if(!navigator.geolocation){msg.textContent='This phone will not give a position. Find the monument in the list and mark it visited there.';return;}
+ navigator.geolocation.getCurrentPosition(p=>{
+  pos={lat:p.coords.latitude,lng:p.coords.longitude};
+  ensureRedAreas({getZoom:()=>13,getBounds:()=>({getWest:()=>pos.lng-0.03,getEast:()=>pos.lng+0.03,getNorth:()=>pos.lat+0.02,getSouth:()=>pos.lat-0.02})},()=>{
+   const inside=monumentAt(pos.lat,pos.lng);
+   if(inside){const it=byId.get(String(inside.properties.ListEntry));if(it){markVisited(it.id);openDetail(it.id);return;}}
+  });
+  const near=nearest(pos,false);
+  if(near&&near.d<300){markVisited(near.it.id);openDetail(near.it.id);}
+  else msg.textContent='No monument within 300 m. The nearest is '+(near?esc(near.it.short)+', '+fmtDist(near.d)+' away.':'unknown.');
+ },()=>{msg.textContent='Position not available. Find the monument in the list and mark it visited there.';},{enableHighAccuracy:true,timeout:15000});
+}
+function markVisited(id){if(!visits[id])visits[id]={date:new Date().toISOString().slice(0,10),notes:''};saveVisits();}
+function designSnapshot(){if(design)design.undo.push(JSON.stringify(design.points));}
+function startDesign(target){
+ design={points:[],undo:[],name:target?'Route to '+target.short:'',target:target?{id:target.id,short:target.short,lat:target.lat,lng:target.lng}:null};
+ mapCentre=target?{lat:target.lat,lng:target.lng,zoom:14}:(pos?{lat:pos.lat,lng:pos.lng,zoom:14}:mapCentre);
+ tab='Map';render();window.scrollTo(0,0);
+}
+function saveDesign(){
+ const pts=designPoints();
+ if(pts.length<2){alert('Tap at least '+(design.target?'one point':'two points')+' on the map first.');return;}
+ const r=makeRoute(design.name,pts);routes.push(r);saveRoutes();design=null;render();
+}
+function followPoints(route,reverse){return reverse?route.points.slice().reverse():route.points.slice();}
+function liveStatusText(){
+ if(!live)return '';
+ const st=journeyStats(live.points);
+ let t='Recording journey'+(live.targetName?' to '+live.targetName:'')+': '+fmtDist(st.distance)+
+  (live.points.length?', '+fmtDuration(Date.now()-live.points[0].t):', waiting for position…');
+ if(live.routeId){
+  const route=routes.find(r=>r.id===live.routeId);
+  if(route&&pos){const prog=lineProgress(followPoints(route,live.reverse),pos);
+   if(prog)t+='<br>Following '+(live.reverse?'in reverse: ':'')+esc(route.name)+' — '+fmtDist(Math.max(0,prog.remaining))+' to go, '+
+    (prog.off<25?'on the route.':fmtDist(prog.off)+' off the route.');}
+ }
+ return t;
+}
+function updateLivePanel(){const el=document.getElementById('liveStatus');if(el)el.innerHTML=liveStatusText();
+ if(mapObj)refreshRouteLayers(mapObj);}
+setInterval(()=>{if(live)updateLivePanel();},1000);
+function startRecording(opts){
+ opts=opts||{};
+ if(live){alert('A journey is already recording. Finish it first.');return;}
+ if(!navigator.geolocation){alert('This phone will not give a position, so a journey cannot be recorded.');return;}
+ live={points:[],name:opts.name||'',routeId:opts.routeId||null,routeName:opts.routeName||null,
+  reverse:!!opts.reverse,targetName:opts.targetName||null,watchId:null};
+ saveLive();tab='Map';render();window.scrollTo(0,0);
+ live.watchId=navigator.geolocation.watchPosition(p=>{
+  pos={lat:p.coords.latitude,lng:p.coords.longitude};
+  const pt={lat:pos.lat,lng:pos.lng,t:p.timestamp||Date.now()};
+  const last=live.points[live.points.length-1];
+  if(!last||haversine(last.lat,last.lng,pt.lat,pt.lng)>=3){live.points.push(pt);saveLive();}
+  updateLivePanel();
+ },()=>{const el=document.getElementById('liveStatus');if(el)el.innerHTML='Position not available. Check location permission; recording will carry on when position returns.';},
+ {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+}
+function finishRecording(){
+ if(!live)return;
+ if(live.watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(live.watchId);
+ const pts=live.points,info={routeId:live.routeId,routeName:live.routeName,reverse:live.reverse,targetName:live.targetName},name=live.name;
+ live=null;saveLive();
+ if(pts.length>=2){journeys.unshift(makeJourney(name,pts,info));saveJourneys();}
+ else alert('That journey had too few positions to save, so nothing was saved.');
+ render();
+}
+function centreOn(points){
+ if(!mapObj||!points.length)return;
+ const lngs=points.map(p=>p.lng),lats=points.map(p=>p.lat);
+ mapObj.fitBounds([[Math.min(...lngs),Math.min(...lats)],[Math.max(...lngs),Math.max(...lats)]],{padding:50,maxZoom:16});
+}
+function routeRow(r){
+ const d=pathDistance(r.points);
+ let h='<div class="rrow"><strong>'+esc(r.name)+'</strong> <span class="muted">planned · '+fmtDist(d)+' · '+r.points.length+' points</span><br>';
+ if(renamingRoute===r.id){
+  h+='<input type="text" id="rn-'+r.id+'" value="'+esc(r.name)+'"> '+
+   '<button class="btns" data-rename-save="'+r.id+'">Save name</button><button class="btns" data-rename-cancel="1">Cancel</button>';
+ }else if(deletingRoute===r.id){
+  h+='<span>Delete this route? </span><button class="btns danger" data-route-delete-yes="'+r.id+'">Delete</button><button class="btns" data-route-delete-no="1">Keep it</button>';
+ }else{
+  h+='<button class="btns'+(r.visible!==false?' on':'')+'" data-route-show="'+r.id+'">'+(r.visible!==false?'Showing':'Hidden')+'</button>'+
+   '<button class="btns" data-route-centre="'+r.id+'">Centre</button>'+
+   '<button class="btns" data-route-follow="'+r.id+'">Follow</button>'+
+   '<button class="btns" data-route-reverse="'+r.id+'">Reverse</button>'+
+   '<button class="btns" data-route-rename="'+r.id+'">Rename</button>'+
+   '<button class="btns danger" data-route-delete="'+r.id+'">Delete</button>';
+ }
+ return h+'</div>';
+}
+function journeyRow(j){
+ const st=journeyStats(j.points);
+ const when=st.started?new Date(st.started).toLocaleDateString('en-GB')+' '+
+  new Date(st.started).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'–'+
+  new Date(st.ended).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+ let h='<div class="rrow"><strong>'+esc(j.name)+'</strong><br><span class="muted">'+esc(when)+' · '+fmtDist(st.distance)+' · '+fmtDuration(st.durationMs)+
+  (j.routeName?' · following '+esc(j.routeName)+(j.reverse?' in reverse':''):'')+'</span><br>';
+ if(deletingJourney===j.id){
+  h+='<span>Delete this journey? </span><button class="btns danger" data-journey-delete-yes="'+j.id+'">Delete</button><button class="btns" data-journey-delete-no="1">Keep it</button>';
+ }else{
+  h+='<button class="btns'+(j.visible!==false?' on':'')+'" data-journey-show="'+j.id+'">'+(j.visible!==false?'Showing':'Hidden')+'</button>'+
+   '<button class="btns" data-journey-centre="'+j.id+'">Centre</button>'+
+   '<button class="btns danger" data-journey-delete="'+j.id+'">Delete</button>';
+ }
+ return h+'</div>';
+}
+function updateDesignPanel(){
+ if(mapObj)refreshRouteLayers(mapObj);
+ const el=document.getElementById('designInfo');if(!el||!design)return;
+ const pts=designPoints();
+ el.innerHTML='<strong>Planning a route'+(design.target?' to '+esc(design.target.short):'')+'</strong><br>'+
+  '<span class="muted">Tap the map to add points. Straight dashed lines join them.'+
+  (design.target?' The last point is the '+MODE.item+'.':'')+'</span><br>'+
+  pts.length+' points · '+fmtDist(pathDistance(pts));
+}
+function renderMap(){
+ const centre=mapCentre||pos||{lat:50.2225,lng:-5.2449,zoom:12};
+ let top='';
+ if(live)top+='<div class="status"><p id="liveStatus" style="margin:0 0 10px">'+liveStatusText()+'</p>'+
+  '<button class="btn" id="finishJourney">Finish journey now</button></div>';
+ if(design){
+  const pts=designPoints();
+  top+='<div class="status"><p id="designInfo" style="margin:0 0 8px"><strong>Planning a route'+(design.target?' to '+esc(design.target.short):'')+'</strong><br>'+
+   '<span class="muted">Tap the map to add points. Straight dashed lines join them.'+
+   (design.target?' The last point is the '+MODE.item+'.':'')+'</span><br>'+
+   pts.length+' points · '+fmtDist(pathDistance(pts))+'</p>'+
+   '<input type="text" id="routeName" placeholder="Route name (optional)" value="'+esc(design.name)+'"><p style="margin:8px 0 0">'+
+   '<button class="btns" id="dUndo">Undo</button><button class="btns" id="dLast">Last</button>'+
+   '<button class="btns" id="dClear">Clear</button><button class="btns" id="dCancel">Cancel</button>'+
+   '<button class="btns on" id="dSave">Save route</button></p></div>';
+ }
+ $('#main').innerHTML=top+segHtml(mapFilter,'map')+'<div id="map"></div>'+
+ '<div class="panel" id="mapCard"><p class="muted">'+(design?'Tap the map to add route points.':'Tap a marker or a red area. Green means '+MODE.doneWord+'. Purple dashed lines are planned routes; blue lines are journeys.')+'</p></div>'+
+ (design?'':'<div class="card" style="margin-top:12px"><h2>Plan a route</h2><p class="muted">A route is planned, with no date or time. Design it by tapping points on the map.</p>'+
+  '<button class="btn" id="planRoute">Plan a route</button></div>')+
+ '<div class="card"><h2>Routes</h2>'+(routes.length?routes.map(routeRow).join(''):'<p class="muted">No planned routes yet.</p>')+'</div>'+
+ (live?'':'<div class="card"><h2>Record a journey</h2><p class="muted">A journey is where you actually went, with real dates and times. Following a route creates a journey.</p>'+
+  '<button class="btn" id="recordJourney">Record a journey</button></div>')+
+ '<div class="card"><h2>Journeys</h2>'+(journeys.length?journeys.map(journeyRow).join(''):'<p class="muted">No journeys recorded yet.</p>')+'</div>'+
+ '<div class="card"><h2>'+MODE.items+' in view</h2><ul class="list" id="inView"></ul></div>';
+ mapObj=makeMap($('#map'),centre,centre.zoom||12);
+ mapObj.on('click',e=>{
+  if(design){designSnapshot();design.points.push({lat:e.lngLat.lat,lng:e.lngLat.lng});updateDesignPanel();return;}
+  const feats=mapObj.queryRenderedFeatures(e.point,{layers:['items-dot']});
+  if(feats.length)return; // marker handler opens detail
+  const inside=monumentAt(e.lngLat.lat,e.lngLat.lng);
+  if(inside){const it=byId.get(String(inside.properties.ListEntry));if(it){openDetail(it.id);return;}}
+ });
+ const updateList=()=>{
+  const b=mapObj.getBounds();const c=mapObj.getCenter();
+  const inView=ITEMS.filter(it=>it.lat>=b.getSouth()&&it.lat<=b.getNorth()&&it.lng>=b.getWest()&&it.lng<=b.getEast())
+   .filter(it=>mapFilter==='all'||(mapFilter==='visited')===!!visits[it.id])
+   .map(it=>({it,d:haversine(c.lat,c.lng,it.lat,it.lng)})).sort((a,b2)=>a.d-b2.d).slice(0,30);
+  const el=$('#inView');if(!el)return;
+  el.innerHTML=inView.length?inView.map(x=>itemRow(x.it,x.d)).join(''):'<li><p class="muted">None in view. Zoom in or move the map.</p></li>';
+  document.querySelectorAll('#inView [data-open]').forEach(btn=>btn.onclick=()=>openDetail(btn.dataset.open));
+ };
+ mapObj.on('moveend',()=>{mapCentre={lat:mapObj.getCenter().lat,lng:mapObj.getCenter().lng,zoom:mapObj.getZoom()};updateList();});
+ mapObj.on('load',updateList);
+ const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
+ on('planRoute',()=>startDesign(null));
+ on('recordJourney',()=>startRecording({}));
+ on('finishJourney',finishRecording);
+ if(design){
+  const nameEl=$('#routeName');if(nameEl)nameEl.oninput=()=>{design.name=nameEl.value;};
+  on('dUndo',()=>{if(design.undo.length){design.points=JSON.parse(design.undo.pop());updateDesignPanel();}});
+  on('dLast',()=>{if(design.points.length){designSnapshot();design.points.pop();updateDesignPanel();}});
+  on('dClear',()=>{if(design.points.length){designSnapshot();design.points=[];updateDesignPanel();}});
+  on('dCancel',()=>{design=null;render();});
+  on('dSave',saveDesign);
+ }
+ const bind=(attr,fn)=>document.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>fn(b.getAttribute(attr)));
+ bind('data-route-show',id=>{const r=routes.find(x=>x.id===id);r.visible=r.visible===false;saveRoutes();render();});
+ bind('data-route-centre',id=>centreOn(routes.find(x=>x.id===id).points));
+ bind('data-route-follow',id=>{const r=routes.find(x=>x.id===id);startRecording({routeId:r.id,routeName:r.name,reverse:false});});
+ bind('data-route-reverse',id=>{const r=routes.find(x=>x.id===id);startRecording({routeId:r.id,routeName:r.name,reverse:true});});
+ bind('data-route-rename',id=>{renamingRoute=id;render();});
+ bind('data-rename-cancel',()=>{renamingRoute=null;render();});
+ bind('data-rename-save',id=>{const r=routes.find(x=>x.id===id);const v=document.getElementById('rn-'+id).value.trim();
+  r.name=v||nextRouteName(routes.filter(x=>x.id!==id));renamingRoute=null;saveRoutes();render();});
+ bind('data-route-delete',id=>{deletingRoute=id;render();});
+ bind('data-route-delete-no',()=>{deletingRoute=null;render();});
+ bind('data-route-delete-yes',id=>{routes=routes.filter(x=>x.id!==id);deletingRoute=null;saveRoutes();render();});
+ bind('data-journey-show',id=>{const j=journeys.find(x=>x.id===id);j.visible=j.visible===false;saveJourneys();render();});
+ bind('data-journey-centre',id=>centreOn(journeys.find(x=>x.id===id).points));
+ bind('data-journey-delete',id=>{deletingJourney=id;render();});
+ bind('data-journey-delete-no',()=>{deletingJourney=null;render();});
+ bind('data-journey-delete-yes',id=>{journeys=journeys.filter(x=>x.id!==id);deletingJourney=null;saveJourneys();render();});
+}
+function renderList(){
+ $('#main').innerHTML='<div class="card"><input type="search" id="q" placeholder="Search name or grid reference" value="'+esc(listQuery)+'"></div>'+segHtml(listFilter,'list')+'<div class="card"><ul class="list" id="listBody"></ul></div>';
+ $('#q').oninput=e=>{listQuery=e.target.value;renderListBody();};
+ renderListBody();
+}
+function renderListBody(){
+ const q=listQuery.trim().toLowerCase();
+ let rows=ITEMS.filter(it=>listFilter==='all'||(listFilter==='visited')===!!visits[it.id]);
+ if(q){const g=OSGB.parseGridRef(listQuery);let gc=null;if(g)gc=OSGB.enToWgs84(g[0],g[1]);
+  rows=rows.filter(it=>it.name.toLowerCase().includes(q)||(gc&&haversine(gc[0],gc[1],it.lat,it.lng)<2000));}
+ if(pos)rows=rows.map(it=>({it,d:haversine(pos.lat,pos.lng,it.lat,it.lng)})).sort((a,b)=>a.d-b.d);
+ else rows=rows.map(it=>({it,d:null})).sort((a,b)=>a.it.short.localeCompare(b.it.short));
+ const shown=rows.slice(0,100);
+ $('#listBody').innerHTML=(shown.length?shown.map(x=>itemRow(x.it,x.d)).join(''):'<li><p class="muted">Nothing found.</p></li>')+
+  (rows.length>100?'<li><p class="muted">Showing first 100 of '+rows.length.toLocaleString('en-GB')+'. Search to narrow it down.</p></li>':'');
+ document.querySelectorAll('#listBody [data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open));
+ document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{listFilter=b.dataset.seg.split(':')[1];renderList();});
+}
+function renderExplore(){
+ $('#main').innerHTML='<div class="card"><div class="row"><input type="search" id="eq" placeholder="Place name or grid reference"><button class="btn" id="ego" style="flex:0 0 92px">Search</button></div><p class="muted" id="emsg"></p></div>'+
+ '<div style="position:relative"><div id="exploreMap"></div><div class="cross">+</div></div><div class="panel" id="readout"></div>';
+ exploreObj=makeMap($('#exploreMap'),exploreCentre,exploreCentre.zoom);
+ const update=()=>{
+  const c=exploreObj.getCenter();exploreCentre={lat:c.lat,lng:c.lng,zoom:exploreObj.getZoom()};
+  const inside=monumentAt(c.lat,c.lng);
+  const near=nearest({lat:c.lat,lng:c.lng},false);
+  $('#readout').innerHTML='<strong>'+c.lat.toFixed(5)+', '+c.lng.toFixed(5)+'</strong> &nbsp; '+esc(gridRef(c.lat,c.lng,10))+
+   (inside?'<div class="warn">⦸ Scheduled Monument</div>':'')+
+   (near?'<p class="muted" style="margin:6px 0 0">Nearest '+MODE.item+': <a href="#" id="nearLink">'+esc(near.it.short)+'</a>, '+fmtDist(near.d)+'</p>':'');
+  const nl=$('#nearLink');if(nl)nl.onclick=e=>{e.preventDefault();openDetail(near.it.id);};
+ };
+ exploreObj.on('move',update);exploreObj.on('load',update);
+ exploreObj.on('moveend',()=>ensureRedAreas(exploreObj,()=>{refreshRed(exploreObj);update();}));
+ exploreObj.on('click',e=>{const inside=monumentAt(e.lngLat.lat,e.lngLat.lng);if(inside){const it=byId.get(String(inside.properties.ListEntry));if(it)openDetail(it.id);}});
+ const go=async()=>{
+  const q=$('#eq').value.trim();if(!q)return;const msg=$('#emsg');
+  const g=OSGB.parseGridRef(q);
+  if(g){const [la,lo]=OSGB.enToWgs84(g[0],g[1]);exploreObj.flyTo({center:[lo,la],zoom:14});msg.textContent='';return;}
+  msg.textContent='Searching…';
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=gb&q='+encodeURIComponent(q));
+   const j=await r.json();
+   if(j.length){exploreObj.flyTo({center:[+j[0].lon,+j[0].lat],zoom:13});msg.textContent=j[0].display_name;}
+   else msg.textContent='Not found. Try a grid reference.';
+  }catch(e){msg.textContent='Search failed. Check your signal.';}
+ };
+ $('#ego').onclick=go;$('#eq').onkeydown=e=>{if(e.key==='Enter')go();};
+}
+</script>
+<script>
+async function openDetail(id){
+ detailId=String(id);const it=byId.get(detailId);if(!it)return;
+ const v=visits[it.id];
+ const d=$('#detail');d.classList.remove('hidden');
+ d.innerHTML='<div class="inner"><div class="card"><button class="btn btn2" id="dClose">‹ Back</button>'+
+ '<h2 style="margin-top:14px">'+esc(it.short)+'</h2><p>'+esc(it.name)+'</p>'+
+ '<p class="muted">Grid reference '+esc(gridRef(it.lat,it.lng,8))+' · '+it.lat.toFixed(5)+', '+it.lng.toFixed(5)+
+ (pos?'<br>'+fmtDist(haversine(pos.lat,pos.lng,it.lat,it.lng))+' '+compass(bearing(pos.lat,pos.lng,it.lat,it.lng))+' from you':'')+'</p>'+
+ '<p>'+(v?'<span class="tick">✓ '+MODE.doneCap+' '+esc(v.date||'')+'</span>':'Not '+MODE.doneWord+' yet.')+'</p>'+
+ '<div id="dPhoto"></div>'+
+ '<div class="row"><button class="btn" id="dMark">'+(v?MODE.doneCap+' ✓':MODE.markLabel)+'</button><button class="btn btn2" id="dMap">Show on map</button></div>'+
+ '<p class="row"><button class="btn btn2" id="dPlan">Plan route to here</button><button class="btn btn2" id="dRecord">Record journey to here</button></p>'+
+ '<p><label class="btn btn2" style="display:block;text-align:center">Add a photo<input type="file" accept="image/*" id="dFile" class="hidden"></label></p>'+
+ '<p class="muted" id="dMsg"></p>'+
+ '<h2>Notes</h2><textarea id="dNotes" placeholder="Parking, path, what you found…">'+esc(v?v.notes||'':'')+'</textarea>'+
+ '<p><button class="btn btn2" id="dSaveNotes">Save notes</button></p>'+
+ '<h2>Parking</h2><p class="muted" id="dPark">Checking OpenStreetMap…</p>'+
+ '<p><a href="'+officialLink(it)+'" target="_blank" rel="noopener">Official Historic England record</a></p>'+
+ '<p class="muted small">Scheduling protects a place; it is not permission to enter. Check access, paths and signs on the ground.</p>'+
+ '</div></div>';
+ $('#dClose').onclick=closeDetail;
+ $('#dMap').onclick=()=>{closeDetail();mapCentre={lat:it.lat,lng:it.lng,zoom:15};tab='Map';render();};
+ $('#dMark').onclick=()=>{markVisited(it.id);openDetail(it.id);};
+ $('#dPlan').onclick=()=>{closeDetailSilent();startDesign(it);};
+ $('#dRecord').onclick=()=>{closeDetailSilent();startRecording({targetName:it.short});};
+ $('#dSaveNotes').onclick=()=>{markVisited(it.id);visits[it.id].notes=$('#dNotes').value;saveVisits();$('#dMsg').textContent='Notes saved.';};
+ $('#dFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{await addPhoto(it.id,f);openDetail(it.id);}
+  catch(err){$('#dMsg').textContent='That photo could not be saved, so no new photo was added. Your older photos are untouched. Export a backup from More.';}};
+ if(v&&v.photo){const blob=await photoGet(it.id);if(blob&&detailId===it.id){const img=document.createElement('img');img.src=URL.createObjectURL(blob);img.alt='Your photo of '+it.short;$('#dPhoto').appendChild(img);}}
+ try{const parks=await parkingNear(it);const el=$('#dPark');if(!el||detailId!==it.id)return;
+  el.innerHTML=parks.length?'Parking shown nearby on OpenStreetMap — check signs on the ground.<br>'+parks.map(p=>fmtDist(p.d)+' '+compass(bearing(it.lat,it.lng,p.lat,p.lng))+' from the monument').join('<br>')
+   :'No parking shown nearby on OpenStreetMap. There may still be some; check on the ground.';
+ }catch(e){const el=$('#dPark');if(el)el.textContent='Parking could not be checked just now.';}
+}
+function closeDetailSilent(){$('#detail').classList.add('hidden');detailId=null;}
+function closeDetail(){closeDetailSilent();render();}
+function blobToDataUrl(blob){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob);});}
+async function exportBackup(){
+ const photos=await photoAll();const out={app:'stone-botherer',version:APP_VERSION,exported:new Date().toISOString(),visits:visits,routes:routes,journeys:journeys,photos:{}};
+ for(const [id,blob] of Object.entries(photos))out.photos[id]=await blobToDataUrl(blob);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
+ a.download='stone-botherer-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function importBackup(file){
+ const data=JSON.parse(await file.text());
+ if(!data||typeof data.visits!=='object')throw new Error('bad backup');
+ for(const [id,v] of Object.entries(data.visits))if(byId.has(id))visits[id]=v;
+ saveVisits();
+ for(const r of (data.routes||[]))if(r&&r.id&&Array.isArray(r.points)&&r.points.length>=2&&!routes.some(x=>x.id===r.id))routes.push(r);
+ saveRoutes();
+ for(const j of (data.journeys||[]))if(j&&j.id&&Array.isArray(j.points)&&j.points.length>=2&&!journeys.some(x=>x.id===j.id))journeys.unshift(j);
+ saveJourneys();
+ for(const [id,url] of Object.entries(data.photos||{})){const blob=await (await fetch(url)).blob();await photoPut(id,blob);}
+}
+function exportGpx(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([gpxExport(routes,journeys)],{type:'application/gpx+xml'}));
+ a.download='stone-botherer-routes-journeys.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function importGpx(file){
+ const parsed=parseGpx(await file.text());
+ let addedR=0,addedJ=0;
+ for(const r of parsed.routes){
+  const dup=routes.some(x=>x.points.length===r.points.length&&x.points.every((p,i)=>Math.abs(p.lat-r.points[i].lat)<1e-7&&Math.abs(p.lng-r.points[i].lng)<1e-7));
+  if(!dup){routes.push(makeRoute(r.name,r.points));addedR++;}
+ }
+ for(const j of parsed.journeys){
+  const dup=journeys.some(x=>x.points.length===j.points.length&&x.points[0].t===j.points[0].t);
+  if(!dup){journeys.unshift(makeJourney(j.name,j.points,null));addedJ++;}
+ }
+ saveRoutes();saveJourneys();
+ return {addedR,addedJ,skipped:parsed.skipped};
+}
+function renderMore(){
+ $('#main').innerHTML=
+ '<div class="card"><h2>Help</h2>'+
+ '<p>Stone Botherer lists the Scheduled Monuments of England — about twenty thousand ancient places, from stone circles and quoits to hillforts, barrows, castles and old mines.</p>'+
+ '<p><strong>Home</strong> shows how many you have visited and the nearest one you have not. <strong>Map</strong> shows them round you; green means visited, and red areas are the protected ground. <strong>'+MODE.items+'</strong> is the full list, searchable by name or grid reference. <strong>Explore</strong> is for looking anywhere, with a crosshair.</p>'+
+ '<p>Tap a monument to mark it visited, add your photo and notes, and see parking shown nearby on OpenStreetMap.</p>'+
+ '<h2>Routes and journeys</h2>'+
+ '<p>A <strong>route</strong> is planned, with no date or time. On the Map, tap Plan a route, then tap points on the map; straight dashed lines join them. Save it, then Follow it (or Reverse) when you go. Following a route creates a <strong>journey</strong>: where you actually went, with real dates and times, drawn as a solid line. You can also Record a journey without a route, and Plan route to here or Record journey to here from any monument. The Map tells you how far you are off the route while following.</p>'+
+ '<p>Routes and journeys are kept on this phone and are included in your backup. There is no pocket lock in this version, so keep the phone where it will not press buttons by itself while recording.</p>'+
+ '<h2>Please read</h2><ul>'+
+ '<li>England only. Scotland and Wales have their own lists and are not shown.</li>'+
+ '<li>Scheduling is legal protection. It is not permission to enter. Many monuments are on private land.</li>'+
+ '<li>Check access, paths and signs on the ground, and leave everything as you found it.</li>'+
+ '<li>Some sites are buried, with nothing to see above ground.</li>'+
+ '<li>No red area does not mean a place is unimportant, or free to disturb.</li>'+
+ '<li>Parking is a hint from OpenStreetMap, not a promise. Check signs on the ground.</li></ul></div>'+
+ '<div class="card"><h2>Backup</h2><p class="muted">Your visits, notes, photos, routes and journeys live on this phone. Export a backup file and keep it somewhere safe. Importing a backup adds to what is here; it never deletes.</p>'+
+ '<button class="btn" id="exp">Export backup</button><p><label class="btn btn2" style="display:block;text-align:center">Import backup<input type="file" accept="application/json" id="imp" class="hidden"></label></p><p class="muted" id="bMsg"></p></div>'+
+ '<div class="card"><h2>GPX</h2><p class="muted">Export your planned routes and recorded journeys as a GPX file for other map apps, or import a GPX file. Planned routes import as routes; a track with real times imports as a journey; a track without times imports as a planned route, with no times invented.</p>'+
+ '<button class="btn" id="expGpx">Export GPX</button><p><label class="btn btn2" style="display:block;text-align:center">Import GPX<input type="file" accept=".gpx,application/gpx+xml" id="impGpx" class="hidden"></label></p><p class="muted" id="gMsg"></p></div>'+
+ '<div class="card"><h2>Contact us</h2><p class="muted">A support address for Stone Botherer has not been set up yet. For now, please use the contact route for Detekta or Trekta and say it is about Stone Botherer.</p></div>'+
+ '<div class="card"><h2>About</h2><p class="muted">Stone Botherer V'+APP_VERSION+'. Monument data © Historic England, Open Government Licence v3.0; contains Ordnance Survey data © Crown copyright and database right. Map data © OpenStreetMap contributors, ODbL. <a href="privacy.html">Privacy</a>.</p></div>';
+ $('#exp').onclick=()=>exportBackup().catch(()=>{$('#bMsg').textContent='Export failed.';});
+ $('#imp').onchange=async e=>{try{await importBackup(e.target.files[0]);$('#bMsg').textContent='Backup imported. You have now visited '+visitedCount()+', with '+routes.length+' routes and '+journeys.length+' journeys.';}catch(err){$('#bMsg').textContent='That file could not be imported. Nothing was changed.';}};
+ $('#expGpx').onclick=exportGpx;
+ $('#impGpx').onchange=async e=>{try{const r=await importGpx(e.target.files[0]);
+  $('#gMsg').textContent='Imported '+r.addedR+' routes and '+r.addedJ+' journeys'+(r.skipped?'; '+r.skipped+' lines skipped':'')+'. Duplicates are not added twice.';
+ }catch(err){$('#gMsg').textContent='That GPX file could not be imported. Nothing was changed.';}};
+}
+async function boot(){
+ try{
+  const rows=await (await fetch(MODE.listFile)).json();
+  ITEMS=rows.map(r=>({id:String(r[0]),name:String(r[1]).trim(),short:shortName(r[1]),lat:r[2],lng:r[3]}));
+  byId=new Map(ITEMS.map(it=>[it.id,it]));
+ }catch(e){$('#main').innerHTML='<div class="card"><p>The monument list could not be loaded. Check your signal and reload.</p></div>';return;}
+ render();
+ const savedLive=loadJson('sb_live',null);
+ if(savedLive&&Array.isArray(savedLive.points)){
+  live={points:savedLive.points,name:savedLive.name||'',routeId:savedLive.routeId||null,
+   routeName:savedLive.routeName||null,reverse:!!savedLive.reverse,targetName:savedLive.targetName||null,watchId:null};
+  if(navigator.geolocation)live.watchId=navigator.geolocation.watchPosition(p=>{
+   pos={lat:p.coords.latitude,lng:p.coords.longitude};
+   const pt={lat:pos.lat,lng:pos.lng,t:p.timestamp||Date.now()};
+   const last=live.points[live.points.length-1];
+   if(!last||haversine(last.lat,last.lng,pt.lat,pt.lng)>=3){live.points.push(pt);saveLive();}
+   updateLivePanel();
+  },()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+ }
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude};if(tab==='Home')render();},()=>{},{timeout:10000});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+window.__SB={MODES,get MODE(){return MODE;},setMode:k=>{MODE=MODES[k];},nearest,shortName,gridRef,monumentAt,
+ get items(){return ITEMS;},get visits(){return visits;},markVisited,visitedCount,APP_VERSION,
+ get routes(){return routes;},get journeys(){return journeys;},
+ makeRoute,makeJourney,journeyStats,pathDistance,lineProgress,nextRouteName,gpxExport,parseGpx,fmtDuration};
+boot();
+</script>
+</body>
+</html>
