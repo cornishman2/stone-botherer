@@ -1458,7 +1458,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.26.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.27.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5023,6 +5023,7 @@ function explorePlacesGeoJson() {
     const open = maps.find(s => s.status === 'Open');
     const feats = [];
     if (open) getActivePlaces(open).forEach(t => {
+        if (t.monumentId) return;   // V1.27: one marker per monument — no Trekta place pin for a monument
         const c = parseLatLonStr(t.coordinates); if (!c) return;
         const fav = !!(t.isFavourite || t.favourite);
         const imageId = exploreMap ? getOrRegisterPlacePinImage(t.type, t.status, fav, exploreMap) : null;
@@ -6178,6 +6179,14 @@ function renderHelpPage() {
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
         <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, the full-width Add to my plan button marks that monument as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
+        <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Monument markers — one marker per monument</p>
+        <div class="text-sm text-gray-700 space-y-1">
+          <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:6px;"></span><strong>Dark grey</strong> — not visited</div>
+          <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:6px;"></span><strong>Green</strong> — visited</div>
+          <div><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:6px;">★</span><strong>Amber with a star</strong> — intended destination in the open plan; these are the only monuments labelled with their name. One you have already visited keeps the amber star with a green centre.</div>
+          <div><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:6px;"></span><strong>Red area</strong> — the protected boundary</div>
+        </div>
+        <p class="text-sm text-gray-700 mt-2">Other monuments have no label until you tap them. Ordinary places you add yourself, such as a café or car park, keep their usual coloured pins and labels.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
       <button type="button" onclick="tourStart('start')" class="w-full py-3 rounded-xl text-white font-bold shadow" style="background:#15803d;"><i class="fas fa-play-circle mr-1"></i> Take the spoken Getting Started tour</button>
@@ -8212,7 +8221,7 @@ function pocketPlacesGeoJSON() {
     const features = [], seen = new Set();
     recordingPlaceMaps().forEach(map => {
         (map.targets || []).forEach(t => {
-            if (!t || t.deleted || !t.coordinates || !String(t.coordinates).includes(',')) return;
+            if (!t || t.deleted || t.monumentId || !t.coordinates || !String(t.coordinates).includes(',')) return;   // V1.27: monuments use the one monument marker, never a place pin
             const key = String(map.id) + ':' + String(t.id);
             if (seen.has(key)) return; seen.add(key);
             const parts = String(t.coordinates).split(',').map(c => parseFloat(String(c).trim()));
@@ -17832,6 +17841,15 @@ function syncMapLibreLayerVisibility() {
             _mlMap.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
         }
     });
+    // V1.27: the Monuments tick box controls the one monument marker,
+    // its star and intended-destination labels, and the red boundary.
+    [['sb-monuments', showMapPlaces], ['sb-monuments-star', showMapPlaces],
+     ['sb-monuments-labels', showMapPlaces && showMapPlaceLabels],
+     ['sb-sm-fill', showMapPlaces], ['sb-sm-line', showMapPlaces]].forEach(([id, visible]) => {
+        if (_mlMap.getLayer(id)) {
+            _mlMap.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+        }
+    });
 }
 
 // ── MapLibre native overlay system ──────────────────────────────────────────
@@ -17894,7 +17912,7 @@ function updateMapLibreOverlay(parsedCoords, drawRoutes, userCoord, invZoom, pin
     _mlMarkers = [];
 
     const statusColorMap = {'not visited':'#22c55e','visited':'#1f2937','to return':'#eab308','avoid':'#ef4444'};
-    const placeCoords = parsedCoords.filter(t => !t.isUser);
+    const placeCoords = parsedCoords.filter(t => !t.isUser && !t.monumentId);   // V1.27: one marker per monument
 
     const placeFeatures = placeCoords.map(t => {
         const isFavourite = !!t.isFavourite || !!t.favourite;
@@ -19092,6 +19110,7 @@ function renderPlacePlot(places, userCoordsOrNull = null) {
             centerOnMap: !!t.centerOnMap,
             isFavourite: !!t.isFavourite || (String(t.type || '').toLowerCase() === 'find'),
             favourite: !!t.favourite,
+            monumentId: t.monumentId || null,
             isUser: false
         };
     }).filter(c => typeof c.lat === 'number' && typeof c.lon === 'number' && !isNaN(c.lat) && !isNaN(c.lon));
@@ -19314,6 +19333,7 @@ const toPercent = (x, y) => {
     if (t.isUser) return false;
     if (t.type === 'Route') return false;
     if (t.type === 'Bound') return false;
+    if (t.monumentId) return false;   // V1.27: one marker per monument, no purple place pin
     // draw-only toggles (bounds still includes all coords)
     if (t.isFavourite) return !!showMapFavourites;
     return !!showMapPlaces;
@@ -19767,6 +19787,16 @@ const toPercent = (x, y) => {
             <input id="map-show-find-labels-cb" type="checkbox" class="h-4 w-4" onchange="(function(cb){showMapFavouriteLabels=cb.checked;rerenderCompassIfActive();})(this)" ${showMapFavouriteLabels ? 'checked' : ''}>
             <span>Favourite Labels</span>
         </label>
+        <div style="grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;">
+            <div class="font-semibold text-gray-700 mb-1">Monument markers</div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Not visited</span>
+                <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Visited</span>
+                <span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:4px;">★</span>Intended destination in the open plan</span>
+                <span><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:4px;"></span>Red area — protected boundary</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">An intended destination you have already visited keeps its amber star with a green centre. Only intended destinations are labelled; tap any other monument for its name.</div>
+        </div>
   </div>
 </div>
 
@@ -21519,6 +21549,16 @@ if (!openMap) {
             <input id="map-show-find-labels-cb" type="checkbox" class="h-4 w-4" onchange="(function(cb){showMapFavouriteLabels=cb.checked;rerenderCompassIfActive();})(this)" ${showMapFavouriteLabels ? 'checked' : ''}>
             <span>Favourite Labels</span>
         </label>
+        <div style="grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;">
+            <div class="font-semibold text-gray-700 mb-1">Monument markers</div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Not visited</span>
+                <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Visited</span>
+                <span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:4px;">★</span>Intended destination in the open plan</span>
+                <span><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:4px;"></span>Red area — protected boundary</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">An intended destination you have already visited keeps its amber star with a green centre. Only intended destinations are labelled; tap any other monument for its name.</div>
+        </div>
   </div>
 </div>
 
@@ -26561,6 +26601,7 @@ function sbRefreshIntention(id){
  else if(currentPage==='Home'){render();if(sbDetailId===String(id))sbRenderDetail(false)}
  try{if(sbPopup&&sbPopup._sbId===String(id)){const m=sbById.get(String(id));if(m)sbPopup.setDOMContent(sbPopupDiv(m))}}catch(e){}
  try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map',true)}catch(e){}
+ try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore',true)}catch(e){}
  const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
  try{window.scrollTo(0,y)}catch(e){}}
 function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
@@ -26831,11 +26872,22 @@ const sbHooked=new WeakSet();
 function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
  const setup=()=>{try{if(mp.isStyleLoaded&&!mp.isStyleLoaded())return;
   try{if(mp.getLayer('background'))mp.setPaintProperty('background','background-color','#f8f4f0');
-  if(mp.getLayer('water'))mp.setPaintProperty('water','fill-color','rgb(158,189,255)')}catch(e){}if(!mp.getSource('sb-sm'))mp.addSource('sb-sm',{type:'geojson',data:sbSmGeoJson()});
+  if(mp.getLayer('water'))mp.setPaintProperty('water','fill-color','rgb(158,189,255)')}catch(e){}
+  if(kind!=='pocket'){if(!mp.getSource('sb-sm'))mp.addSource('sb-sm',{type:'geojson',data:sbSmGeoJson()});
   if(!mp.getLayer('sb-sm-fill'))mp.addLayer({id:'sb-sm-fill',type:'fill',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'fill-color':'#dc2626','fill-opacity':0.38}});
-  if(!mp.getLayer('sb-sm-line'))mp.addLayer({id:'sb-sm-line',type:'line',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'line-color':'#b91c1c','line-width':3}});
-  if(kind==='map'&&!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,paint:{'circle-radius':['case',['get','intended'],10,7],'circle-color':['case',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],3,2]}})}
+  if(!mp.getLayer('sb-sm-line'))mp.addLayer({id:'sb-sm-line',type:'line',source:'sb-sm',minzoom:SB_SM_MIN_ZOOM,paint:{'line-color':'#b91c1c','line-width':3}})}
+  /* V1.27 (Laurence): one marker per monument on Map and Explore (and
+     pocket lock). Dark grey not visited, green visited, amber star an
+     intended destination in the open plan — amber ring with a green
+     centre when intended and visited, so both facts show. Red is only
+     the protected boundary. No purple Trekta place pin for a monument.
+     Only intended destinations carry a name label. */
+  if(!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+   const sbVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces)?'none':'visible';
+   const sbLabVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&(!showMapPlaces||(typeof showMapPlaceLabels!=='undefined'&&!showMapPlaceLabels)))?'none':'visible';
+   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],11,7],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['all',['get','intended'],['get','visited']],4,['get','intended'],3,2]}});
+   mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:10,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':13,'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
+   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:10,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':12,'text-anchor':'left','text-offset':[1.5,0],'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
@@ -26879,9 +26931,11 @@ document.addEventListener('click',e=>{
   const canvas=mp.getCanvas(),r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
   const pt=[(e.clientX-r.left)*(canvas.clientWidth/r.width),(e.clientY-r.top)*(canvas.clientHeight/r.height)];
-  if(inMap&&mp.getLayer('sb-monuments')){
-   const hits=mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers:['sb-monuments']});
-   if(hits.length){const mm=sbById.get(String(hits[0].properties.id));if(mm)sbShowPopup(mp,mm,[mm.lon,mm.lat]);return}}
+  {const sbLayers=['sb-monuments','sb-monuments-star','sb-monuments-labels'].filter(l=>mp.getLayer(l));
+   if(sbLayers.length){
+    const hits=mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers:sbLayers});
+    if(hits.length){const hit=hits.find(h=>h.properties&&h.properties.intended)||hits[0];
+     const mm=sbById.get(String(hit.properties.id));if(mm){sbShowPopup(mp,mm,[mm.lon,mm.lat]);return}}}}
   if(inExplore){
    const layers=['ex-places','ex-places-dot'].filter(l=>mp.getLayer(l));
    if(layers.length&&mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers}).length)return;}
@@ -26907,14 +26961,31 @@ const sbMarkerSig=new WeakMap();
 function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
  add(sbDetailId);try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
  (open&&open.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId&&t.intendedDestination)add(t.monumentId)})}catch(e){}return out}
-function sbMapMoved(mp,kind,force){try{if(mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
- if(kind==='map'&&sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
+function sbMarkerFeature(m,visits,intendedIds,label){
+ return{type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},
+  properties:{id:m.id,visited:!!visits[m.id],intended:intendedIds.has(m.id),
+   label:label||'',sort:intendedIds.has(m.id)?0:1}}}
+/* V1.27: features for the one monument marker. Intended destinations in
+   the open plan come first and are the only ones labelled, capped at the
+   40 nearest the map centre so labels cannot explode; every other
+   monument is unlabelled until tapped. */
+function sbMonumentFeatures(list,forced,visits,intendedIds,centre){
+ const seen=new Set();const rows=[];
+ const push=m=>{if(m&&!seen.has(m.id)){seen.add(m.id);rows.push(m)}};
+ forced.forEach(push);list.forEach(push);
+ const intended=rows.filter(m=>intendedIds.has(m.id));
+ intended.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
+ const labelled=new Set(intended.slice(0,40).map(m=>m.id));
+ return rows.map(m=>sbMarkerFeature(m,visits,intendedIds,labelled.has(m.id)?sbPopupName(m.name):''))}
+function sbMapMoved(mp,kind,force){try{if(kind!=='pocket'&&mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
+ if(sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
   const forced=sbForcedMonuments();
-  const sig=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
+  let vh=0;Object.keys(visits).forEach(k=>{for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
+  const sig=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
   if(!force&&sbMarkerSig.get(mp)===sig)return;sbMarkerSig.set(mp,sig);
-  const intendedIds=new Set(sbIntendedPlansForOpen());const feats=sbInBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),400).map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id],intended:intendedIds.has(m.id)}}));
-  const have=new Set(feats.map(f=>f.properties.id));
-  forced.forEach(m=>{if(!have.has(m.id))feats.push({type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},properties:{id:m.id,visited:!!visits[m.id],intended:intendedIds.has(m.id)}})});
+  const intendedIds=new Set(sbIntendedPlansForOpen());
+  const centre=mp.getCenter?mp.getCenter():{lat:(b.getSouth()+b.getNorth())/2,lng:(b.getWest()+b.getEast())/2};
+  const feats=sbMonumentFeatures(sbInBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),400),forced,visits,intendedIds,{lat:centre.lat,lon:centre.lng});
   mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats})}}catch(e){}}
 /* Explore readout, Detekta style: coordinates, grid reference and Google Maps
    each on one line; short red warning with a gap when the crosshair is inside
@@ -26950,7 +27021,11 @@ setInterval(()=>{sbCentreOpenMap();sbPlanFrameTick();
   if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
   else if(currentPage==='Compass')sbMapMoved(_mlMap,'map')}}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap){sbHookMap(exploreMap,'explore');
-  if(exploreMap.isStyleLoaded&&exploreMap.isStyleLoaded()&&!exploreMap.getSource('sb-sm'))exploreMap._sbSetup&&exploreMap._sbSetup()}}catch(e){}
+  if(exploreMap.isStyleLoaded&&exploreMap.isStyleLoaded()&&(!exploreMap.getSource('sb-sm')||!exploreMap.getSource('sb-monuments')))exploreMap._sbSetup&&exploreMap._sbSetup();
+  else if(currentPage==='Explore')sbMapMoved(exploreMap,'explore')}}catch(e){}
+ try{if(typeof pocketMap!=='undefined'&&pocketMap){sbHookMap(pocketMap,'pocket');
+  if(pocketMap.isStyleLoaded&&pocketMap.isStyleLoaded()&&!pocketMap.getSource('sb-monuments'))pocketMap._sbSetup&&pocketMap._sbSetup();
+  else sbMapMoved(pocketMap,'pocket')}}catch(e){}
  sbExploreTick();
  try{if((sbDetailId||sbSmDetail)&&!document.getElementById('sb-detail')
   &&(currentPage==='Compass'||currentPage==='Explore'||currentPage==='Places')){
