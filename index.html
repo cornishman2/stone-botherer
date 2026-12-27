@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.28.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.29.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5464,7 +5464,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
       text: "Tap Save place and it is saved where you are. Type, rating, status and notes can all be added later on the place card." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Monuments tab, Search and Filter finds a monument by name or grid reference, and can show only visited, unvisited or favourite monuments." },
+      text: "On the Monuments tab, Search and Filter finds a monument by name or grid reference, and first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. Navigate, Centre Map and Favourite are there straight away. Everything else is in sections underneath - Details, Notes, Coordinates and More actions - so the card stays short. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -5633,7 +5633,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
       text: "Tap Save place and it is saved where you are. Type, rating, status and notes can all be added later on the place card. Handy when you only have a moment." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Monuments tab, open Search and Filter to find a monument by name or grid reference, or show only visited, unvisited or favourite monuments." },
+      text: "On the Monuments tab, open Search and Filter to find a monument by name or grid reference, first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. The coloured stripe down its side shows its type at a glance. Navigate, Centre Map and Favourite are there straight away, and the rest is in sections underneath - Photos, Details, Notes, Coordinates and More actions. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -6180,7 +6180,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, the full-width Add to my plan button marks that monument as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, the full-width Add to my plan button marks that monument as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference: first choose All Plans (every monument in England) or one selected plan (the monuments in that plan), then tick Visited, Favourites or Intended. Ticked boxes work as OR — Visited and Intended together show visited plus intended, each monument once — and no box ticked shows everything in the chosen scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Monument markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
@@ -26326,8 +26326,39 @@ const SB_MODES={
  trigs:{offered:false,listFile:'trig-points.json',placeWord:'Trig Points',placeOne:'trig point',doneWord:'bagged',doneCap:'Bagged',undoneWord:'unbagged',marker:'triangle',redAreas:false,appName:'Trig Bagger'}
 };
 let SB_MODE='stones'; const SB=()=>SB_MODES[SB_MODE];
-let sbList=[],sbById=new Map(),sbCells=new Map(),sbLoaded=false,sbFilter='All',sbSearch='',sbDetailId=null,sbSmDetail=null,sbParking={};
-let sbSort='nearest',sbFavFilter='All',sbAlpha=null;const sbExpanded=new Set();
+let sbList=[],sbById=new Map(),sbCells=new Map(),sbLoaded=false,sbSearch='',sbDetailId=null,sbSmDetail=null,sbParking={};
+let sbSort='nearest',sbAlpha=null;const sbExpanded=new Set();
+/* V1.29 (Laurence): Monuments Search & Filter — first the scope (All Plans
+   or one selected plan), then Visited / Favourites / Intended tick boxes
+   with OR logic. No box ticked shows everything in the chosen scope. */
+let sbScopePlanId='all';
+const sbChecks={visited:false,favourites:false,intended:false};
+function sbScopePlan(){if(sbScopePlanId==='all')return null;
+ const plan=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));
+ if(!plan)sbScopePlanId='all';
+ return plan||null}
+function sbPlanMonumentIds(plan){const out=new Set();
+ (plan&&plan.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId)out.add(String(t.monumentId))});
+ return out}
+function sbIntendedIdsForScope(plan){sbMigrateIntended();const out=new Set();
+ const plans=plan?[plan]:sbMapList();
+ plans.forEach(pl=>(pl.targets||[]).forEach(t=>{if(sbIsIntended(t)&&t.monumentId)out.add(String(t.monumentId))}));
+ return out}
+function sbMonumentFilterFn(visits,favs){
+ const plan=sbScopePlan();
+ const scopeIds=plan?sbPlanMonumentIds(plan):null;
+ const intendedIds=sbChecks.intended?sbIntendedIdsForScope(plan):null;
+ const anyBox=sbChecks.visited||sbChecks.favourites||sbChecks.intended;
+ return m=>{
+  if(scopeIds&&!scopeIds.has(String(m.id)))return false;
+  if(!anyBox)return true;
+  return !!((sbChecks.visited&&visits[m.id])||(sbChecks.favourites&&favs[m.id])||(sbChecks.intended&&intendedIds.has(String(m.id))))}}
+function sbScopeChange(v){sbScopePlanId=v;
+ if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
+function sbCheckToggle(key,on){sbChecks[key]=!!on;
+ if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
+function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='all';
+ sbChecks.visited=sbChecks.favourites=sbChecks.intended=false;render()}
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
 function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}render()}
 function sbToggleCard(id){if(sbExpanded.has(id))sbExpanded.delete(id);else sbExpanded.add(id);render()}
@@ -26398,20 +26429,20 @@ function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Obje
  ${recent.length?`<h3 class="font-extrabold mt-6 mb-2">Recently ${SB().doneWord}</h3>${recent.map(m=>sbCard(m,pos)).join('')}`:''}
  <p class="text-xs text-gray-500 mt-6">England only. A red area means the place is protected by law; it does not mean you may enter. Check access, paths and signs on the ground.</p></div>`}
 function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=sbFavs();let rows=[];let total=sbLoaded?sbList.length:0;
- const filterFn=m=>(sbFilter==='All'||(sbFilter==='Visited')===!!visits[m.id])&&(sbFavFilter==='All'||(sbFavFilter==='Yes')===!!favs[m.id]);
+ const filterFn=sbMonumentFilterFn(visits,favs);
  if(sbLoaded){const q=sbSearch.trim().toLowerCase();
-  if(q){const gridLike=/^[a-z]{1,2}\s*\d/.test(q);const qq=q.replace(/\s/g,'');
-   rows=sbList.filter(m=>filterFn(m)&&(m.name.toLowerCase().includes(q)||(gridLike&&typeof latLonToGridRef==='function'&&latLonToGridRef(m.lat,m.lon,8).toLowerCase().replace(/\s/g,'').includes(qq))));
+  const gridLike=/^[a-z]{1,2}\s*\d/.test(q);const qq=q.replace(/\s/g,'');
+  const searchFn=m=>!q||m.name.toLowerCase().includes(q)||(gridLike&&typeof latLonToGridRef==='function'&&latLonToGridRef(m.lat,m.lon,8).toLowerCase().replace(/\s/g,'').includes(qq));
+  if(q){rows=sbList.filter(m=>filterFn(m)&&searchFn(m));
    total=rows.length;
    if(pos&&sbSort==='nearest')rows.sort((a,b)=>sbDist(pos.lat,pos.lon,a.lat,a.lon)-sbDist(pos.lat,pos.lon,b.lat,b.lon));
    else rows.sort((a,b)=>sbShort(a.name).localeCompare(sbShort(b.name)));
    rows=rows.slice(0,100)}
   else if(pos&&sbSort==='nearest'){rows=sbNearest(pos.lat,pos.lon,filterFn,100).map(x=>x.m);
-   total=sbFilter==='Visited'?Object.keys(visits).length:(sbFilter==='Unvisited'?sbList.length-Object.keys(visits).length:sbList.length);
-   if(sbFavFilter!=='All')total=rows.length}
+   total=sbList.reduce((n,m)=>n+(filterFn(m)?1:0),0)}
   else{if(!sbAlpha)sbAlpha=sbList.slice().sort((a,b)=>sbShort(a.name).localeCompare(sbShort(b.name)));
    rows=sbAlpha.filter(filterFn);total=rows.length;rows=rows.slice(0,100)}}
- const active=sbSearch||sbFilter!=='All'||sbFavFilter!=='All';
+ const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||sbChecks.intended);
  const listHeading=SB().placeWord+' ('+rows.length.toLocaleString('en-GB')+' of '+total.toLocaleString('en-GB')+')';
  const emptyMsg=active?'No '+SB().placeWord.toLowerCase()+' match the current filter.':'Loading the '+SB().placeWord.toLowerCase()+' list…';
  const filterBarHtml=`
@@ -26431,25 +26462,24 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                        oninput="sbSearchInput(this)"
                        class="w-full border border-gray-300 rounded-md p-2 text-sm">
             </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
-                    <select onchange="sbFilter=this.value;render()" class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                        <option value="All" ${sbFilter==='All'?'selected':''}>All statuses</option>
-                        <option value="Unvisited" ${sbFilter==='Unvisited'?'selected':''}>Not ${SB().doneWord}</option>
-                        <option value="Visited" ${sbFilter==='Visited'?'selected':''}>${SB().doneCap}</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Favourites</label>
-                    <select onchange="sbFavFilter=this.value;render()" class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                        <option value="All" ${sbFavFilter==='All'?'selected':''}>All ${SB().placeWord.toLowerCase()}</option>
-                        <option value="Yes" ${sbFavFilter==='Yes'?'selected':''}>♥ Favourites only</option>
-                        <option value="No" ${sbFavFilter==='No'?'selected':''}>Non-favourites only</option>
-                    </select>
-                </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1" for="sb-scope-select">Plan</label>
+                <select id="sb-scope-select" onchange="sbScopeChange(this.value)" class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    <option value="all" ${sbScopePlanId==='all'?'selected':''}>All Plans</option>
+                    ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
+                </select>
+                <p class="text-xs text-gray-500 mt-1">All Plans shows every monument in England. A selected plan shows the monuments in that plan.</p>
             </div>
-            <button onclick="sbSearch='';sbFilter='All';sbFavFilter='All';render()" class="mt-3 w-full py-2 text-sm font-semibold bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
+            <div>
+                <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="flex items-center gap-2 border border-gray-300 rounded-md p-2 text-sm font-semibold cursor-pointer"><input type="checkbox" ${sbChecks.visited?'checked':''} onchange="sbCheckToggle('visited',this.checked)" class="w-5 h-5 flex-shrink-0">${SB().doneCap}</label>
+                    <label class="flex items-center gap-2 border border-gray-300 rounded-md p-2 text-sm font-semibold cursor-pointer"><input type="checkbox" ${sbChecks.favourites?'checked':''} onchange="sbCheckToggle('favourites',this.checked)" class="w-5 h-5 flex-shrink-0">♥ Favourites</label>
+                    <label class="flex items-center gap-2 border border-gray-300 rounded-md p-2 text-sm font-semibold cursor-pointer"><input type="checkbox" ${sbChecks.intended?'checked':''} onchange="sbCheckToggle('intended',this.checked)" class="w-5 h-5 flex-shrink-0">★ Intended</label>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Ticked boxes work as OR: Visited and Intended together show visited plus intended, each monument once. No box ticked shows everything in the chosen plan scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen.</p>
+            </div>
+            <button onclick="sbClearMonumentFilters()" class="mt-3 w-full py-2 text-sm font-semibold bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
                 <i class="fas fa-times mr-1"></i> Clear filters
             </button>
             <div class="mt-3">
@@ -26466,7 +26496,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
   <h2 class="text-3xl font-bold text-primary mb-2">${SB().placeWord}</h2>
   ${filterBarHtml}
   <h3 id="sb-list-heading" class="text-2xl font-bold text-gray-700 mb-3 mt-4">${listHeading}</h3>
-  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?sbList.length.toLocaleString('en-GB')+' '+SB().placeWord.toLowerCase()+' in England. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+rows.length+'.':'Loading…'}</p>
+  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?total.toLocaleString('en-GB')+' '+SB().placeWord.toLowerCase()+' match'+(sbScopePlan()?' in '+escapeHtml(sbScopePlan().name||'the selected plan'):' in England')+'. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+rows.length+'.':'Loading…'}</p>
   <div id="places-list" class="space-y-4">
    ${rows.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):rows.map(m=>sbCard(m,pos)).join('')}
   </div>
