@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.29.2';         // change whenever you publish; header follows this
+const APP_VERSION = '1.30.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -15758,7 +15758,8 @@ case 'edit': {
     const fillColor = getPlaceCategoryColor(place.type);
     const iconColor = getContrastIconColor(fillColor);
     const textColor = statusColor === '#1f2937' ? '#fff' : '#111';
-    const notesHtml = place.notes ? '<div style="font-size:11px;color:#666;margin-bottom:8px;font-style:italic;">' + escapeHtml(place.notes) + '</div>' : '';
+    const _popupNotes = (typeof sbCleanPlaceNotes === 'function' ? sbCleanPlaceNotes(place) : String(place.notes || '')).trim();
+    const notesHtml = (_popupNotes && _popupNotes !== String(place.description || '').trim()) ? '<div style="font-size:11px;color:#666;margin-bottom:8px;font-style:italic;">' + escapeHtml(_popupNotes) + '</div>' : '';
     const starsHtml = stars ? ' &middot; <span style="color:#d97706;">' + stars + '</span>' : '';
 
     const div = document.createElement('div');
@@ -17501,7 +17502,7 @@ function renderPlaceCard(place, mapId) {
                     <div>
                         <textarea id="inline-notes-${place.id}" rows="3" data-fixed="1" style="resize:none;overflow-y:auto" placeholder="e.g. opening times, what to bring"
                                   onchange="placeFieldSave('${place.id}','${mapId}','notes',this)"
-                                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-base focus:ring-primary focus:border-primary">${escapeHtml(place.notes || '')}</textarea>
+                                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-base focus:ring-primary focus:border-primary">${escapeHtml(typeof sbCleanPlaceNotes==='function'?sbCleanPlaceNotes(place):(place.notes || ''))}</textarea>
                     </div>
                 `)}
 
@@ -26367,6 +26368,21 @@ const SB_CELL=0.1;
 function sbVisits(){try{return JSON.parse(localStorage.getItem('sb_visits')||'{}')}catch(e){return{}}}
 function sbSaveVisits(v){try{localStorage.setItem('sb_visits',JSON.stringify(v))}catch(e){}}
 function sbShort(n){const s=String(n||'').split(',')[0].trim();return s.length>=8?s:String(n||'')}
+/* V1.30 (Laurence): the heading is the short name and the full legal name
+   is shown once below it only when it is different. When short and full
+   are the same (no comma to shorten at, e.g. Wheal Grenville), the name
+   appears once in total — never repeated immediately underneath. */
+function sbFullNameHtml(m,cls){const full=String((m&&m.name)||'');
+ if(!full||full===sbShort(full))return '';
+ return '<p class="'+(cls||'text-sm text-gray-700')+'">'+escapeHtml(full)+'</p>'}
+/* Generated monument-place notes used to repeat the full legal name above
+   the list entry. Strip that exact generated prefix for display; anything
+   the user wrote themselves is left alone. */
+function sbCleanPlaceNotes(place){let notes=String((place&&place.notes)||'');
+ if(place&&place.monumentId&&typeof sbById!=='undefined'){const m=sbById.get(String(place.monumentId));
+  if(m){const prefix=m.name+'\n';if(notes.startsWith(prefix))notes=notes.slice(prefix.length);
+   else if(notes.trim()===m.name||notes.trim()===sbShort(m.name))notes=''}}
+ return notes}
 function sbDist(a,b,c,d){const R=6371000,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.cos((a+c)/2*p);return R*Math.hypot(x,y)}
 function sbDir(a,b,c,d){const y=Math.sin((d-b)*Math.PI/180)*Math.cos(c*Math.PI/180),x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos((d-b)*Math.PI/180);const br=(Math.atan2(y,x)*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(br/45)%8]}
 function sbFmtDist(m){return m<1000?Math.round(m)+' m':(m/1609.34).toFixed(1)+' miles'}
@@ -26409,8 +26425,8 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
     <button type="button" onclick="sbShowOnMap('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold">Centre Map</button>
     <button type="button" onclick="sbToggleFav('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md ${fav?'bg-red-500 hover:bg-red-600':'bg-amber-500 hover:bg-amber-600'} text-white text-xs sm:text-sm font-semibold">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
    </div>
-   <p class="text-sm text-gray-700 mt-3">${escapeHtml(m.name)}</p>
-   ${v&&v.notes?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(v.notes)}</p>`:''}
+   ${sbFullNameHtml(m,'text-sm text-gray-700 mt-3')}
+   ${v&&v.notes&&v.notes.trim()!==m.name&&v.notes.trim()!==sbShort(m.name)?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(v.notes)}</p>`:''}
    <button type="button" onclick="sbMarkVisited('${m.id}')" class="w-full mt-3 py-3 rounded-xl bg-green-600 text-white font-bold">${v?'Update visit':'Mark '+SB().doneWord}</button>
   </div>`:''}
  </div>`}
@@ -26626,9 +26642,9 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  const el=document.createElement('div');el.id='sb-detail';
  el.innerHTML=`<div class="rounded-2xl shadow p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid ${v.date?'#15803d':'#7c3aed'};">
  <div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
- <p class="text-sm text-gray-700">${escapeHtml(m.name)}</p>
+ ${sbFullNameHtml(m)}
  <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
- <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}</p></div>
+ <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''} · List entry ${escapeHtml(m.id)}</p></div>
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${v.date?'#15803d':'#7c3aed'};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
  <div id="sb-detail-body">
  ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
@@ -26696,7 +26712,7 @@ function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),
  description:sbShort(m.name),category:'',rating:'',type:'Historic Site',status:'Not visited',
  time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
  accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
- notes:m.name+'\nScheduled Monument list entry '+m.id,deleted:false}}
+ notes:'Scheduled Monument list entry '+m.id,deleted:false}}
 /* V1.25: toggling intention updates everything at once — detail panel,
    Monuments list card star, popup, map marker and plan counts — without
    reload, preserving search, focus, scroll and typed notes. The list
