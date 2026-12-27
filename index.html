@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.9.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.10.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26152,7 +26152,7 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
   </div>
-  ${expanded?`<div class="pc-body px-4 pb-4 pt-3">
+  ${expanded?`<div class="pc-body px-4 pb-4 pt-3" style="background:#faf5ea;">
    <div class="grid grid-cols-3 gap-2">
     <button type="button" onclick="sbOpenDetail('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold">Full details</button>
     <button type="button" onclick="sbShowOnMap('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold">Centre Map</button>
@@ -26253,28 +26253,30 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
  </div>`}
 function sbOpenDetail(id){sbDetailId=id;sbRenderDetail()}
 function sbCloseDetail(){sbDetailId=null;const e=document.getElementById('sb-detail');if(e)e.remove()}
+function sbToggleDetail(){const b=document.getElementById('sb-detail-body');const c=document.getElementById('sb-detail-chev');if(!b)return;const open=b.style.display!=='none';b.style.display=open?'none':'';if(c)c.className='fas '+(open?'fa-chevron-down':'fa-chevron-up')}
 function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(!m)return;const v=sbVisits()[m.id]||{};const pos=sbPos();
  const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
- el.innerHTML=`<div class="container mx-auto max-w-lg bg-white rounded-2xl shadow-2xl p-4" style="max-height:72vh;overflow-y:auto">
- <div class="flex items-start gap-2"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
+ el.innerHTML=`<div class="container mx-auto max-w-lg rounded-2xl shadow-2xl p-4" style="max-height:72vh;overflow-y:auto;background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid ${v.date?'#15803d':'#7c3aed'};">
+ <div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
  <p class="text-sm text-gray-700">${escapeHtml(m.name)}</p>
  <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
  <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}</p></div>
- <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none" title="Close">✕</button></div>
+ <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${v.date?'#15803d':'#7c3aed'};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
+ <div id="sb-detail-body">
  ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
  <div id="sb-photo-slot"></div>
- <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" rows="2">${escapeHtml(v.notes||'')}</textarea></label>
+ <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2">${escapeHtml(v.notes||'')}</textarea></label>
  <div class="grid grid-cols-2 gap-2 mt-3">
- <button type="button" class="py-3 rounded-xl bg-green-600 text-white font-bold" onclick="sbMarkVisited('${m.id}')">${v.date?'Update visit':'Mark '+SB().doneWord}</button>
- <button type="button" class="py-3 rounded-xl bg-primary text-white font-bold" onclick="sbShowOnMap('${m.id}')">Show on map</button>
- <button type="button" class="py-3 rounded-xl bg-white border-2 border-green-700 text-green-800 font-bold" onclick="sbAddToMapPanel('${m.id}')">Add to map</button>
- <button type="button" class="py-3 rounded-xl bg-white border-2 border-primary text-primary font-bold" onclick="sbPlanRoute('${m.id}')">Plan route to here</button>
- <label class="py-3 rounded-xl bg-white border-2 border-gray-300 font-bold text-center cursor-pointer">Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
- <button type="button" class="py-3 rounded-xl bg-white border-2 border-sky-700 text-sky-800 font-bold" onclick="sbNearestParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking</button></div>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#2563eb;" onclick="sbShowOnMap('${m.id}')"><i class="fas fa-map mr-1"></i>Show on map</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0f766e;" onclick="sbAddToMapPanel('${m.id}')"><i class="fas fa-plus mr-1"></i>Add to map</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
+ <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;" onclick="sbNearestParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking</button></div>
  <div id="sb-parking"></div>
  <div id="sb-addmap"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
- <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div>`;
+ <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div></div>`;
  document.body.appendChild(el);sbShowPhoto(m.id)}
 function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e.remove()}
 function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementById('sb-notes')||{}).value||'';
@@ -26288,12 +26290,12 @@ function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementBy
 function sbMapList(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&m.status!=='Archived'&&!m.deleted)}
 function sbAddToMapPanel(id){const slot=document.getElementById('sb-addmap');if(!slot)return;
  const list=sbMapList();
- slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-green-700 bg-green-50">
+ slot.innerHTML=`<div class="mt-3 p-3 rounded-xl" style="background:#e9f4e4;border:1px solid #b9d8ae;">
  <p class="font-extrabold text-gray-900">Add to map</p>
  <p class="text-xs text-gray-600 mt-1">Choose a map, or make a new one for this place.</p>
  ${list.map(m=>{const has=(m.targets||[]).some(t=>t&&!t.deleted&&String(t.monumentId)===String(id));
-  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold ${has?'bg-gray-200 text-gray-500':'bg-white border-2 border-green-700 text-green-800'}" ${has?'disabled':''} onclick="sbAddToMap('${id}','${m.id}')">${has?'✓ Already in ':'Add to '}${escapeHtml(m.name||'Unnamed map')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
- <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="New map name" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0">
+  return `<button type="button" class="w-full mt-2 py-3 rounded-xl font-bold text-white" style="background:${has?'#9ca3af':'#15803d'};" ${has?'disabled':''} onclick="sbAddToMap('${id}','${m.id}')">${has?'✓ Already in ':'Add to '}${escapeHtml(m.name||'Unnamed map')}${m.status==='Open'?' (open)':''}</button>`}).join('')}
+ <div class="flex gap-2 mt-3"><input id="sb-newmap-name" type="text" placeholder="New map name" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 min-w-0" style="background:#fffdf7;">
  <button type="button" class="py-3 px-4 rounded-xl bg-green-600 text-white font-bold" onclick="sbAddToNewMap('${id}')">New map</button></div></div>`;
  slot.scrollIntoView({block:'nearest'})}
 function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
@@ -26386,8 +26388,8 @@ function sbParkingListHtml(m,rows,radius){
   <p class="text-sm text-gray-700 mt-1">No parking found on OpenStreetMap within ${(radius/1000)} km of ${escapeHtml(sbShort(m.name))}. That does not mean there is none — check signs on the ground.</p></div>`;
  return `<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
  <p class="font-extrabold text-gray-900">Nearest parking</p>
- ${rows.map(r=>`<div class="flex items-center gap-2 mt-2">
-  <button type="button" class="flex-1 min-w-0 text-left py-2 px-3 rounded-xl bg-white border border-sky-300" onclick="sbShowParkingOnMap(${r.lat},${r.lon})">
+ ${rows.slice(0,3).map(r=>`<div class="flex items-center gap-2 mt-2">
+  <button type="button" class="flex-1 min-w-0 text-left py-2 px-3 rounded-xl border border-sky-300" style="background:#fffdf7;" onclick="sbShowParkingOnMap(${r.lat},${r.lon})">
    <span class="block font-bold text-gray-900">${escapeHtml(r.name)}</span>
    <span class="block text-xs text-gray-600">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of the monument${r.note?' · '+escapeHtml(r.note):''}</span>
   </button>
@@ -26415,7 +26417,7 @@ async function sbParkingFetch(m,radius){
     const t=e.tags||{};
     rows.push({lat:la,lon:lo,d:sbDist(m.lat,m.lon,la,lo),
      name:t.name||t.operator||'Parking (no name on OpenStreetMap)',note:sbParkingNote(t)})}
-   rows.sort((a,b)=>a.d-b.d);return rows.slice(0,5)}
+   rows.sort((a,b)=>a.d-b.d);return rows.slice(0,3)}
   catch(err){lastErr=err}}
  throw lastErr||new Error('parking search failed')}
 async function sbNearestParking(id){const m=sbById.get(id);const slot=document.getElementById('sb-parking');
@@ -26520,11 +26522,12 @@ document.addEventListener('click',e=>{
   sbCloseDetail();
  }catch(err){}},true);
 function sbSmCard(name,link){sbCloseDetailKeep();const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
- el.innerHTML=`<div class="container mx-auto max-w-lg bg-white rounded-2xl shadow-2xl p-4"><div class="flex items-start gap-2">
+ el.innerHTML=`<div class="container mx-auto max-w-lg rounded-2xl shadow-2xl p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid #b91c1c;"><div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse">
  <div class="flex-1"><p class="text-xs font-semibold uppercase" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p><p class="text-base font-bold text-gray-900">${escapeHtml(name)}</p>
  <p class="text-xs text-gray-700">Protection is not permission to enter. Check access, paths and signs.</p>
  <p class="text-sm mt-2"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(link||'https://historicengland.org.uk/listing/the-list/')}">Official Historic England record</a></p></div>
- <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none">✕</button></div></div>`;document.body.appendChild(el)}
+ <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:#b91c1c;"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
+ <div id="sb-detail-body"><p class="text-xs text-gray-600 mt-1">Tap the heading to collapse this card, or tap empty map to close it.</p></div></div>`;document.body.appendChild(el)}
 const sbMarkerSig=new WeakMap();
 function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
  add(sbDetailId);try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
