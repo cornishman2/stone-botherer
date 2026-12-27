@@ -1434,7 +1434,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.8.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.9.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6137,7 +6137,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
         <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for its full name. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
-        <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Parking shown from OpenStreetMap is a hint, not a promise.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to search OpenStreetMap for parking near it, nearest first; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
       <button type="button" onclick="tourStart('start')" class="w-full py-3 rounded-xl text-white font-bold shadow" style="background:#15803d;"><i class="fas fa-play-circle mr-1"></i> Take the spoken Getting Started tour</button>
@@ -26251,7 +26251,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
    ${rows.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):rows.map(m=>sbCard(m,pos)).join('')}
   </div>
  </div>`}
-function sbOpenDetail(id){sbDetailId=id;sbRenderDetail();sbParkingHint(id)}
+function sbOpenDetail(id){sbDetailId=id;sbRenderDetail()}
 function sbCloseDetail(){sbDetailId=null;const e=document.getElementById('sb-detail');if(e)e.remove()}
 function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(!m)return;const v=sbVisits()[m.id]||{};const pos=sbPos();
  const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
@@ -26259,19 +26259,19 @@ function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(
  <div class="flex items-start gap-2"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
  <p class="text-sm text-gray-700">${escapeHtml(m.name)}</p>
  <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
- <p class="text-xs text-gray-700">Detecting here without consent from Historic England is a criminal offence.</p>
  <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}</p></div>
  <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none" title="Close">✕</button></div>
  ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
  <div id="sb-photo-slot"></div>
  <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" rows="2">${escapeHtml(v.notes||'')}</textarea></label>
- <p id="sb-parking" class="text-xs text-gray-600 mt-2">${escapeHtml(sbParking[m.id]||'')}</p>
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl bg-green-600 text-white font-bold" onclick="sbMarkVisited('${m.id}')">${v.date?'Update visit':'Mark '+SB().doneWord}</button>
  <button type="button" class="py-3 rounded-xl bg-primary text-white font-bold" onclick="sbShowOnMap('${m.id}')">Show on map</button>
  <button type="button" class="py-3 rounded-xl bg-white border-2 border-green-700 text-green-800 font-bold" onclick="sbAddToMapPanel('${m.id}')">Add to map</button>
  <button type="button" class="py-3 rounded-xl bg-white border-2 border-primary text-primary font-bold" onclick="sbPlanRoute('${m.id}')">Plan route to here</button>
- <label class="py-3 rounded-xl bg-white border-2 border-gray-300 font-bold text-center cursor-pointer">Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label></div>
+ <label class="py-3 rounded-xl bg-white border-2 border-gray-300 font-bold text-center cursor-pointer">Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
+ <button type="button" class="py-3 rounded-xl bg-white border-2 border-sky-700 text-sky-800 font-bold" onclick="sbNearestParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking</button></div>
+ <div id="sb-parking"></div>
  <div id="sb-addmap"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
  <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div>`;
@@ -26367,12 +26367,79 @@ async function sbPhoto(id,input){const f=input.files&&input.files[0];if(!f)retur
 async function sbShowPhoto(id){const slot=document.getElementById('sb-photo-slot');if(!slot)return;
  try{const db=await sbPhotoDb();const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(id);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
   if(f)slot.innerHTML=`<img alt="Your photo" class="w-full rounded-xl mt-3" src="${URL.createObjectURL(f)}">`}catch(e){}}
-async function sbParkingHint(id){if(sbParking[id])return;const m=sbById.get(id);if(!m)return;
- try{const q=`[out:json][timeout:10];node["amenity"="parking"](around:800,${m.lat},${m.lon});out 1;`;
-  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
-  const j=await r.json();sbParking[id]=(j.elements&&j.elements.length)?'Parking shown nearby on OpenStreetMap — check signs on the ground.':'No parking shown nearby on OpenStreetMap — check signs on the ground.'}
- catch(e){sbParking[id]='Parking could not be checked — check signs on the ground.'}
- const e=document.getElementById('sb-parking');if(e&&sbDetailId===id)e.textContent=sbParking[id]}
+/* V1.9: nearest parking from OpenStreetMap (Overpass), only when asked.
+   Nodes, ways and relations tagged amenity=parking; name or operator shown
+   only when tagged, never invented; access/fee/capacity shown when tagged
+   so private or customers-only parking is not passed off as public.
+   Results cached per monument for ten minutes. */
+const sbParkingCache={};
+function sbParkingNote(t){const bits=[];
+ if(t.access==='private'||t.access==='no')bits.push('Private — not public parking');
+ else if(t.access==='customers')bits.push('Customers only');
+ else if(t.access&&t.access!=='yes'&&t.access!=='public')bits.push('Access: '+t.access);
+ if(t.fee==='yes')bits.push('Charge');else if(t.fee==='no')bits.push('Free');
+ if(t.capacity)bits.push(t.capacity+' spaces');
+ return bits.join(' · ')}
+function sbParkingListHtml(m,rows,radius){
+ if(!rows.length)return `<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
+  <p class="font-extrabold text-gray-900">Nearest parking</p>
+  <p class="text-sm text-gray-700 mt-1">No parking found on OpenStreetMap within ${(radius/1000)} km of ${escapeHtml(sbShort(m.name))}. That does not mean there is none — check signs on the ground.</p></div>`;
+ return `<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
+ <p class="font-extrabold text-gray-900">Nearest parking</p>
+ ${rows.map(r=>`<div class="flex items-center gap-2 mt-2">
+  <button type="button" class="flex-1 min-w-0 text-left py-2 px-3 rounded-xl bg-white border border-sky-300" onclick="sbShowParkingOnMap(${r.lat},${r.lon})">
+   <span class="block font-bold text-gray-900">${escapeHtml(r.name)}</span>
+   <span class="block text-xs text-gray-600">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of the monument${r.note?' · '+escapeHtml(r.note):''}</span>
+  </button>
+  <a class="flex-none py-2 px-3 rounded-xl bg-sky-700 text-white font-bold text-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}">Directions</a>
+ </div>`).join('')}
+ <p class="text-xs text-gray-600 mt-2">Parking from OpenStreetMap — a hint, not a promise. Tap one to centre the map on it. Check signs, restrictions and charges on the ground.</p></div>`}
+function sbShowParkingOnMap(lat,lon){sbCloseDetail();
+ if(currentPage==='Explore'&&typeof exploreMap!=='undefined'&&exploreMap){exploreMap.jumpTo({center:[lon,lat],zoom:16});return}
+ sbEnsureOpenMap(true);currentPage='Compass';render();
+ setTimeout(()=>{try{if(typeof _mlMap!=='undefined'&&_mlMap)_mlMap.jumpTo({center:[lon,lat],zoom:16})}catch(e){}},600)}
+async function sbParkingFetch(m,radius){
+ const q='[out:json][timeout:15];(node["amenity"="parking"](around:'+radius+','+m.lat+','+m.lon+');'+
+  'way["amenity"="parking"](around:'+radius+','+m.lat+','+m.lon+');'+
+  'relation["amenity"="parking"](around:'+radius+','+m.lat+','+m.lon+'););out center tags;';
+ let lastErr=null;
+ for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+  try{const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+   const timer=ctl?setTimeout(()=>ctl.abort(),20000):null;
+   const r=await fetch(host,{method:'POST',body:'data='+encodeURIComponent(q),signal:ctl?ctl.signal:undefined});
+   if(timer)clearTimeout(timer);
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=await r.json();const rows=[];
+   for(const e of (j.elements||[])){const la=(e.lat!=null?e.lat:(e.center&&e.center.lat));
+    const lo=(e.lon!=null?e.lon:(e.center&&e.center.lon));if(la==null||lo==null)continue;
+    const t=e.tags||{};
+    rows.push({lat:la,lon:lo,d:sbDist(m.lat,m.lon,la,lo),
+     name:t.name||t.operator||'Parking (no name on OpenStreetMap)',note:sbParkingNote(t)})}
+   rows.sort((a,b)=>a.d-b.d);return rows.slice(0,5)}
+  catch(err){lastErr=err}}
+ throw lastErr||new Error('parking search failed')}
+async function sbNearestParking(id){const m=sbById.get(id);const slot=document.getElementById('sb-parking');
+ if(!m||!slot)return;
+ const cached=sbParkingCache[id];
+ if(cached&&Date.now()-cached.at<600000){slot.innerHTML=sbParkingListHtml(m,cached.rows,cached.radius);slot.scrollIntoView({block:'nearest'});return}
+ if(typeof navigator!=='undefined'&&navigator.onLine===false){
+  slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
+   <p class="font-extrabold text-gray-900">Nearest parking</p>
+   <p class="text-sm text-gray-700 mt-1">Parking could not be checked — there is no signal. Check signs on the ground.</p></div>`;return}
+ slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
+  <p class="font-extrabold text-gray-900">Nearest parking</p>
+  <p class="text-sm text-gray-700 mt-1">Looking for parking near ${escapeHtml(sbShort(m.name))}…</p></div>`;
+ slot.scrollIntoView({block:'nearest'});
+ try{let radius=2000;let rows=await sbParkingFetch(m,radius);
+  if(!rows.length){radius=5000;rows=await sbParkingFetch(m,radius)}
+  sbParkingCache[id]={at:Date.now(),rows:rows,radius:radius};
+  if(sbDetailId===id){const s2=document.getElementById('sb-parking');
+   if(s2){s2.innerHTML=sbParkingListHtml(m,rows,radius);s2.scrollIntoView({block:'nearest'})}}}
+ catch(e){if(sbDetailId===id){const s2=document.getElementById('sb-parking');
+  if(s2)s2.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
+   <p class="font-extrabold text-gray-900">Nearest parking</p>
+   <p class="text-sm text-gray-700 mt-1">Parking could not be checked just now. Check your signal and try again, and check signs on the ground.</p>
+   <button type="button" class="mt-2 py-2 px-4 rounded-xl bg-sky-700 text-white font-bold" onclick="sbNearestParking('${id}')">Try again</button></div>`}}}
 /* ---- Scheduled Monument red areas (Detekta V3.93 pattern) ---- */
 const SB_SM_SERVICE='https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/ArcGIS/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6/query';
 const SB_SM_MIN_ZOOM=11.5,sbSmTiles=new Map(),sbSmFeatures=new Map();let sbSmTimer=null;
@@ -26455,7 +26522,7 @@ document.addEventListener('click',e=>{
 function sbSmCard(name,link){sbCloseDetailKeep();const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
  el.innerHTML=`<div class="container mx-auto max-w-lg bg-white rounded-2xl shadow-2xl p-4"><div class="flex items-start gap-2">
  <div class="flex-1"><p class="text-xs font-semibold uppercase" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p><p class="text-base font-bold text-gray-900">${escapeHtml(name)}</p>
- <p class="text-xs text-gray-700">Detecting here without consent from Historic England is a criminal offence.</p>
+ <p class="text-xs text-gray-700">Protection is not permission to enter. Check access, paths and signs.</p>
  <p class="text-sm mt-2"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(link||'https://historicengland.org.uk/listing/the-list/')}">Official Historic England record</a></p></div>
  <button type="button" onclick="sbCloseDetail()" class="w-10 h-10 rounded-full bg-gray-100 font-bold flex-none">✕</button></div></div>`;document.body.appendChild(el)}
 const sbMarkerSig=new WeakMap();
