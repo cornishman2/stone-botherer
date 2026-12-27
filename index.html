@@ -412,6 +412,17 @@ return maplibregl$1;
   body.stone-botherer-fs #map-fs-btn, body.stone-botherer-fs #map-explore-btn, body.stone-botherer-fs #map-corner-more { display: none; }
   body.stone-botherer-fs #place-map-container { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
       height: 100dvh !important; max-height: none !important; z-index: 45 !important; border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
+  /* V1.12: monument detail is a panel under the map, in page flow,
+     expanding/collapsing like Routes/Journeys/Quick Log panels.
+     Nothing fixed at the bottom. Explore: map area shrinks, panel
+     sits beneath it and scrolls in its own slot; coordinate panel
+     stays on the map area, tabs never covered. */
+  #explore-page { display:flex; flex-direction:column; }
+  #explore-map-wrap { position:relative; flex:1 1 auto; min-height:160px; }
+  #sb-detail-slot-explore { flex:0 1 auto; max-height:58%; overflow-y:auto; background:#fff; }
+  #sb-detail-slot-explore:empty { display:none; }
+  #sb-detail { margin:12px 0; }
+  #sb-detail-slot-explore #sb-detail { margin:0; padding:10px; }
   .fs-ctl { background: rgba(255,255,255,0.82); color: #1f2937; border: 1px solid rgba(0,0,0,0.12);
             box-shadow: 0 2px 6px rgba(0,0,0,0.18); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   .fs-ctl-on { background: rgba(22,163,74,0.9) !important; color: #fff !important; }
@@ -1434,7 +1445,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.11.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.12.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5228,6 +5239,7 @@ function renderExplorePage() {
     const open = maps.find(s => s.status === 'Open');
     return `
     <div id="explore-page" style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;background:#e5e7eb;">
+        <div id="explore-map-wrap">
         <div id="explore-map-slot" style="position:absolute;inset:0;"></div>
         <div style="position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;">
             <div style="position:absolute;left:21px;top:0;width:2px;height:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
@@ -5297,6 +5309,8 @@ function renderExplorePage() {
         </div>
         ${qlPanelOpen === 'ex-' ? `<div class="ql-sheet-wrap" style="z-index:60;">${qlPanelHtml('ex-')}</div>` : ''}
         ${offlineSheetOpen ? `<div class="ql-sheet-wrap" style="z-index:61;">${offlineSheetHtml()}</div>` : ''}
+        </div>
+        <div id="sb-detail-slot-explore"></div>
     </div>`;
 }
 
@@ -6136,7 +6150,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details for the full information. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your maps, as in Trekta: create a map for one or more places of interest, put maps in folders, and open the map you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. From a monument card, Add to map puts that monument into a map of your choice as a place. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England: Search &amp; Filter by name or grid reference, status and favourites, sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to search OpenStreetMap for parking near it, nearest first; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
@@ -15301,6 +15315,8 @@ function fullRerenderCompass() {
     // Detach MapLibre container before innerHTML replacement so it survives
     const mlContainer = document.getElementById('maplibre-container');
     if (mlContainer) mlContainer.remove(); // detach from DOM (keeps JS object alive)
+    const sbDetailEl = document.getElementById('sb-detail'); // V1.12 panel under map survives, notes included
+    if (sbDetailEl) sbDetailEl.remove();
 
     const savedScroll = window.scrollY;
     appContent.innerHTML = renderCompassPage(false);
@@ -15317,6 +15333,8 @@ function fullRerenderCompass() {
             setTimeout(() => { if (_mlMap) { _mlMap.resize(); syncMapLibreLayerVisibility(); } }, 50);
         }
     }
+    if (sbDetailEl) { const mc2 = document.getElementById('place-map-container');
+        if (mc2 && mc2.parentNode) mc2.parentNode.insertBefore(sbDetailEl, mc2.nextSibling); }
     try { syncPlannedRouteDesignToolbar(); } catch (e) {}
 }
 
@@ -26106,7 +26124,7 @@ const SB_MODES={
  trigs:{offered:false,listFile:'trig-points.json',placeWord:'Trig Points',placeOne:'trig point',doneWord:'bagged',doneCap:'Bagged',undoneWord:'unbagged',marker:'triangle',redAreas:false,appName:'Trig Bagger'}
 };
 let SB_MODE='stones'; const SB=()=>SB_MODES[SB_MODE];
-let sbList=[],sbById=new Map(),sbCells=new Map(),sbLoaded=false,sbFilter='All',sbSearch='',sbDetailId=null,sbParking={};
+let sbList=[],sbById=new Map(),sbCells=new Map(),sbLoaded=false,sbFilter='All',sbSearch='',sbDetailId=null,sbSmDetail=null,sbParking={};
 let sbSort='nearest',sbFavFilter='All',sbAlpha=null;const sbExpanded=new Set();
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
 function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}render()}
@@ -26290,12 +26308,38 @@ function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefin
  sbPopup._sbSm={name:name,link:link}}
 function sbSmCardFromPopup(){const d=sbPopup&&sbPopup._sbSm;sbClosePopup();if(d)sbSmCard(d.name,d.link)}
 function sbOpenDetailFromPopup(id){sbClosePopup();sbOpenDetail(id)}
-function sbOpenDetail(id){sbDetailId=id;sbRenderDetail()}
-function sbCloseDetail(){sbDetailId=null;const e=document.getElementById('sb-detail');if(e)e.remove()}
-function sbToggleDetail(){const b=document.getElementById('sb-detail-body');const c=document.getElementById('sb-detail-chev');if(!b)return;const open=b.style.display!=='none';b.style.display=open?'none':'';if(c)c.className='fas '+(open?'fa-chevron-down':'fa-chevron-up')}
-function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(!m)return;const v=sbVisits()[m.id]||{};const pos=sbPos();
- const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
- el.innerHTML=`<div class="container mx-auto max-w-lg rounded-2xl shadow-2xl p-4" style="max-height:72vh;overflow-y:auto;background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid ${v.date?'#15803d':'#7c3aed'};">
+function sbOpenDetail(id){sbDetailId=id;sbSmDetail=null;sbRenderDetail(true)}
+function sbCloseDetail(){sbDetailId=null;sbSmDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbDetailMapResize()}
+function sbToggleDetail(){const b=document.getElementById('sb-detail-body');const c=document.getElementById('sb-detail-chev');if(!b)return;const open=b.style.display!=='none';b.style.display=open?'none':'';if(c)c.className='fas '+(open?'fa-chevron-down':'fa-chevron-up');sbDetailMapResize()}
+/* V1.12: Details is an expanding/collapsing panel UNDER the map, in page
+   flow like Routes/Journeys/Quick Log — never fixed at the bottom.
+   Map: directly under the map in the Map card. Explore: in the slot
+   beneath the (shrunk) map area. Monuments: in the list, after its card.
+   Full screen: Details leaves full screen first, then the panel opens
+   under the normal map and scrolls into view. */
+function sbDetailMapResize(){setTimeout(()=>{try{if(typeof exploreMap!=='undefined'&&exploreMap)exploreMap.resize()}catch(e){}try{if(typeof _mlMap!=='undefined'&&_mlMap)_mlMap.resize()}catch(e){}},60)}
+function sbDetailExitFullscreen(){let left=false;
+ try{if(typeof isMapFullscreen!=='undefined'&&isMapFullscreen&&typeof exitMapFullscreen==='function'){exitMapFullscreen(false);left=true}}catch(e){}
+ try{if(typeof exploreFullscreen!=='undefined'&&exploreFullscreen&&typeof exitExploreFullscreen==='function'){exitExploreFullscreen(false);left=true}}catch(e){}
+ return left}
+function sbPlaceDetailPanel(el,scroll){
+ if(currentPage==='Explore'){const slot=document.getElementById('sb-detail-slot-explore');
+  if(slot){slot.appendChild(el);sbDetailMapResize();
+   if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
+ if(currentPage==='Compass'){const mc=document.getElementById('place-map-container');
+  if(mc&&mc.parentNode){mc.parentNode.insertBefore(el,mc.nextSibling);
+   if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
+ if(currentPage==='Places'&&sbDetailId){const card=document.querySelector('[data-sb-card-id="'+sbDetailId+'"]');
+  if(card&&card.parentNode){card.parentNode.insertBefore(el,card.nextSibling);
+   if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
+ const app=document.getElementById('app-content');
+ if(app){app.appendChild(el);
+  if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}
+ return false}
+function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(!m)return;const v=sbVisits()[m.id]||{};const pos=sbPos();
+ const leftFs=scroll?sbDetailExitFullscreen():false;
+ const el=document.createElement('div');el.id='sb-detail';
+ el.innerHTML=`<div class="rounded-2xl shadow p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid ${v.date?'#15803d':'#7c3aed'};">
  <div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
  <p class="text-sm text-gray-700">${escapeHtml(m.name)}</p>
  <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
@@ -26316,11 +26360,12 @@ function sbRenderDetail(){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(
  <div id="sb-addmap"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
  <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div></div>`;
- document.body.appendChild(el);sbShowPhoto(m.id)}
+ if(!sbPlaceDetailPanel(el,scroll))return;sbShowPhoto(m.id);
+ if(leftFs)setTimeout(()=>{if(sbDetailId===m.id&&!document.getElementById('sb-detail'))sbRenderDetail(true)},550)}
 function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e.remove()}
 function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementById('sb-notes')||{}).value||'';
  v[id]=Object.assign({},v[id],{date:(v[id]&&v[id].date)||new Date().toISOString().slice(0,10),notes});sbSaveVisits(v);
- if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');sbRenderDetail();if(currentPage==='Home'||currentPage==='Places')render()}
+ if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');sbRenderDetail(false);if(currentPage==='Home'||currentPage==='Places')render()}
 
 /* V1.2: a map is for one or more places of interest. Adding a monument puts a
    place (target) into that map, linked by monumentId. The visited tick, date,
@@ -26561,13 +26606,17 @@ document.addEventListener('click',e=>{
     if(m)sbShowPopup(mp,m,anchor);else sbShowSmPopup(mp,pr.name,pr.link,anchor);return}}
   sbClosePopup();sbCloseDetail();
  }catch(err){}},true);
-function sbSmCard(name,link){sbCloseDetailKeep();const el=document.createElement('div');el.id='sb-detail';el.className='px-3';el.style.cssText='position:fixed;left:0;right:0;bottom:calc(var(--dz-navh,72px) + 8px);z-index:3000;';
- el.innerHTML=`<div class="container mx-auto max-w-lg rounded-2xl shadow-2xl p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid #b91c1c;"><div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse">
+function sbSmCard(name,link,scroll){sbCloseDetailKeep();sbDetailId=null;sbSmDetail={name:name,link:link};
+ const leftFs=scroll===false?false:sbDetailExitFullscreen();
+ const el=document.createElement('div');el.id='sb-detail';
+ el.innerHTML=`<div class="rounded-2xl shadow p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid #b91c1c;"><div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse">
  <div class="flex-1"><p class="text-xs font-semibold uppercase" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p><p class="text-base font-bold text-gray-900">${escapeHtml(name)}</p>
  <p class="text-xs text-gray-700">Protection is not permission to enter. Check access, paths and signs.</p>
  <p class="text-sm mt-2"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(link||'https://historicengland.org.uk/listing/the-list/')}">Official Historic England record</a></p></div>
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:#b91c1c;"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
- <div id="sb-detail-body"><p class="text-xs text-gray-600 mt-1">Tap the heading to collapse this card, or tap empty map to close it.</p></div></div>`;document.body.appendChild(el)}
+ <div id="sb-detail-body"><p class="text-xs text-gray-600 mt-1">Tap the heading to collapse this panel, or tap empty map to close it.</p></div></div>`;
+ if(!sbPlaceDetailPanel(el,scroll!==false))return;
+ if(leftFs)setTimeout(()=>{if(sbSmDetail&&!document.getElementById('sb-detail'))sbSmCard(sbSmDetail.name,sbSmDetail.link,true)},550)}
 const sbMarkerSig=new WeakMap();
 function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
  add(sbDetailId);try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
@@ -26616,7 +26665,10 @@ setInterval(()=>{sbCentreOpenMap();
   else if(currentPage==='Compass')sbMapMoved(_mlMap,'map')}}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap){sbHookMap(exploreMap,'explore');
   if(exploreMap.isStyleLoaded&&exploreMap.isStyleLoaded()&&!exploreMap.getSource('sb-sm'))exploreMap._sbSetup&&exploreMap._sbSetup()}}catch(e){}
- sbExploreTick()},1000);
+ sbExploreTick();
+ try{if((sbDetailId||sbSmDetail)&&!document.getElementById('sb-detail')
+  &&(currentPage==='Compass'||currentPage==='Explore'||currentPage==='Places')){
+  if(sbDetailId)sbRenderDetail(false);else sbSmCard(sbSmDetail.name,sbSmDetail.link,false)}}catch(e){}},1000);
 if(currentPage==='Home'||currentPage==='Places')render();
 
 </script>
