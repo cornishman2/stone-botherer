@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.32.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.32.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -17384,7 +17384,7 @@ function renderPlaceCard(place, mapId) {
                         <i class="${typeIcon} text-lg"></i>
                     </span>
                     <div class="min-w-0">
-                        <h3 class="text-lg font-bold text-gray-800 truncate">
+                        <h3 class="text-lg font-bold text-gray-800" style="overflow-wrap:break-word;">
                             ${place.intendedDestination ? '<span class="text-amber-500 mr-1" title="Intended destination">★</span>' : ''}${place.favourite ? '<span class="text-red-500 mr-1">♥</span>' : ''}<span data-place-title>${escapeHtml(place.description || 'Unnamed Place')}</span>
                         </h3>
                         <p class="text-xs text-gray-500">
@@ -26369,66 +26369,14 @@ async function sbFillThumbs(){try{const imgs=document.querySelectorAll('img[data
 const SB_CELL=0.1;
 function sbVisits(){try{return JSON.parse(localStorage.getItem('sb_visits')||'{}')}catch(e){return{}}}
 function sbSaveVisits(v){try{localStorage.setItem('sb_visits',JSON.stringify(v))}catch(e){}}
-/* V1.31 (Laurence): the short name is a true short place name, not almost
-   a sentence. Historic England names are often descriptions ("Neolithic
-   hilltop enclosure with later settlement ... on Carn Brea"), so the
-   heading is extracted from the name itself — a "known as" name, the place
-   after on/at/near, or type + place from a distance description ("Three
-   bowl barrows, Gregwartha Cottage"). Nothing is invented: every word
-   comes from the legal name, which is shown once in full below the
-   heading. Headings are capped at 48 characters at a word boundary.
-   Popup, map label, list card, detail panel and Home all use this one
-   name, so they agree. Search still matches the full legal name. */
-const SB_GENERIC={'bowl barrow':1,'round barrow':1,'bell barrow':1,'disc barrow':1,'pond barrow':1,'saucer barrow':1,'long barrow':1,'ring cairn':1,'round cairn':1,'cairn':1,'barrow':1,'settlement':1,'enclosure':1,'cross':1,'wayside cross':1,'churchyard cross':1,'motte castle':1,'castle':1,'hillfort':1,'hill fort':1,'field system':1,'boundary':1,'dyke':1,'ditch':1,'earthworks':1,'remains':1,'site':1,'monument':1,'bridge':1,'mine':1,'quarry':1,'moated site':1,'cup':1,'roman camp':1,'fort':1,'villa':1,'temple':1,'church':1,'chapel':1,'house':1,'farmstead':1,'village':1,'manor':1,'grange':1,'abbey':1,'priory':1,'friary':1,'hospital':1,'school':1,'mill':1,'engine house':1,'mining complex':1,'settlement remains':1,'deserted medieval village':1,'medieval settlement':1,'prehistoric settlement':1,'enclosed settlement':1,'hut circle settlement':1,'stone hut circle settlement':1,'linear boundary':1,'boundary ditch':1,'round barrow cemetery':1,'barrow cemetery':1,'cemetery':1};
-function sbNameClean(s){s=String(s||'').replace(/\s+/g,' ').trim().replace(/^['‘’"]+|['‘’"]+$/g,'').replace(/\.$/,'').trim();
- return s.replace(/\s+(?:and|with|between|immediately|situated|centred|centered|on)$/,'').trim()}
-function sbNameCap(s){s=sbNameClean(s);if(s.length<=48)return s;
- let cut=s.slice(0,47);const sp=cut.lastIndexOf(' ');
- if(sp>14)cut=cut.slice(0,sp);return cut.trim()+'\u2026'}
-function sbPlaceSeq(s){const m=String(s||'').trim().match(/^[A-Z][A-Za-z'\-]*(?:\s+(?:[A-Z][A-Za-z'\-]*|of|the|de|St\.?)){0,4}/);
- if(!m)return '';return sbNameClean(m[0]).replace(/\s+(?:of|the|de)$/,'')}
-function sbTypeClean(t){t=sbNameClean(t);
- return sbNameClean(t.replace(/\s+(?:on|at|in|near)\s+[A-Z][A-Za-z'\-]*(?:\s+(?:[A-Z][A-Za-z'\-]*|of|the|de|St\.?)){0,4}$/,''))}
-const sbShortCache=new Map();
-function sbShort(n){const key=String(n||'');const hit=sbShortCache.get(key);if(hit!==undefined)return hit;
- let out;try{out=sbShortCompute(key)}catch(e){out=key.split(',')[0].trim()||key}sbShortCache.set(key,out);return out}
-function sbShortCompute(n){
- let full=sbNameClean(n);
- full=sbNameClean(full.replace(/\s+See also\b.*$/i,''));
- if(!full)return '';
- let m=full.match(/\bknown as\s+['‘]?(.+)$/i);
- if(m){let s=m[1].trim().replace(/^['‘’]+|['‘’]+$/g,'').split(/[,;:]/)[0];
-  s=s.split(/\s+\d+(?:\.\d+)?\s*(?:m|km|ft|yds?|miles?)\b/)[0];
-  s=s.split(/\s+\d+\s+(?:north|south|east|west)\b/)[0];
-  s=s.split(/\s+(?:on|at|in|near)\s+(?:the\s+)?(?:western|eastern|northern|southern|west|east|north|south|wall\b)/)[0];
-  s=sbNameClean(s);if(s.length>=3)return sbNameCap(s)}
- const parts=full.split(/[:;]/);
- if(parts.length>1){const s=sbNameClean(parts[0]);
-  if(s.length>=3&&s.length<=48&&!SB_GENERIC[s.toLowerCase()])return s}
- m=full.match(/^(.{3,40}?)\s+\d+(?:\.\d+)?\s*(?:m|km|ft|yds?|yards?|miles?)\b[^,;:]*?\bof\s+(?:the\s+)?(.+)$/);
- if(m&&m[1].indexOf(',')<0){const typ=sbTypeClean(m[1]),p=sbPlaceSeq(m[2]);
-  if(p&&typ){let h=typ+', '+p;if(h.length<=48)return h;
-   h=sbNameClean(typ.split(/\s+(?:with|and|including)\b/)[0])+', '+p;
-   if(h.length<=48)return h;return sbNameCap(p)}}
- const first=sbNameClean(full.split(',')[0]);
- if(first.length<=48&&first.length>=8&&!SB_GENERIC[first.toLowerCase()])return first;
- m=full.match(/\b(?:on|at|near)\s+([A-Z][A-Za-z'\-]*(?:\s+(?:[A-Z][A-Za-z'\-]*|of|the|de|St\.?)){0,4})\s*$/);
- if(m){const p=sbPlaceSeq(m[1]);if(p.length>=3&&p.length<=48)return p}
- m=full.match(/^(.{3,34}?)\s+(?:immediately\s+)?(?:north|south|east|west|north-east|north-west|south-east|south-west|north east|north west|south east|south west|NE|NW|SE|SW|ENE|ESE|WSW|WNW|NNE|NNW|SSE|SSW)\s+of\s+(?:the\s+)?(.+)$/);
- if(m&&m[1].indexOf(',')<0){const typ=sbTypeClean(m[1]),p=sbPlaceSeq(m[2]);
-  if(p&&typ){const h=typ+', '+p;return h.length<=48?h:sbNameCap(p)}}
- const re=/\b(?:at|on|near|in)\s+([A-Z][A-Za-z'\-]*(?:\s+(?:[A-Z][A-Za-z'\-]*|of|the|de|St\.?)){0,4})/g;
- let mm;while((mm=re.exec(full))){let p=sbPlaceSeq(mm[1]);
-  if(p.indexOf('Wheal ')===0)p=p.replace(/\s+(?:Mines|Mine)$/,'');
-  if(p.length>=3&&p.length<=48&&!SB_GENERIC[p.toLowerCase()])return p}
- let s=sbNameClean(first.split(/\s+(?:with|including|associated|forming|adjacent|comprising|centred|centered)\b/)[0]);
- if(SB_GENERIC[s.toLowerCase()]||s.length<8){
-  const segs=full.split(',').map(sbNameClean);
-  for(let i=1;i<segs.length;i++){const p=sbPlaceSeq(segs[i]);if(p.length>=3)return sbNameCap(p)}}
- return sbNameCap(s)}
-/* V1.30 (Laurence): the heading is the short name and the full legal name
-   is shown once below it only when it is different. When short and full
-   are the same, the name appears once in total — never repeated. */
+/* V1.32.2 (Laurence): “I think the problem is caused by you inventing
+   short names. Don't do it.” Short names are removed entirely.
+   Headings, cards, popup, map labels and Home use the official
+   Historic England name exactly as published, wrapped where long.
+   No extraction, and the baked short-name field in monuments.json
+   is not used. Search matches the official name. */
+function sbShort(n){return String(n||'')}
+/* The heading is the official name, so it is never repeated below. */
 function sbFullNameHtml(m,cls){const full=String((m&&m.name)||'');
  if(!full||full===sbShort(full))return '';
  return '<p class="'+(cls||'text-sm text-gray-700')+'">'+escapeHtml(full)+'</p>'}
@@ -26444,7 +26392,7 @@ function sbDist(a,b,c,d){const R=6371000,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.
 function sbDir(a,b,c,d){const y=Math.sin((d-b)*Math.PI/180)*Math.cos(c*Math.PI/180),x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos((d-b)*Math.PI/180);const br=(Math.atan2(y,x)*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(br/45)%8]}
 function sbFmtDist(m){return m<1000?Math.round(m)+' m':(m/1609.34).toFixed(1)+' miles'}
 function sbPos(){const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;return u&&isFinite(u.lat)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
-async function sbLoad(){if(sbLoaded)return;try{const r=await fetch(SB().listFile);const a=await r.json();sbList=a.map(x=>{const short=x[4]||sbShort(x[1]);sbShortCache.set(String(x[0]),short);sbShortCache.set(String(x[1]),short);return{id:String(x[0]),name:x[1],lat:x[2],lon:x[3],short:short,nameLower:String(x[1]).toLowerCase()}});sbAlpha=sbList.slice().sort((p,q)=>p.short.localeCompare(q.short));sbById=new Map(sbList.map(m=>[m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
+async function sbLoad(){if(sbLoaded)return;try{const r=await fetch(SB().listFile);const a=await r.json();sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],nameLower:String(x[1]).toLowerCase()}));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
 /* Nearest via expanding grid rings — never scans all 20,007 per render. */
 function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(lat/SB_CELL),cj=Math.floor(lon/SB_CELL);let found=[];
  for(let ring=0;ring<40;ring++){for(let i=ci-ring;i<=ci+ring;i++)for(let j=cj-ring;j<=cj+ring;j++){if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==ring)continue;const cell=sbCells.get(i+'/'+j);if(!cell)continue;for(const m of cell){if(filterFn&&!filterFn(m))continue;found.push({m,d:sbDist(lat,lon,m.lat,m.lon)})}}
@@ -26509,11 +26457,11 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
   if(q){rows=sbList.filter(m=>filterFn(m)&&searchFn(m));
    total=rows.length;
    if(pos&&sbSort==='nearest')rows.sort((a,b)=>sbDist(pos.lat,pos.lon,a.lat,a.lon)-sbDist(pos.lat,pos.lon,b.lat,b.lon));
-   else rows.sort((a,b)=>(a.short||sbShort(a.name)).localeCompare(b.short||sbShort(b.name)));
+   else rows.sort((a,b)=>a.name.localeCompare(b.name));
    rows=rows.slice(0,100)}
   else if(pos&&sbSort==='nearest'){rows=sbNearest(pos.lat,pos.lon,filterFn,100).map(x=>x.m);
    total=sbList.reduce((n,m)=>n+(filterFn(m)?1:0),0)}
-  else{if(!sbAlpha)sbAlpha=sbList.slice().sort((a,b)=>(a.short||sbShort(a.name)).localeCompare(b.short||sbShort(b.name)));
+  else{if(!sbAlpha)sbAlpha=sbList.slice().sort((a,b)=>a.name.localeCompare(b.name));
    rows=sbAlpha.filter(filterFn);total=rows.length;rows=rows.slice(0,100)}}
  const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||sbChecks.intended);
  const listHeading=SB().placeWord+' ('+rows.length.toLocaleString('en-GB')+' of '+total.toLocaleString('en-GB')+')';
@@ -26604,9 +26552,8 @@ function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null;
  /* V1.26: one popup at a time — closing/opening the monument popup also
     closes Trekta's place popup, and vice versa in handleMapPlaceClick. */
  try{if(typeof _mlPopup!=='undefined'&&_mlPopup){_mlPopup.remove();_mlPopup=null}}catch(e){}}
-/* V1.18/V1.31: popup and map label use the same true short name as the
-   list card and detail heading (sbShort); the full legal name is in
-   Details. One name everywhere, nothing invented. */
+/* Popup and map label use the official Historic England name, wrapped.
+   No short names anywhere. */
 function sbPopupName(name){return sbShort(name)}
 /* Anchor the popup so it stays inside the map and clear of the right-hand
    control stack: near the right edge it opens to the left of the point,
@@ -27146,7 +27093,7 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
    const sbLabVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&(!showMapPlaces||(typeof showMapPlaceLabels!=='undefined'&&!showMapPlaceLabels)))?'none':'visible';
    mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],11,7],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['all',['get','intended'],['get','visited']],4,['get','intended'],3,2]}});
    mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:10,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':13,'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
-   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:10,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':12,'text-anchor':'left','text-offset':[1.5,0],'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
+   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:10,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':12,'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
@@ -27255,7 +27202,7 @@ function sbExploreReadoutHtml(lat,lng,min){
  const near=sbLoaded?sbNearest(lat,lng,null,1)[0]:null;
  return renderCopyCoordsHtml(lat,lng,{compact:true})+
   (inside?`<span class="block font-bold" style="color:#b91c1c;margin-top:6px;white-space:nowrap;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</span>`:'')+
-  (near?`<button type="button" onclick="sbOpenDetail('${near.m.id}')" title="Open this monument" class="block w-full text-left text-xs text-gray-700" style="margin-top:${inside?'2':'6'}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:none;padding:0;">Nearest ${SB().placeOne}: <strong>${escapeHtml(sbShort(near.m.name))}</strong> · ${sbFmtDist(near.d)} ${sbDir(lat,lng,near.m.lat,near.m.lon)}</button>`:'')}
+  (near?`<button type="button" onclick="sbOpenDetail('${near.m.id}')" title="Open this monument" class="block w-full text-left text-xs text-gray-700" style="margin-top:${inside?'2':'6'}px;white-space:normal;overflow-wrap:break-word;background:none;border:none;padding:0;">Nearest ${SB().placeOne}: <strong>${escapeHtml(sbShort(near.m.name))}</strong> · ${sbFmtDist(near.d)} ${sbDir(lat,lng,near.m.lat,near.m.lon)}</button>`:'')}
 let sbExploreSig='';
 function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='undefined'||!exploreMap)return;
  const c=exploreMap.getCenter();
