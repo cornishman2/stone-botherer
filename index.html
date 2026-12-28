@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.63.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.64.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6441,7 +6441,7 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
-          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. Open the saved route to see the order again.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -21438,6 +21438,7 @@ function renderRoutesPanel(openMap) {
                         <span class="route-card-meta text-gray-600">${escapeHtml(_extraMeta)}</span>
                         ${_elevHtml}
                         ${desc ? `<div class="text-sm text-gray-500">${escapeHtml(desc)}</div>` : ''}
+                        ${isJourneyLine ? '' : sbRouteStopsHtml(openMap, route)}
                     </div>
                     <div class="route-card-actions">
                                 ${pointsCount > 1 ? (String(followRouteId) === String(route.id) ? `
@@ -27544,6 +27545,40 @@ function sbSyncRouteEnds(map,route){sbRemoveRouteEnds(map,route.id);
   map.targets.unshift({id:'rtend-'+now.toString(36)+'-'+i+Math.random().toString(36).slice(2,6),routeEnd:route.id,autoName:name,description:name,category:'',rating:'',type:'Something else',status:'Not visited',
    time:now,dateCreated:now,coordinates:p.lat.toFixed(6)+', '+p.lon.toFixed(6),accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',notes:'',deleted:false});made++});
  return made}
+/* V1.64 (Laurence): an open route lists its places in walking order,
+   with the start and end, what each is and the user's notes. */
+function sbStopAt(plan,p,near){
+ const own=t=>({own:t,plan});
+ const key=String(p.place||'');
+ if(key.startsWith('u:')){const t=(plan.targets||[]).find(t=>t&&!t.deleted&&String(t.id)===key.slice(2));if(t)return own(t)}
+ if(key.startsWith('m:')){const m=sbById.get(key.slice(2));if(m)return{m}}
+ let best=null,bd=near;
+ [plan,...sbMapList().filter(x=>x!==plan)].forEach(map=>(map.targets||[]).forEach(t=>{if(!t||t.deleted||t.monumentId)return;const c=parseLatLonStr(t.coordinates);if(!c)return;
+  const d=sbDist(p.lat,p.lon,c.lat,c.lon);if(d<bd){bd=d;best={own:t,plan:map}}}));
+ if(best)return best;
+ const n=sbLoaded?sbNearest(p.lat,p.lon,null,1)[0]:null;
+ return n&&sbDist(p.lat,p.lon,n.m.lat,n.m.lon)<=near?{m:n.m}:null}
+function sbRouteStops(plan,route){const pts=route.points||[];const out=[];const order=new Map();let count=0;
+ pts.forEach((p,i)=>{const first=i===0,last=i===pts.length-1&&pts.length>1;
+  /* in between, only a point tapped exactly on a place is a stop: bends are not */
+  const at=sbStopAt(plan,p,first||last?SB_END_NEAR:3);
+  if(!at&&!first&&!last)return;
+  let mark;
+  if(p.place){if(!order.has(p.place))order.set(p.place,order.size+1);mark=String(order.get(p.place))}
+  else mark=first?'S':last?'End':route.trip?'•':String(++count);
+  if(last&&!first&&mark!=='S')mark='End';
+  out.push({mark,at})});
+ return out}
+function sbRouteStopsHtml(plan,route){try{
+ const visits=sbVisits();
+ const rows=sbRouteStops(plan,route).map(({mark,at})=>{
+  let name='Point on the map',what='',notes='',done=false,go='';
+  if(at&&at.m){const v=visits[at.m.id]||{};name=at.m.name;what=sbCatLabel(at.m);notes=v.notes||'';done=!!v.date;go=`sbShowOnMap('${at.m.id}')`}
+  else if(at){const t=at.own;name=t.description||'Unnamed place';what=t.type||'Something else';notes=t.notes||'';done=t.status==='Visited';go=`sbShowUserPlaceOnMap('${escapeHtml(String(at.plan.id))}','${escapeHtml(String(t.id))}')`}
+  return `<div ${go?`role="button" onclick="${go}"`:''} class="flex gap-3 py-2 border-t border-gray-100 ${go?'route-card-toggle':''}">
+   <span class="font-bold text-gray-800 flex-shrink-0" style="min-width:2.2em;">${mark}</span>
+   <span class="min-w-0"><span class="block font-bold text-gray-800" style="overflow-wrap:anywhere;">${done?'<span class="text-green-700">✓</span> ':''}${escapeHtml(name)}</span>${what?`<span class="block text-xs text-gray-500">${escapeHtml(what)}</span>`:''}${notes?`<span class="block text-sm text-gray-700" style="white-space:pre-line;overflow-wrap:anywhere;">${escapeHtml(notes)}</span>`:''}</span></div>`});
+ return rows.length?`<div class="mt-2" data-sb-route-stops>${rows.join('')}</div>`:''}catch(e){return ''}}
 function sbRedrawDots(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp){try{sbMarkerSig.delete(mp);sbMapMoved(mp,mp===_mlMap?'map':'explore',true)}catch(e){}}})}
 function sbShownTrip(){const open=sbOpenPlan();
  if(sbDesignTrip())return sbDesignTrip();
