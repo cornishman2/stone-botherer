@@ -7,3 +7,5 @@ Home is your plans and folders, as in Trekta, with your total visited and neares
 England only. A red area means the place is protected by law; it does not mean you may enter. Check access, paths and signs on the ground. Some sites are on private land or buried with nothing to see.
 
 Data: Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors, ODbL.
+
+V1.33: Add a place anywhere — Explore crosshair or Map crosshair saves your own place (a rock outcrop, a layby) into the open plan only. User places never join the official Monuments list.

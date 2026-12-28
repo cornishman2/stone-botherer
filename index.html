@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.32.3';         // change whenever you publish; header follows this
+const APP_VERSION = '1.33.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1504,6 +1504,10 @@ let mergeMapsOpen         = false;   // whether the inline merge plans panel is 
 let _quickFormType        = '';      // selected type in quick log form
 let _quickFormName        = '';      // entered name in quick log form
 let _quickFormStatus      = 'Not visited'; // status in quick log form
+let _quickFormNotes       = '';      // V1.33: notes in the shared add-place form
+let _quickFormIntended    = false;   // V1.33: intended destination tick in the shared form
+let sbAddPlaceCoords      = null;    // V1.33: crosshair coordinates captured for Add a place here
+let sbMapCrosshair        = false;   // V1.33: Map crosshair mode for Add a place
 let importMapConfirmData  = null;    // {filename, text, log} when inline import confirm is showing
 let gpxPasteText = '', gpxTextOut = '';   // GPX by copy and paste
 let importGpxConfirmData     = null;    // {filename, openName, doImport} when inline GPX-as-new-map confirm is showing
@@ -2196,10 +2200,10 @@ const PLACE_TYPE_CATEGORIES = {
     'Access & Navigation': ['Bridge','Dead End','Gate','One Way'],
     'Accommodation': ['Camping Barn','Campsite','Home','Hostel','Hotel','House'],   // V1.914: Home and House
     'Food & Drink': ['Bakery','Bar','Café','Fast Food','Pub','Restaurant','Shop','Supermarket'],
-    'Nature & Landscape': ['Beach','Cliff Edge','Field','Forest / Wood','Hill / Summit','Lake / Reservoir','Mountain','Moorland','Quarry','River','Standing Stones','Stile','Stream','Trig Point','Valley','Viewpoint','Woods'],
+    'Nature & Landscape': ['Beach','Cliff Edge','Field','Forest / Wood','Hill / Summit','Lake / Reservoir','Mountain','Moorland','Quarry','River','Rock outcrop','Standing Stones','Stile','Stream','Trig Point','Valley','Viewpoint','Woods'],
     'Places of Interest': ['Castle / Ruins','Church / Chapel','Cinema','City Centre','Historic Site','Museum','Old Town','Park','Playground','Shopping Centre / Mall','Sports Field','Town Centre','Town Square','Visitor Attraction'],
     'Services': ['ATM','Bank','Dentist','Emergency Department','GP Surgery','Hospital','Information Point','Minor Injuries Unit','Pharmacy','Police Station','Public Toilet','Town Hall'],
-    'Transport': ['Airport','Bus Stop','Ferry Terminal','Free Parking','Long Stay Parking','Metro / Underground','Petrol Station','Short Stay Parking','Train Station'],
+    'Transport': ['Airport','Bus Stop','Ferry Terminal','Free Parking','Long Stay Parking','Metro / Underground','Parking','Petrol Station','Short Stay Parking','Train Station'],
 };
 
 // Reverse lookup: type -> category name
@@ -2245,7 +2249,7 @@ function getContrastIconColor(hexColor) {
 const PLACE_TYPE_ICONS = {
     // Transport
     'Airport': 'fa-plane', 'Bus Stop': 'fa-bus', 'Ferry Terminal': 'fa-ship',
-    'Free Parking': 'fa-square-parking', 'Long Stay Parking': 'fa-square-parking',
+    'Free Parking': 'fa-square-parking', 'Long Stay Parking': 'fa-square-parking', 'Parking': 'fa-square-parking',
     'Petrol Station': 'fa-gas-pump', 'Short Stay Parking': 'fa-square-parking',
     'Train Station': 'fa-train', 'Metro / Underground': 'fa-train',
     // Food & Drink
@@ -2277,7 +2281,7 @@ const PLACE_TYPE_ICONS = {
     'Hill / Summit': 'fa-mountain', 'Lake / Reservoir': 'fa-water',
     'Mountain': 'fa-mountain',
     'Moorland': 'fa-mountain', 'Quarry': 'fa-mountain', 'River': 'fa-water', 'Stream': 'fa-water',
-    'Stile': 'fa-grip-lines', 'Trig Point': 'fa-map-marker-alt', 'Valley': 'fa-mountain', 'Viewpoint': 'fa-binoculars',
+    'Rock outcrop': 'fa-mountain', 'Stile': 'fa-grip-lines', 'Trig Point': 'fa-map-marker-alt', 'Valley': 'fa-mountain', 'Viewpoint': 'fa-binoculars',
     'Woods': 'fa-tree',
     // Access & Navigation
     'Bridge': 'fa-grip-lines', 'Dead End': 'fa-ban', 'Gate': 'fa-door-closed',
@@ -5330,6 +5334,8 @@ function renderExplorePage() {
                     <button type="button" onclick="setExplorePanelMin(true)" title="Shrink this panel"
                             class="fs-ctl w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"><i class="fas fa-chevron-down"></i></button>
                 </div>
+                <button type="button" onclick="sbStartAddPlaceExplore()" title="Add a place at the crosshair"
+                        class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm mb-2"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
                 <button type="button" onclick="if(qlPanelOpen)closeQlPanel();offlineSheetOpen=true;render();qlMeasureNav()" title="Offline maps"
                         class="w-full h-10 rounded-xl font-bold shadow bg-sky-700 text-white text-sm"><i class="fas fa-download mr-2"></i>Offline maps</button>
                 <p class="text-center mt-1" style="font-size:10px;line-height:1.3;color:#374151;">
@@ -6224,6 +6230,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
         <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>, drag the map under the crosshair, then tap <strong>Add a place here</strong>. Quick Log a Place records where you are standing, at your GPS position. All three use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they do not appear in Monuments search.</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -11766,13 +11773,25 @@ function quickLogPlaceByCategory(raw, sourceLabel = '', opts = {}) {
         device: '',
         centerOnMap: false,
 
+        notes: opts.notes || '',
+        intendedDestination: !!opts.intendedDestination,
+        ...(opts.userPlace ? { userPlace: true } : {}),
         photos: Array.isArray(opts.photos) ? opts.photos : [],
-        placePhotoRef: '',
+        placePhotoRef: opts.placePhotoRef || '',
         placePhotoData: opts.placePhotoData || '',
         ...(opts.fromExplore ? { fromExplore: true } : {})
     };
 
     if (!Array.isArray(openMap.targets)) openMap.targets = [];
+    // V1.33: exact-duplicate guard only — same name, type and coordinates in the
+    // open plan. Distinct coordinates are distinct places and are never merged.
+    if (opts.userPlace && openMap.targets.some(t => t && !t.deleted && !t.monumentId
+        && String(t.coordinates || '') === coords
+        && String(t.description || '') === String(newPlace.description || '')
+        && String(t.type || '') === String(newPlace.type || ''))) {
+        showMessage('That exact place is already in your ' + (openMap.name || 'open') + ' plan.', 'error');
+        return false;
+    }
     openMap.targets.unshift(newPlace);
     openMap.dateLastChanged = now;
 
@@ -21578,7 +21597,22 @@ if (!openMap) {
                     ${mapLockBtnHtml('top:216px;right:8px;z-index:3;')}
                     </span>
                     ${plannedRouteDesignOverlayHtml()}
+                    ${sbMapCrosshair ? `<div style="position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;">
+                        <div style="position:absolute;left:21px;top:0;width:2px;height:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
+                        <div style="position:absolute;top:21px;left:0;height:2px;width:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
+                    </div>` : ''}
                 </div>` : ''}
+                ${sbMapCrosshair ? `<div class="px-4 pb-3">
+                    <p class="text-sm font-semibold text-gray-800 mb-1">Drag the map so the crosshair is on the place.</p>
+                    <div id="sb-map-cross-readout" class="text-sm text-gray-900 mb-2">—</div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="sbAddPlaceHereMap()" class="flex-1 h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
+                        <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">Cancel</button>
+                    </div>
+                </div>` : `<div class="px-4 pb-3">
+                    <button type="button" onclick="sbStartAddPlaceMap()" class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place</button>
+                </div>`}
+                ${qlPanelOpen === 'map-' ? `<div class="px-4 pb-4">${qlPanelHtml('map-')}</div>` : ''}
                 <div id="planned-route-toolbar-slot"></div>
                 <div id="map-canvas-controls" class="px-4 pb-4" style="${mapCanvasExpanded ? '' : 'display:none'}">
                     <p class="text-[10px] leading-tight text-gray-500 text-center mt-2">
@@ -24767,7 +24801,7 @@ function qlPos() {
 }
 function qlRefresh() {
     if (qlP === 'fs-') renderFsControls();
-    else if (qlP === 'ex-') render();
+    else if (qlP === 'ex-' || qlP === 'map-') render();
     else refreshCompassPanels();
 }
 function openQlPanel(p) {
@@ -25027,8 +25061,8 @@ function buildQuickFormHtml(openMap, p = '', panel = false) {
         <div class="flex items-center gap-2 mb-2 pb-2 border-b border-green-200">
             <i class="fas fa-map-pin text-green-600"></i>
             <span class="flex-1 min-w-0 leading-tight">
-                <span class="block text-sm font-semibold text-green-800 truncate">Quick Log a Place</span>
-                <span class="block text-xs text-green-600 truncate">${p === 'ex-' ? 'at the red cross' : 'at your GPS position'}</span>
+                <span class="block text-sm font-semibold text-green-800 truncate">${(p === 'ex-' || p === 'map-') ? 'Add a place here' : 'Quick Log a Place'}</span>
+                <span class="block text-xs text-green-600 truncate">${p === 'ex-' ? 'at the crosshair, into your open plan' : (p === 'map-' ? 'at the crosshair, into your open plan' : 'at your GPS position, into your open plan')}</span>
             </span>
             ${panel ? `<button type="button" onclick="closeQlPanel()" title="Close"
                     class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-green-700 hover:bg-green-100 flex-none"><i class="fas fa-times"></i></button>`
@@ -25040,6 +25074,20 @@ function buildQuickFormHtml(openMap, p = '', panel = false) {
                    value="${qlEsc(_quickFormName)}"
                    oninput="_quickFormName=this.value"
                    class="w-full border border-gray-300 rounded-md p-2 text-base">
+            <label class="block text-sm font-semibold text-gray-700">Type
+            <select id="${p}quick-form-type" onchange="_quickFormType=this.value"
+                    class="w-full border border-gray-300 rounded-md p-2 text-base bg-white">
+                <option value="Something else" ${(!_quickFormType || _quickFormType === 'Something else') ? 'selected' : ''}>Something else</option>
+                ${Object.keys(PLACE_TYPE_CATEGORIES).map(cat => `<optgroup label="${qlEsc(cat)}">${PLACE_TYPE_CATEGORIES[cat].map(t => `<option value="${qlEsc(t)}" ${_quickFormType === t ? 'selected' : ''}>${qlEsc(t)}</option>`).join('')}</optgroup>`).join('')}
+            </select></label>
+            <textarea id="${p}quick-form-notes" placeholder="Notes (optional)" rows="2"
+                   oninput="_quickFormNotes=this.value"
+                   class="w-full border border-gray-300 rounded-md p-2 text-base">${qlEsc(_quickFormNotes)}</textarea>
+            <label class="flex items-center gap-3 w-full py-2 text-base font-semibold text-gray-800" style="min-height:52px;">
+                <input type="checkbox" id="${p}quick-form-intended" ${_quickFormIntended ? 'checked' : ''}
+                       onchange="_quickFormIntended=this.checked" style="width:24px;height:24px;flex:none;">
+                <span>★ Intended destination in my open plan</span>
+            </label>
             <div class="flex gap-2">
                 <button type="button"
                         onclick="qlP='${p}';document.getElementById('quick-form-photo-input').click()"
@@ -25282,25 +25330,72 @@ function _getQuickFormNameAndType() {
     return { type, name };
 }
 
+// V1.33: Add a place anywhere. Explore crosshair and Map crosshair capture
+// coordinates, then open the one shared form. The place saves into the open
+// plan only; it never enters the official Monuments list.
+function sbRequireOpenPlanForAdd() {
+    const open = maps.find(s => s.status === 'Open');
+    if (!open) { showMessage('Open or create a plan first (Home tab), then add the place to it.', 'error'); currentPage = 'Home'; render(); window.scrollTo(0, 0); return null; }
+    return open;
+}
+function sbStartAddPlaceExplore() {
+    if (!sbRequireOpenPlanForAdd()) return;
+    if (typeof exploreMap === 'undefined' || !exploreMap) { showMessage('The Explore map is not ready yet.', 'error'); return; }
+    const c = exploreMap.getCenter();
+    sbAddPlaceCoords = { lat: c.lat, lon: c.lng };
+    _quickFormIntended = true;
+    openQlPanel('ex-');
+}
+function sbStartAddPlaceMap() {
+    if (!sbRequireOpenPlanForAdd()) return;
+    sbMapCrosshair = true; sbAddPlaceCoords = null;
+    render(); sbUpdateMapCrossReadout();
+}
+function sbCancelMapCrosshair() { sbMapCrosshair = false; sbAddPlaceCoords = null; render(); }
+function sbUpdateMapCrossReadout() {
+    const el = document.getElementById('sb-map-cross-readout');
+    if (!el || typeof _mlMap === 'undefined' || !_mlMap || !_mlMap.getCenter) return;
+    const c = _mlMap.getCenter();
+    el.innerHTML = renderCopyCoordsHtml(c.lat, c.lng, { compact: true });
+}
+function sbAddPlaceHereMap() {
+    if (!sbRequireOpenPlanForAdd()) return;
+    if (typeof _mlMap === 'undefined' || !_mlMap || !_mlMap.getCenter) { showMessage('The map is not ready yet.', 'error'); return; }
+    const c = _mlMap.getCenter();
+    sbAddPlaceCoords = { lat: c.lat, lon: c.lng };
+    _quickFormIntended = true;
+    qlP = 'map-'; qlPanelOpen = 'map-';
+    render();
+}
 async function quickSaveFormPlace() {
     const nameEl = qlEl('quick-form-name');
     const typed = ((nameEl && nameEl.value.trim()) || _quickFormName.trim());
     const openMap = maps.find(s => s.status === 'Open');
+    if (!openMap) { showMessage('Open or create a plan first (Home tab), then add the place to it.', 'error'); currentPage = 'Home'; render(); return; }
+    const typeEl = qlEl('quick-form-type');
+    const notesEl = qlEl('quick-form-notes');
+    const intendedEl = qlEl('quick-form-intended');
+    const adding = (qlP === 'ex-' || qlP === 'map-');
     const opts = {
-        description: typed || nextPlaceName(openMap),   // V2.041
-        type: 'Something else',
-        // At your GPS position you are there; at the Explore cross you may not be.
-        status: qlP === 'ex-' ? 'Not visited' : 'Visited',
+        description: typed || nextPlaceName(openMap),   // V2.041: blank becomes Place N in the plan
+        type: (typeEl ? typeEl.value : _quickFormType) || 'Something else',
+        notes: notesEl ? notesEl.value : _quickFormNotes,
+        intendedDestination: intendedEl ? !!intendedEl.checked : !!_quickFormIntended,
+        userPlace: true,
+        // At your GPS position you are there; at a crosshair you may not be.
+        status: adding ? 'Not visited' : 'Visited',
         rating: ''
     };
     if (_quickFormPhotoRef) {
         opts.photos = [_quickFormPhotoRef];
         opts.placePhotoRef = _quickFormPhotoRef;
     }
-    if (qlP === 'ex-' && typeof exploreMap !== 'undefined' && exploreMap) { const c = exploreMap.getCenter(); opts.coords = { lat: c.lat, lon: c.lng }; opts.fromExplore = true; }
+    if (adding && sbAddPlaceCoords) { opts.coords = sbAddPlaceCoords; opts.fromExplore = qlP === 'ex-'; }
+    else if (qlP === 'ex-' && typeof exploreMap !== 'undefined' && exploreMap) { const c = exploreMap.getCenter(); opts.coords = { lat: c.lat, lon: c.lng }; opts.fromExplore = true; }
     const ok = quickLogPlaceByCategory('', 'QUICK', opts);
     if (ok === false) return;
-    _quickFormName = '';
+    _quickFormName = ''; _quickFormNotes = ''; _quickFormIntended = false; _quickFormType = '';
+    sbAddPlaceCoords = null; sbMapCrosshair = false;
     _quickFormPhotoRef = null;
     if (qlPanelOpen && qlP === qlPanelOpen) closeQlPanel();
     else refreshCompassPanels();
@@ -27237,7 +27332,7 @@ setInterval(()=>{try{sbCentreOpenMap()}catch(e){}try{sbPlanFrameTick()}catch(e){
  try{if(typeof pocketMap!=='undefined'&&pocketMap){sbHookMap(pocketMap,'pocket');
   if(pocketMap.isStyleLoaded&&pocketMap.isStyleLoaded()&&!pocketMap.getSource('sb-monuments'))pocketMap._sbSetup&&pocketMap._sbSetup();
   else sbMapMoved(pocketMap,'pocket')}}catch(e){}
- sbExploreTick();
+ sbExploreTick(); try{if(sbMapCrosshair)sbUpdateMapCrossReadout()}catch(e){}
  try{if((sbDetailId||sbSmDetail)&&!document.getElementById('sb-detail')
   &&(currentPage==='Compass'||currentPage==='Explore'||currentPage==='Places')){
   if(sbDetailId)sbRenderDetail(false);else sbSmCard(sbSmDetail.name,sbSmDetail.link,false)}}catch(e){}},1000);
