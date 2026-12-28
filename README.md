@@ -39,3 +39,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.55: Map/Explore panel heading shows the real kind (Castle, Abbey, Cathedral, Trig Point) instead of always Scheduled Monument; trig points no longer show a list entry code. Map dots turn green when a place with a note or photo is marked visited.
 
 - V1.56: Places Search & Filter has a Plan selector again. All plans follows the map area as before; one plan shows that plan's intended destinations and own places wherever the map is. Layers and tick boxes still filter; search looks anywhere in England.
+
+- V1.57: tours and Help lead with the person's interest. New spoken tours for Trig Bagging, Monuments, Castles, Abbeys & Priories and Cathedrals; Getting Started, own places and getting-there tours rewritten for the current Places page; Help updated. Tours restore layer and list choices afterwards.

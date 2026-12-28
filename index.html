@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.56.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.57.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5670,46 +5670,78 @@ const TOUR_GM_PICTURE = `<svg viewBox="0 0 320 150" style="width:100%;height:aut
 </svg><div style="font-size:12px;color:#6b7280;margin-top:4px;text-align:center;">A drawing, not the real app: Google Maps looks a little different.</div>`;
 
 TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', steps: [
-    { text: "Welcome to Daze Out. This short tour shows you the basics: what to tap, what it does, and why it's useful. It uses a practice plan, so nothing of yours is changed. Tap Next when you're ready, or the cross to stop at any time." },
+    { text: "Welcome to Daze Out. Are you a trig bagger? Do you love castles, or ancient monuments, abbeys or cathedrals? Daze Out helps you find them, visit them and keep your own history of where you have been in England. This tour uses a practice plan, so nothing of yours is changed." },
     { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
-      cycle: [['Home', () => tourTabButton('Home')], ['Map,', () => tourTabButton('Compass')], ['Places', () => tourTabButton('Places')], ['Explore', () => tourTabButton('Explore')], ['More', () => tourTabButton('More')],
-              ['Tapping a tab', () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; }]],
-      text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Places, Explore and More. Tapping a tab takes you to that part of the app, and the tab you're on is lit up, so you always know where you are." },
-    { page: 'Home', target: TOUR_MAPCARD,
-      text: "This is what you see when you tap Home at the bottom of the screen. A map holds everything about one trip, town or day out: its places, routes and photos. The plan at the top is the open plan, and everything you save goes into it. For this tour, it's a practice plan called Tour Plan." },
-    { page: 'Home', target: () => document.querySelector('div[onclick^="newMapPanelOpen ?"]'),
-      text: "Before a trip, you tap Create a new plan, give it a name, and tap Create. It becomes the open plan, so your places and routes stay together. If you name it after a town, Daze Out also saves that town's map, so it works with no internet connection." },
-    { page: 'Compass', target: () => tourVisible('#place-map-container'),
-      text: "This is what you see when you tap Map at the bottom of the screen. It shows the open plan's places and routes, and your position as a blue dot, so you can see where everything is around you. Pinch to zoom in and out, and drag to move around." },
-    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
-      text: "To save a place of your own, tap the green Add a place button. The crosshair starts at your GPS position when your position is showing and there is a fix; drag the map to adjust it, then tap Add a place here." },
-    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
-      text: "The form that opens takes a name, type, notes and photo, with an Intended destination tick. Tap Save place and it goes into your open plan. It is the fastest way to keep a note of somewhere you would like to remember, or to visit again." },
+      text: "There are five tabs along the bottom: Home, Map, Places, Explore and More. The tab you're on is lit up." },
+    { page: 'Home', target: () => tourVisible('.text-2xl.font-extrabold'),
+      text: "The top of Home counts the places you have visited or bagged, and shows the nearest one you haven't, for the kinds you have switched on." },
+    { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons]'),
+      text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, and Trig Points. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
     { page: 'Places', target: () => document.getElementById('places-list'),
-      text: "This is what you see when you tap Places at the bottom of the screen. It lists everything you've saved, newest first." },
-    { page: 'Places', setup: () => { expandedPlaceIds.delete('__tp1'); }, target: () => { const c = TOUR_PC('__tp1'), i = c && c.querySelector('.fa-chevron-down, .fa-chevron-up'); return i ? (i.parentElement.closest('[onclick]') ? i : i) : c; },
-      text: "Each place has a small arrow on its right. Tapping the place, or its arrow, opens it, to show its details, photos and notes, and the way back to it. Tapping it again closes it, which keeps the list tidy." },
+      text: "Places lists what is in the map area, for the kinds you have switched on, nearest the middle first. Move the map and the list follows." },
     { page: 'Places', target: () => tourTabButton('More'),
-      text: "That's the basics. Whenever you'd like more tours, tap More at the bottom of the screen, then Guided tours. Enjoy exploring!" }
+      text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals and trig bagging. Enjoy your days out!" }
 ] };
-TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', steps: [
-    { text: "This tour shows how to save places quickly, add photos, and keep useful notes about them." },
+/* V1.57: one tour for each interest, on the real lists. */
+const SB_TOUR_KINDS = [
+ ['monuments','scheduled','Monuments','fa-landmark','Mark visited',
+  "This tour is for lovers of ancient monuments: stone circles, barrows, hillforts, old crosses and many more. Daze Out has all 20,007 Scheduled Monuments in England.",
+  "A red area on the map is the protected boundary. It is not permission to enter. Some sites are on private land, or buried with nothing to see, so check access and signs. Each one links to its official Historic England entry."],
+ ['castles','castle','Castles','fa-chess-rook','Mark visited',
+  "This tour is for castle lovers, from great fortresses to a last stretch of wall. Daze Out lists castles from Historic England's Listed Buildings, with their grade.",
+  "The list is chosen by name, so a few are private homes, and a castle without that word in its name may be missing. Check opening times before you go. A castle that is also a Scheduled Monument can appear in both, each with its own visits and photos."],
+ ['abbeys','abbey','Abbeys & Priories','fa-church','Mark visited',
+  "This tour is for those who love abbeys and priories, from grand ruins to quiet remains. Daze Out lists them from Historic England's Listed Buildings.",
+  "The list is chosen by name, so some are private houses called The Abbey or The Priory. Check access and opening times before you go."],
+ ['cathedrals','cathedral','Cathedrals','fa-church','Mark visited',
+  "This tour is for cathedral visitors. Daze Out helps you see which you have visited and which to see next.",
+  "Cathedrals are working places of worship, so check opening and service times before you go."],
+ ['trigs','trig','Trig Bagging','fa-caret-up','Mark bagged',
+  "This tour is for trig baggers. Daze Out has 3,283 Ordnance Survey trig pillars in England, marked on the map with triangles.",
+  "The Ordnance Survey archive is no longer maintained, so a pillar may have gone, and many stand on private land. Check access, paths and signs before you set off."]
+];
+const sbTourFirstCard = () => document.querySelector('#places-list [data-sb-card-id]:not([data-sb-card-id^="user:"])');
+const sbTourIn = sel => { const c = sbTourFirstCard(); return c ? c.querySelector(sel) : null; };
+function sbTourShow(kind) {
+    Object.keys(sbCats).forEach(k => sbCats[k] = k === kind);
+    sbScopePlanId = 'all'; sbSearch = ''; sbChecks.visited = sbChecks.favourites = false; sbSort = 'nearest'; placesFilterExpanded = false;
+    const open = maps.find(m => m.id === '__tour'), c = open && parseLatLonStr(open.targets[0].coordinates);
+    sbMapArea = { w: -5.72, s: 49.96, e: 1.76, n: 55.81, centreLat: c ? c.lat : 52.6, centreLon: c ? c.lon : -1.5, zoom: null, kind: 'tour' };
+    sbExpanded.clear();
+}
+function sbTourExpand(kind) {
+    sbTourShow(kind);
+    const near = sbNearest(sbMapArea.centreLat, sbMapArea.centreLon, m => m.cat === kind, 1)[0]
+        || sbList.filter(m => m.cat === kind).map(m => ({ m, d: sbDist(sbMapArea.centreLat, sbMapArea.centreLon, m.lat, m.lon) })).sort((a, b) => a.d - b.d)[0];
+    if (near) sbExpanded.add(near.m.id);
+}
+SB_TOUR_KINDS.forEach(([id, kind, title, icon, mark, intro, care]) => {
+    const card = target => ({ page: 'Places', setup: () => sbTourExpand(kind), target });
+    TOURS[id] = { title, mins: 2, icon, steps: [
+        { text: intro },
+        { page: 'Compass', target: () => tourVisible('[data-sb-cat-btn="' + kind + '"]'),
+          text: "This button under the map shows or hides them. Switch the other kinds off to see only what interests you." },
+        { page: 'Places', setup: () => sbTourShow(kind), target: () => sbTourFirstCard(),
+          text: "Places lists them for the map area, nearest the middle first. Search and Filter finds one by name or grid reference anywhere in England." },
+        Object.assign(card(() => sbTourIn('[data-sb-card-photo]')),
+          { text: "Open one, and add your photos here. They are kept with this place." }),
+        Object.assign(card(() => sbTourIn('[onclick^="sbMarkVisited"]')),
+          { text: "When you have been there, tap " + mark + ". It turns green on the map and counts on your Home page. Favourite and Notes are here too." }),
+        Object.assign(card(() => sbTourIn('[onclick^="sbPlanRoute"]')),
+          { text: "Planning a trip? Add it to your plan as an intended destination, shown with an amber star. Plan route to here starts a route, and Nearest parking finds somewhere to leave the car." }),
+        { page: 'Places', target: () => sbTourFirstCard(), text: care }
+    ] };
+});
+TOURS.places = { title: 'Your own places and plans', mins: 3, icon: 'fa-map-marker-alt', steps: [
+    { text: "This tour shows how to add places of your own, such as a layby to park in or a viewpoint on the way, and how plans keep your trips together." },
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
-      text: "Tap Add a place and the crosshair starts at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Daze Out calls it Place 1, Place 2, and so on in that plan, so you never end up with a list of places called Unnamed." },
-    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
-      text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair. Handy when you only have a moment." },
-    { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Places tab, the list shows the places in the map area, for the layers turned on. Open Search and Filter to find a place by name or grid reference anywhere in England. The layer tick boxes there are the same switches as the buttons under the map." },
-    { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
-      text: "Tap a place to open it. The coloured stripe down its side shows its type at a glance. Navigate, Centre Map and Favourite are there straight away, and the rest is in sections underneath - Photos, Details, Notes, Coordinates and More actions. Tap a section to open it." },
-    { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
-      text: "Tap a status, such as Visited, Not visited or To return, and tap a star rating. Later you can filter by these, for example to find every place you still want to revisit." },
-    { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:notes'); }, target: () => document.getElementById('inline-notes-__tp1'),
-      text: "Type notes here: opening times, who you met, what to bring next time. Every box on the card saves itself, and a green Saved appears beside it. Undo changes puts the place back as it was when you opened it." },
-    { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:photos'); }, target: () => TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick*="inline-photo-input"]'),
-      text: "Tap Add Photo to add more pictures at any time. Tap a photo to see it full size." },
-    { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:actions'); }, target: () => TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="openInlinePlaceQr"]'),
-      text: "Tap Show QR and a friend can scan it with their phone to add this place straight into their own Daze Out. That's places covered." }
+      text: "Tap Add a place. Drag the map to put the crosshair on the spot, tap Add a place here, then give it a name, type, notes and photo if you like, and tap Save place. It goes into your open plan." },
+    { page: 'Places', setup: () => { sbScopePlanId = '__tour'; sbSearch = ''; sbExpanded.clear(); placesFilterExpanded = true; }, target: () => document.getElementById('sb-scope-select'),
+      text: "In Search and Filter, choose All plans to follow the map area, or choose one plan to see all of its places, wherever the map is." },
+    { page: 'Places', setup: () => { sbScopePlanId = '__tour'; placesFilterExpanded = false; sbExpanded.clear(); sbExpanded.add('user:user:__tour:__tp1'); }, target: () => document.querySelector('[data-sb-card-id="user:__tour:__tp1"]'),
+      text: "A place of your own is marked Your place. Open it to change its name, type and notes, add photos, mark it visited or make it a favourite." },
+    { page: 'Places', setup: () => { sbScopePlanId = '__tour'; sbExpanded.add('user:user:__tour:__tp1'); }, target: () => document.querySelector('[data-sb-card-id="user:__tour:__tp1"] [onclick^="openInlinePlaceQr"]'),
+      text: "At the bottom are Show QR, Share and Delete. Delete removes the place straight away. That's your own places covered." }
 ] };
 TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', steps: [
     { text: "This tour explains the buttons on the map itself, down its right-hand side, and the buttons you get when the map fills the screen." },
@@ -5734,30 +5766,25 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
     { page: 'Compass', setup: () => { try { if (isMapFullscreen) exitMapFullscreen(); } catch (e) {} }, target: () => document.getElementById('map-layers-details'),
       text: "Back on the normal screen, Map Layers lets you choose what the map shows: routes, journeys, places, favourites and their labels. Turn things off when the map gets busy. That's the map buttons." }
 ] };
-TOURS.navigate = { title: 'Navigate & Google Maps', mins: 3, icon: 'fa-location-arrow', steps: [
-    { text: "This tour shows two ways to get back to a place you've saved: Daze Out's own Navigate, which works with no internet connection, and Google Maps, which gives directions along roads." },
-    { page: 'Places', setup: () => { expandedPlaceIds.add('__tp3'); }, target: () => TOUR_PC('__tp3') && TOUR_PC('__tp3').querySelector('[data-action="navigate"]'),
-      text: "Open a place on the Places tab and tap Plan route to here. Daze Out switches to the Map tab and guides you to it." },
-    { page: 'Compass', setup: () => { tourStartNav(); }, target: () => { const b = document.getElementById('nav-bar'); return b || tourVisible('#place-map-container'); },
-      text: "This bar at the top of the map shows the place's name, how far away it is, and which way to go. It updates as you walk, and tells you when you've arrived." },
-    { page: 'Compass', target: () => tourVisible('#place-map-container'),
-      text: "A pink dashed line runs straight from you to the place. Walk so that you stay on the line. It works with no internet connection, so it's ideal across fields, on beaches and in the hills, but it doesn't know about roads, walls or rivers." },
-    { page: 'Compass', target: () => { const b = document.querySelector('#nav-bar button[onclick*="clearNavigationPlace"]'); return b || document.getElementById('nav-bar') || tourVisible('#place-map-container'); },
-      text: "When you've finished, tap the cross on the bar to stop navigating." },
-    { page: 'Places', setup: () => { try { clearNavigationPlace(); } catch (e) {} expandedPlaceIds.add('__tp3'); placeCardOpenSections.add('__tp3:coordinates'); }, target: () => TOUR_PC('__tp3') && TOUR_PC('__tp3').querySelector('a[href*="google.com/maps"]'),
-      text: "For directions along roads and paths, tap Google Maps on the place. Google Maps opens with the place marked on its map." },
+TOURS.navigate = { title: 'Getting there', mins: 2, icon: 'fa-location-arrow', steps: [
+    { text: "This tour shows how to get to a castle, monument or trig point." },
+    { page: 'Places', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[onclick^="sbShowOnMap"]'),
+      text: "Centre Map shows you exactly where it is." },
+    { page: 'Places', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[onclick^="sbPlanRoute"]'),
+      text: "Plan route to here starts a route. Tap the map where you will set off, add points along your way, and save it." },
+    { page: 'Places', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[data-sb-parking-btn]'),
+      text: "Nearest parking looks for car parks close by. Directions opens Google Maps to drive there. It needs an internet connection, and you should check the signs when you arrive." },
     { img: TOUR_GM_PICTURE,
-      text: "In Google Maps, tap Directions, choose driving, walking or public transport, then tap Start. When you get there, come back to Daze Out. Google Maps needs an internet connection." },
-    { text: "Which should you use? Navigate for a straight line on foot, across open country, or with no internet connection. Google Maps for driving, or for finding the way along roads and paths. That's finding your way back." }
+      text: "In Google Maps, choose driving, walking or public transport, then tap Start. When you get there, come back to Daze Out. Enjoy your visit." }
 ] };
 TOURS.journeys = { title: 'Journeys', mins: 3, icon: 'fa-route', steps: [
     { text: "Journeys are saved by themselves, without you pressing anything, whenever you travel with Daze Out open and your location on: walks, runs, bike rides, car and train trips, and flights. It's like a diary of where you've been." },
     { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tjm1\')"]'); return b ? b.closest('.rounded-xl') : null; },
       text: "Home shows only plans. A journey goes into the open plan when it starts near it, otherwise into a recent nearby journey plan, otherwise into a new plan named for the place and date. Journey settings are in More, then Settings." },
     { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tjm1\')"]'); return b ? b.closest('.rounded-xl') : null; },
-      text: "Legs of one outing stay together as journeys in one plan, instead of making a new plan each time recording stops and starts." },
+      text: "Legs of one outing stay together as journeys in one plan, instead of making a new plan each time you stop and start." },
     { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tjm1\')"]'); return b ? b.closest('.rounded-xl') : null; },
-      text: "Open a journey plan like any other map. On the Map screen, the journey is in the Journeys panel, under This Plan. Journeys from nearby plans are under Other Plans, labelled with the plan they come from. Tap a card to expand it. You can show or hide it, follow it, tidy it, edit it or delete it. If altitude was recorded, the expanded card shows the altitude figures and graph." },
+      text: "Open a journey plan like any other map. On the Map screen, the journey is in the Journeys panel, under This Plan. Journeys from nearby plans are under Other Plans, labelled with the plan they come from. Tap a card to expand it. You can show or hide it, follow it, tidy it, edit it or delete it. If there is altitude data, the expanded card shows the altitude figures and graph." },
     { text: "A trip like walk, then train, is split into parts, shown as part 1 of 2, part 2 of 2. A journey you edit, or move into a folder, is kept for ever; the rest are tidied away after a while, so the list doesn't grow too long." },
     { page: 'Settings', target: () => TOUR_H('h3', /^\s*Journeys\s*$/),
       text: "The Journeys settings, in More then Settings, let you switch automatic journeys on or off, and choose how long each kind is kept: for example walks for a month, and flights for ever. That's journeys." }
@@ -5782,7 +5809,7 @@ TOURS.routes = { title: 'Routes', mins: 3, icon: 'fa-draw-polygon', steps: [
 TOURS.pocket = { title: 'Pocket lock', mins: 2, icon: 'fa-lock', steps: [
     { text: "Pocket lock stops your phone pressing buttons by itself in a pocket or bag, while Daze Out keeps saving your journey. It also keeps the screen awake, so the phone can't pause Daze Out." },
     { page: 'Compass', target: () => document.getElementById('lock-ctl-btn'),
-      text: "While you're recording, a Pocket button appears next to Stop or Finish journey, as in Detekta. The padlock on the map also gives Lock map and Pocket lock choices. Tap Pocket lock before you put the phone away." },
+      text: "While a journey is running, a Pocket button appears next to Stop or Finish journey, as in Detekta. The padlock on the map also gives Lock map and Pocket lock choices. Tap Pocket lock before you put the phone away." },
     { page: 'Compass', setup: () => { try { pocketLock(true); } catch (e) {} }, target: () => document.getElementById('pocket-lock-info'),
       text: "The screen shows a live map with the journey being drawn, and ignores every touch. It shows the time, how long you've been going, and the distance, so you can check without unlocking." },
     { page: 'Compass', target: () => document.getElementById('pocket-unlock'),
@@ -5848,10 +5875,12 @@ TOURS.backup = { title: 'Keeping your photos safe', mins: 2, icon: 'fa-folder-op
       text: "Saved files lists everything in the Daze Out folder. Tap a file to open it, or the share button to send it by email or WhatsApp." },
     { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Backup folder'); return h ? h.closest('.rounded-xl') : null; },
       text: "Your phone may ask again after Daze Out has been closed. Daze Out cannot allow this for you, so it asks only when it needs to copy a photo or save a backup. Tap Allow when the phone asks." },
+    { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Visits and favourites'); return h ? h.closest('.rounded-xl') : null; },
+      text: "Your visits, bagged trig points and favourites matter too. Tap Save a copy now and then. Restore from a copy puts them back, and never removes anything." },
     { page: 'Home', target: () => document.querySelector('h2'),
       text: "If photos ever go missing, open the plan: a red Repair photos button puts them back from the copies. Deleted photos only come back if you tick the box. That's the tour." }
 ] };
-TOUR_ORDER.push('start', 'places', 'mapbtns', 'navigate', 'journeys', 'routes', 'pocket', 'explore', 'sharing', 'backup', 'yours');
+TOUR_ORDER.push('start', 'trigs', 'monuments', 'castles', 'abbeys', 'cathedrals', 'places', 'mapbtns', 'navigate', 'journeys', 'routes', 'pocket', 'explore', 'sharing', 'backup', 'yours');
 
 function tourCurrentStep() { const t = TOURS[tourState.id]; return t.steps[tourState.i]; }
 // --- the practice plan ---
@@ -5875,6 +5904,7 @@ function tourStart(id, auto, queue) {
     maps.push(tourMakePracticeMap());
     tourAddPracticeJourneys();
     tourState = { id, i: 0, auto: !!auto, queue: queue || [], prevOpenId: prevOpen ? prevOpen.id : null, timer: 0, prevPage: currentPage, prevExpanded: new Set(expandedMapIds),
+        sb: { cats: Object.assign({}, sbCats), scope: sbScopePlanId, search: sbSearch, checks: Object.assign({}, sbChecks), sort: sbSort, area: sbMapArea, expanded: [...sbExpanded] },
         ui: { mapRoutingExpanded, mapPlanRouteExpanded, routesPanelExpanded, journeysPanelExpanded, quickLogMin, placesFilterExpanded, expandedPlaceIds: new Set(expandedPlaceIds) } };
     offlineSheetOpen = false;
     expandedMapIds.delete('__tour'); expandedMapIds.add('__seen___tour');
@@ -5889,6 +5919,8 @@ function tourEnd(finished) {
     clearTimeout(st.timer); tourStopVoice();
     maps = maps.filter(m => m.id !== '__tour');
     tourCleanUp(st);
+    if (st.sb) { Object.assign(sbCats, st.sb.cats); Object.assign(sbChecks, st.sb.checks); sbScopePlanId = st.sb.scope; sbSearch = st.sb.search; sbSort = st.sb.sort; sbMapArea = st.sb.area;
+        sbExpanded.clear(); st.sb.expanded.forEach(x => sbExpanded.add(x)); try { sbMarkerSig.delete(_mlMap) } catch (e) {} }
     if (st.prevOpenId) { const m = maps.find(x => x.id === st.prevOpenId); if (m) m.status = 'Open'; }
     expandedMapIds = st.prevExpanded || expandedMapIds;
     if (st.ui) { mapRoutingExpanded = st.ui.mapRoutingExpanded; mapPlanRouteExpanded = st.ui.mapPlanRouteExpanded; routesPanelExpanded = st.ui.routesPanelExpanded; journeysPanelExpanded = st.ui.journeysPanelExpanded; quickLogMin = st.ui.quickLogMin; placesFilterExpanded = st.ui.placesFilterExpanded; expandedPlaceIds = st.ui.expandedPlaceIds; }
@@ -6245,7 +6277,7 @@ function renderHelpPage() {
 
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
-        <h3 class="font-extrabold text-gray-900">Daze Out and Scheduled Monuments</h3>
+        <h3 class="font-extrabold text-gray-900">Days out around England</h3>
         <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: The Places list shows the places in the map area, for the layers turned on: move or zoom the Map or Explore map and the list follows that area. The layer buttons under the maps and the tick boxes in Search &amp; Filter are the same switches, always in sync. Search by name or grid reference looks anywhere in England; clear the search to return to the map area. Visited and Favourites ticked boxes work as OR, and no box ticked shows everything in the map area for the layers turned on. An intended destination is only marked with an amber star; it does not decide whether a place is shown. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
@@ -6258,10 +6290,21 @@ function renderHelpPage() {
         <p class="text-sm text-gray-700 mt-2">Other places have no label until you tap them. Ordinary places you add yourself, such as a café or car park, keep their usual coloured pins and labels.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments and Listed Buildings (castles, abbeys, priories and cathedrals) © Historic England, Open Government Licence v3.0. Trig Points from the Ordnance Survey trig archive, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
+      <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
+        <h3 class="text-lg font-bold text-primary mb-1">What are you interested in?</h3>
+        <p class="text-sm text-gray-700 mb-2">Tap your interest.</p>
+        ${[['trig','Trig Bagging','trigs','<p>3,283 Ordnance Survey trig pillars in England, shown as triangles. Switch on the <strong>Trig Points</strong> button under the map. When you reach one, take a photo and tap <strong>Mark bagged</strong>. The nearest ones are listed in <strong>Places</strong>. The archive is no longer maintained: a pillar may have gone, and many are on private land.</p>'],
+           ['scheduled','Ancient monuments','monuments','<p>All 20,007 Scheduled Monuments in England: stone circles, barrows, hillforts, crosses and more. The <strong>red area</strong> is the protected boundary, not permission to enter. Each has a link to its official Historic England record.</p>'],
+           ['castle','Castles','castles','<p>Castles from Historic England Listed Buildings, with their grade. Chosen by name, so some are private homes and a few castles may be missing. Check opening times before you go.</p>'],
+           ['abbey','Abbeys &amp; priories','abbeys','<p>Abbeys and priories from Historic England Listed Buildings. Some are private houses with those names, so check access.</p>'],
+           ['cathedral','Cathedrals','cathedrals','<p>Cathedrals from Historic England Listed Buildings. They are working places of worship, so check opening and service times.</p>']]
+          .map(([k,title,tour,body])=>`<details class="border border-gray-200 rounded-xl p-3 mb-2"><summary class="font-bold text-gray-900 cursor-pointer">${title}</summary><div class="text-sm text-gray-700 mt-2 space-y-2">${body}<button type="button" onclick="tourStart('${tour}')" class="w-full py-2 rounded-lg text-white font-bold" style="background:#15803d;"><i class="fas fa-play mr-1"></i> Spoken tour</button></div></details>`).join('')}
+        <p class="text-sm text-gray-700 mt-2"><strong>For every kind:</strong> switch on only the buttons you care about. Open a place to add photos and notes, mark it visited or bagged, make it a favourite, add it to your plan (an amber star), plan a route or find parking. Visits are not shared between two entries for the same place in different layers.</p>
+      </div>
       <button type="button" onclick="tourStart('start')" class="w-full py-3 rounded-xl text-white font-bold shadow" style="background:#15803d;"><i class="fas fa-play-circle mr-1"></i> Take the spoken Getting Started tour</button>
-      <p class="text-sm text-gray-500 mb-2">Daze Out – Map Your World</p>
+      <p class="text-sm text-gray-500 mb-2">Daze Out – England’s monuments, castles and trig points</p>
       <p class="text-sm text-gray-700 mb-4">
-        Daze Out is a personal mapping and journey-logging app. Record journeys, log places of interest, and build maps of anywhere you explore. Your plans, places, routes and photos are stored only on your device and work without signal; map pictures are downloaded when you view an area.
+        Daze Out helps you find and visit monuments, castles, abbeys, cathedrals and trig points, keep your own photos and notes, and save the journeys you make. Your visits, plans, places, routes and photos are stored only on your device and work without signal; map pictures are downloaded when you view an area.
       </p>
 
       <!-- NAVIGATION -->
@@ -6271,7 +6314,7 @@ function renderHelpPage() {
         <div class="space-y-1 text-sm text-gray-700">
           <div><i class="fas fa-home text-primary mr-2"></i><strong>Home</strong> — create, open and manage your plans</div>
           <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — live field view, journey recording, adding your own places</div>
-          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — all logged places for the open plan (or all plans)</div>
+          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — monuments, castles, trig points and your own places, for the map area or one plan</div>
           <div><i class="fas fa-binoculars text-primary mr-2"></i><strong>Explore</strong> — search anywhere and plan places to visit</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
         </div>
@@ -6390,31 +6433,11 @@ function renderHelpPage() {
       <!-- PLACES PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-map-marker-alt"></i> Places Page</h3>
-        <p class="text-sm text-gray-700 mb-3">Lists all places for the open plan. Use <strong>Search &amp; Filter</strong> to find a place by name, filter by type, status, favourites or plan, and sort by date or type.</p>
-
-        <p class="text-sm font-bold text-gray-700 mb-1">Place types</p>
-        <p class="text-sm text-gray-700 mb-3">Types are organised into 7 categories: <strong>Access &amp; Navigation</strong> (Bridge, Gate, Stile…), <strong>Accommodation</strong> (Campsite, Hotel…), <strong>Food &amp; Drink</strong> (Pub, Café, Restaurant…), <strong>Nature &amp; Landscape</strong> (Beach, Mountain, Viewpoint, Quarry, Woods…), <strong>Places of Interest</strong> (Castle, Cinema, Park, Standing Stones…), <strong>Services</strong> (Hospital, Dentist, GP Surgery, Pharmacy…), <strong>Transport</strong> (Train Station, Bus Stop, Parking…).</p>
-
-        <p class="text-sm font-bold text-gray-700 mb-1">Logging a place</p>
-        <p class="text-sm text-gray-700 mb-3">Tap <strong>Log New Place</strong>. The place is saved where you are standing, named Place 1, Place 2, and so on in that plan, and its card opens with the cursor in <strong>Name</strong>, so you can type a better name straight away. GPS coordinates and altitude are logged automatically.</p>
-
-        <p class="text-sm font-bold text-gray-700 mb-1">Place cards</p>
-        <p class="text-sm text-gray-700 mb-3">Each place card shows the category icon, name, type, rating, and status badge. If the place has a photo, a small thumbnail appears in the top-right corner of the collapsed card. Tap to expand: Navigate, Centre Map and Favourite are there straight away, and Photos, Details, Notes, Coordinates and More actions are in sections underneath. Tap a section to open it.</p>
-
-        <p class="text-sm font-bold text-gray-700 mb-1">Editing a place</p>
-        <p class="text-sm text-gray-700 mb-3">Tap a place card to expand it, then open its <strong>Details</strong> section. Everything can be changed where you see it: Name, Type, Rating and Status in Details, and Notes in its own section. Each change saves itself, and a green <strong>Saved</strong> appears beside the box you changed. Changed your mind? <strong>Undo changes</strong> puts the place back as it was when you opened the card. Closing the card keeps the changes. If you clear the name, Daze Out fills it in as the next Place number in that plan.</p>
-
-        <p class="text-sm font-bold text-gray-700 mb-1">Photos</p>
-        <p class="text-sm text-gray-700 mb-3">Open the <strong>Photos</strong> section on the card. A single photo displays full-width. Multiple photos appear as a 3-column grid. Tap a photo to see it full screen. Each photo has a dustbin to delete it. Tap <strong>Add Photo</strong> to add more.</p>
-
-        <p class="text-sm font-bold text-gray-700 mb-1">Place actions</p>
-        <div class="text-sm text-gray-700 space-y-1 mb-2">
-          <div><strong>Navigate</strong> — opens the Map with a pink dashed line from your position to the place, and a bar showing the distance and direction (e.g. <em>85 m south-east</em>), worked out from GPS so it doesn't matter which way you hold the phone. It tells you when you've arrived; <strong>✕</strong> stops it. It's a straight line — use the Google Maps button for a route by road.</div>
-          <div><strong>Centre Map</strong> — opens the Map zoomed in on this place, with a pulsing ring round its pin.</div>
-          <div><strong>Show QR</strong> — in <strong>More actions</strong>; shows a QR code for the place location.</div>
-          <div><strong>&#9825; Favourite</strong> — marks as favourite (&#9829; shown on map and card, larger pin).</div>
-          <div><strong>Share</strong> — in <strong>More actions</strong>; generates a standalone HTML report.</div>
-          <div><strong>Delete</strong> — in <strong>More actions</strong>; immediately and permanently removes the place.</div>
+        <div class="text-sm text-gray-700 space-y-2">
+          <p><strong>Which places are listed.</strong> Open <strong>Search &amp; Filter</strong> and choose a <strong>Plan</strong>. <strong>All plans</strong> lists the places in the map area, for the layers turned on, and follows the Map or Explore map. One plan lists all its places, wherever the map is.</p>
+          <p><strong>Search</strong> by name or grid reference looks anywhere in England. The layer tick boxes are the same switches as the buttons under the map. Tick <strong>Visited</strong> or <strong>Favourites</strong> to see those; both ticked shows either. Sort nearest first or A to Z.</p>
+          <p><strong>Official places.</strong> Tap one to open it: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Plan route to here, Add to my plan and Nearest parking.</p>
+          <p><strong>Your own places</strong> are marked Your place. Change the name, type and notes on the card. Show QR, Share and Delete are at the bottom. Delete removes it straight away.</p>
         </div>
       </div>
 
@@ -6441,6 +6464,7 @@ function renderHelpPage() {
           <div><strong>Pocket lock</strong> — optionally lock by itself after 30 seconds without a touch while recording.</div>
           <div><strong>Following a route or journey</strong> — how far off counts as “off route”, the beep and vibration switches, and a Test button.</div>
           <div><strong>Backups</strong> — back up automatically when closing a plan that has changed.</div>
+          <div><strong>Visits and favourites</strong> — Save a copy of your visits, their notes and photos, and favourites; Restore from a copy only adds things back. Plan exports do not include them.</div>
           <div><strong>Backup folder</strong> — copies of photos, backups and the log in Downloads/StoneBotherer. Daze Out asks for the phone's OK only when it needs the folder.</div>
           <div><strong>Reset All Local Data</strong> — permanently deletes everything in Daze Out, and nothing in your other apps. Save a copy of your visits and export your plans first. Cannot be undone.</div>
         </div>
@@ -6460,7 +6484,7 @@ function renderHelpPage() {
           </div>
           <div class="flex gap-3 items-start">
             <span class="flex-none w-6 h-6 rounded-full bg-green-700 text-white text-xs font-bold flex items-center justify-center mt-0.5">3</span>
-            <div><strong>Record a journey.</strong> Map page &rarr; Record a journey &rarr; Record journey. Walk your journey. Stop recording when done.</div>
+            <div><strong>Choose your interest.</strong> On the Map, switch on the buttons for what you like: monuments, castles, abbeys, cathedrals or trig points.</div>
           </div>
           <div class="flex gap-3 items-start">
             <span class="flex-none w-6 h-6 rounded-full bg-green-700 text-white text-xs font-bold flex items-center justify-center mt-0.5">4</span>
@@ -6468,11 +6492,11 @@ function renderHelpPage() {
           </div>
           <div class="flex gap-3 items-start">
             <span class="flex-none w-6 h-6 rounded-full bg-green-700 text-white text-xs font-bold flex items-center justify-center mt-0.5">5</span>
-            <div><strong>Edit places.</strong> On the Places page, tap any place to expand it and edit all fields directly. Collapse to save.</div>
+            <div><strong>Visit and keep it.</strong> On the Places page, open a place, add a photo and tap Mark visited or Mark bagged.</div>
           </div>
           <div class="flex gap-3 items-start">
             <span class="flex-none w-6 h-6 rounded-full bg-green-700 text-white text-xs font-bold flex items-center justify-center mt-0.5">6</span>
-            <div><strong>Back up your data.</strong> Go to Export and tap Export as ZIP after each session.</div>
+            <div><strong>Keep it safe.</strong> In Settings tap Save a copy under Visits and favourites, and use Export as ZIP for your plans.</div>
           </div>
         </div>
       </div>
