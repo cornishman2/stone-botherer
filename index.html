@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.41.3';         // change whenever you publish; header follows this
+const APP_VERSION = '1.41.4';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27626,6 +27626,43 @@ function sbSmRefresh(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMa
 function sbSmRings(g){return !g?[]:g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]}
 function sbSmInRing(lon,lat,ring){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-12)+xi))ins=!ins}return ins}
 function sbMonumentAt(lat,lon){for(const f of sbSmFeatures.values()){for(const poly of sbSmRings(f.geometry)){if(poly.length&&sbSmInRing(lon,lat,poly[0]))return f}}return null}
+
+/* V1.41.4: monument dots are ALSO drawn on a plain canvas over the map.
+   The GL circle layer alone kept vanishing zoomed out on the phone and
+   in the browser check although selection returned 1,100 rows and the
+   layer had minzoom 0 — so the visible dots no longer depend on the
+   GeoJSON source tiling or layer order at all. The GL layer stays for
+   tap queries (drawn transparent to avoid double dots); stars and
+   labels stay GL. Minimum visible size, then constant, at every zoom. */
+const sbDotFeats=new WeakMap();
+function sbDrawDots(mp,kind){try{
+ const host=mp.getContainer&&mp.getContainer();if(!host)return;
+ let cv=host.querySelector(':scope > canvas.sb-dots');
+ if(!cv){cv=document.createElement('canvas');cv.className='sb-dots';
+  cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;';
+  host.appendChild(cv)}
+ const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};return}
+ const feats=sbDotFeats.get(mp)||[];const z=mp.getZoom();
+ const rOrd=Math.max(3.5,Math.min(8,3.5+(z-8)*0.9));
+ const rInt=Math.max(6.5,Math.min(12,6.5+(z-8)*1.1));
+ let drawn=0;
+ for(const f of feats){const c=f.geometry.coordinates;const pt=mp.project(c);
+  if(pt.x<-20||pt.y<-20||pt.x>w+20||pt.y>h+20)continue;
+  const pr=f.properties||{};const r=pr.intended?rInt:rOrd;
+  ctx.beginPath();ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
+  ctx.fillStyle=(pr.intended&&pr.visited)?'#16a34a':pr.intended?'#f59e0b':pr.visited?'#16a34a':'#374151';
+  ctx.fill();ctx.lineWidth=pr.intended?2:1;
+  ctx.strokeStyle=(pr.intended&&pr.visited)?'#f59e0b':pr.intended?'#92400e':'#ffffff';ctx.stroke();
+  if(pr.intended){ctx.fillStyle=pr.visited?'#ffffff':'#451a03';
+   ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText('★',pt.x,pt.y+0.5)}
+  drawn++}
+ window.__sbDots={kind,zoom:+z.toFixed(2),rows:feats.length,drawn};
+}catch(e){}}
 const sbHooked=new WeakSet();
 function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
  const setup=()=>{try{if(mp.isStyleLoaded&&!mp.isStyleLoaded())return;
@@ -27640,7 +27677,7 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
      centre when intended and visited, so both facts show. Red is only
      the protected boundary. No purple Trekta place pin for a monument.
      Only intended destinations carry a name label. */
-  if(!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  if(!mp.getSource('sb-monuments'))mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]},tolerance:0,maxzoom:24,buffer:256});
    const sbVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces)?'none':'visible';
    const sbLabVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&(!showMapPlaces||(typeof showMapPlaceLabels!=='undefined'&&!showMapPlaceLabels)))?'none':'visible';
    /* V1.41.1 (Laurence screenshots): markers used to vanish just below
@@ -27650,17 +27687,17 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
       visible size, then keeps them at that size — never shrink below it.
       Ordinary floor radius 3.5, intended 6.5, star 9, label 10, all
       reached by zoom 8 and constant below. Red areas keep 11.5 gate. */
-   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:0,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,6.5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],0,3.5,8,3.5,10,5.5,12,7,15,8]],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,2,8,2,10,3,12,4],['interpolate',['linear'],['zoom'],0,1,8,1,10,1.4,12,2]]}});
-   mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:0,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,9,8,9,10,11,12,13],'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
-   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:0,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,10,9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
-  ['sb-monuments','sb-monuments-star','sb-monuments-labels'].forEach(id=>{try{if(mp.getLayer(id)&&mp.setLayerZoomRange)mp.setLayerZoomRange(id,0,24)}catch(e){}});
+   if(!mp.getLayer('sb-monuments'))mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:0,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,6.5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],0,3.5,8,3.5,10,5.5,12,7,15,8]],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,2,8,2,10,3,12,4],['interpolate',['linear'],['zoom'],0,1,8,1,10,1.4,12,2]]}});
+   if(!mp.getLayer('sb-monuments-star'))mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:0,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,9,8,9,10,11,12,13],'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
+   if(!mp.getLayer('sb-monuments-labels'))mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:0,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,10,9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})
+  ['sb-monuments','sb-monuments-star','sb-monuments-labels'].forEach(id=>{try{if(mp.getLayer(id)){if(mp.setLayerZoomRange)mp.setLayerZoomRange(id,0,24);mp.setLayoutProperty(id,'visibility',id==='sb-monuments-labels'?sbLabVis:sbVis);if(mp.moveLayer)mp.moveLayer(id)}}catch(e){}});
   /* V1.41.3: apply the minimum-size floor to layers an earlier version
      left in this map too, not only to freshly added layers. */
-  try{if(mp.getLayer('sb-monuments')){mp.setPaintProperty('sb-monuments','circle-radius',['case',['get','intended'],['interpolate',['linear'],['zoom'],0,6.5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],0,3.5,8,3.5,10,5.5,12,7,15,8]]);mp.setPaintProperty('sb-monuments','circle-stroke-width',['case',['get','intended'],['interpolate',['linear'],['zoom'],0,2,8,2,10,3,12,4],['interpolate',['linear'],['zoom'],0,1,8,1,10,1.4,12,2]])}
+  try{if(mp.getLayer('sb-monuments')){mp.setPaintProperty('sb-monuments','circle-radius',['case',['get','intended'],['interpolate',['linear'],['zoom'],0,6.5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],0,3.5,8,3.5,10,5.5,12,7,15,8]]);mp.setPaintProperty('sb-monuments','circle-opacity',0);mp.setPaintProperty('sb-monuments','circle-stroke-opacity',0);mp.setPaintProperty('sb-monuments','circle-stroke-width',['case',['get','intended'],['interpolate',['linear'],['zoom'],0,2,8,2,10,3,12,4],['interpolate',['linear'],['zoom'],0,1,8,1,10,1.4,12,2]])}
   if(mp.getLayer('sb-monuments-star'))mp.setLayoutProperty('sb-monuments-star','text-size',['interpolate',['linear'],['zoom'],0,9,8,9,10,11,12,13]);
   if(mp.getLayer('sb-monuments-labels'))mp.setLayoutProperty('sb-monuments-labels','text-size',['interpolate',['linear'],['zoom'],0,10,9,10,11,12])}catch(e){}
   sbMapMoved(mp,kind,true)}catch(e){}};
- mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
+ mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));mp.on('render',()=>sbDrawDots(mp,kind));mp.on('move',()=>sbDrawDots(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
   if(!/tile|style|fetch|network|load/i.test(msg))return;
   const host=mp.getContainer&&mp.getContainer();if(!host||host.querySelector('.sb-map-error'))return;
@@ -27806,12 +27843,12 @@ function sbMapMoved(mp,kind,force){try{if(kind!=='pocket'&&mp.getZoom()>=SB_SM_M
   const forced=sbForcedMonuments();
   let vh=0;Object.keys(visits).forEach(k=>{for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
   const sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
-  if(!force&&sbMarkerSig.get(mp)===sig)return;sbMarkerSig.set(mp,sig);
+  if(!force&&sbMarkerSig.get(mp)===sig){sbDrawDots(mp,kind);return}
   const intendedIds=new Set(sbIntendedPlansForOpen());
   const centre=mp.getCenter?mp.getCenter():{lat:(b.getSouth()+b.getNorth())/2,lng:(b.getWest()+b.getEast())/2};
   const rows=sbMarkerRows(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),mp.getZoom(),visits,intendedIds,sbFavs(),new Set(forced.map(m=>m.id)));
   const feats=sbMonumentFeatures(rows,forced,visits,intendedIds,{lat:centre.lat,lon:centre.lng});
-  mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats})}}catch(e){}}
+  mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats});sbMarkerSig.set(mp,sig);sbDotFeats.set(mp,feats);sbDrawDots(mp,kind)}}catch(e){try{console.warn('[sb dots]',e)}catch(_){}}}
 /* Explore readout, Detekta style: coordinates, grid reference and Google Maps
    each on one line; short red warning with a gap when the crosshair is inside
    a Scheduled Monument; nearest monument on its own line, tap for its card. */
@@ -27849,13 +27886,13 @@ renderPlacesPage=function(){return sbMonumentsHtml()};
 sbLoad();sbEnsureOpenMap();sbMigrateIntended();
 setInterval(()=>{try{sbCentreOpenMap()}catch(e){}try{sbPlanFrameTick()}catch(e){}
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
-  if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
+  if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')||!_mlMap.getLayer('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
   else if(currentPage==='Compass')sbMapMoved(_mlMap,'map')}}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap){sbHookMap(exploreMap,'explore');
-  if(exploreMap.isStyleLoaded&&exploreMap.isStyleLoaded()&&(!exploreMap.getSource('sb-sm')||!exploreMap.getSource('sb-monuments')))exploreMap._sbSetup&&exploreMap._sbSetup();
+  if(exploreMap.isStyleLoaded&&exploreMap.isStyleLoaded()&&(!exploreMap.getSource('sb-sm')||!exploreMap.getSource('sb-monuments')||!exploreMap.getLayer('sb-monuments')))exploreMap._sbSetup&&exploreMap._sbSetup();
   else if(currentPage==='Explore')sbMapMoved(exploreMap,'explore')}}catch(e){}
  try{if(typeof pocketMap!=='undefined'&&pocketMap){sbHookMap(pocketMap,'pocket');
-  if(pocketMap.isStyleLoaded&&pocketMap.isStyleLoaded()&&!pocketMap.getSource('sb-monuments'))pocketMap._sbSetup&&pocketMap._sbSetup();
+  if(pocketMap.isStyleLoaded&&pocketMap.isStyleLoaded()&&(!pocketMap.getSource('sb-monuments')||!pocketMap.getLayer('sb-monuments')))pocketMap._sbSetup&&pocketMap._sbSetup();
   else sbMapMoved(pocketMap,'pocket')}}catch(e){}
  sbExploreTick(); try{if(sbMapCrosshair)sbUpdateMapCrossReadout()}catch(e){}
  try{if((sbDetailId||sbSmDetail||sbUserDetail)&&!document.getElementById('sb-detail')
