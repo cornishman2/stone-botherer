@@ -13,3 +13,4 @@ V1.33: Add a place anywhere — Explore crosshair or Map crosshair saves your ow
 
 - V1.38: multiple photos per monument and user place. Adding appends, all shown as thumbnails, tap to view larger, delete removes only that photo. Legacy single monument photo kept as first. Visits export includes all monument photos.
 - V1.38.1: monument photos join the backup folder copies (Downloads/StoneBotherer/Photos, sbm: ids) with Repair monument photos in Settings. Plan/place photos already had backup folder, ZIP/JSON, gallery and Repair from Trekta/Detekta machinery.
+- V1.38.2: monument and user-place photos open in Trekta's own gallery (full-screen, swipe, Copy, Share, press-and-hold to copy, Prev/Next, 1 of N) instead of a plainer viewer. Delete still asks first and removes only that photo.

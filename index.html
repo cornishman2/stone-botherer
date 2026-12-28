@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.38.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.38.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1476,6 +1476,7 @@ let navSession             = null;
 let hasRenderedFirstGpsFix = false;
 let lastGpsUiRefreshMs     = 0;
 let currentGalleryPhotos   = [];
+var sbGalleryCtx=null; /* V1.38.2: monument/place photos in Trekta's gallery */
 let currentGalleryPlaceId  = null;
 let currentGalleryMapId    = null;
 let currentGalleryPhotoRefs = [];  // original IDB refs parallel to resolved URLs
@@ -14155,6 +14156,7 @@ let photos = [];
 }
 function openPhotoGallery(photos, startIndex) {
     if (!Array.isArray(photos) || !photos.length) return;
+    sbGalleryCtx=null; /* V1.38.2: only sbViewPhoto sets this, after opening */
 
     currentGalleryPhotos = photos.slice();
     currentGalleryIndex = Math.max(0, Math.min(startIndex || 0, currentGalleryPhotos.length - 1));
@@ -14440,6 +14442,23 @@ async function deletePlacePhoto(placeId, mapId, index) {
 }
 
 async function deleteCurrentGalleryPhoto() {
+    if (sbGalleryCtx) { /* V1.38.2: monument / user-place photo in Trekta's gallery */
+        if (!confirm('Delete this one photo? Your other photos will not be touched.')) return;
+        const g=sbGalleryCtx, idx=currentGalleryIndex, orig=g.indices[idx];
+        try { await sbDeletePhotoUnderlying(g.ctx, orig); }
+        catch(e){ showMessage('That photo could not be deleted. Nothing else was touched.','error'); return; }
+        currentGalleryPhotos.splice(idx,1); g.indices.splice(idx,1);
+        g.indices=g.indices.map(x=>x>orig?x-1:x);
+        if (sbCurrentPhotos) sbCurrentPhotos.urls.splice(orig,1);
+        sbRefreshPhotoGrid(g.ctx);
+        if (!currentGalleryPhotos.length) { closePhotoGallery(); showMessage('Photo deleted. Your other photos are untouched.','success'); return; }
+        currentGalleryIndex=Math.max(0,Math.min(idx,currentGalleryPhotos.length-1));
+        const img=document.getElementById('photo-gallery-image'), cap=document.getElementById('photo-gallery-caption');
+        if (img) img.src=currentGalleryPhotos[currentGalleryIndex];
+        if (cap) cap.textContent=(currentGalleryIndex+1)+' of '+currentGalleryPhotos.length;
+        showMessage('Photo deleted. Your other photos are untouched.','success');
+        return;
+    }
     if (!currentGalleryPhotoRefs.length || !currentGalleryMapId) {
         showMessage('Cannot delete — no photo context.', 'error');
         return;
@@ -14563,6 +14582,7 @@ function ensureGalleryCopyPress() {
 }
 
 function closePhotoGallery() {
+    sbGalleryCtx=null;
     closeModal('photo-gallery-modal');
 }
 
@@ -27320,36 +27340,34 @@ function sbRenderPhotoGrid(slot,urls,ctx){sbCurrentPhotos=Object.assign({},ctx,{
    <img alt="Your photo ${x.i+1} of ${urls.length}" class="w-full rounded-xl" style="height:96px;object-fit:cover;" src="${x.u}"></button>
   <button type="button" class="w-full mt-1 py-2 rounded-xl text-white font-bold" style="background:#b91c1c;font-size:13px;" onclick="sbDeletePhotoAt(${x.i})"><i class="fas fa-trash mr-1"></i>Delete</button></div>`).join('')}</div>`}
 function sbViewPhoto(i){if(!sbCurrentPhotos||!sbCurrentPhotos.urls[i])return;
- sbCurrentPhotos.index=i;let el=document.getElementById('sb-photo-viewer');
- if(!el){el=document.createElement('div');el.id='sb-photo-viewer';document.body.appendChild(el)}
- const n=sbCurrentPhotos.urls.filter(Boolean).length;
- el.setAttribute('style','position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;');
- el.innerHTML=`<img alt="Your photo" src="${sbCurrentPhotos.urls[i]}" style="max-width:100%;max-height:72vh;border-radius:12px;">
- <p style="color:#fff;font-weight:700;margin:12px 0;">Photo ${i+1} of ${sbCurrentPhotos.urls.length}</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
- ${n>1?`<button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#374151;" onclick="sbViewPhotoStep(-1)">Previous</button>
- <button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#374151;" onclick="sbViewPhotoStep(1)">Next</button>`:''}
- <button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#b91c1c;" onclick="sbDeletePhotoAt(${i})"><i class="fas fa-trash mr-1"></i>Delete this photo</button>
- <button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#15803d;" onclick="sbClosePhotoViewer()">Close</button></div>`}
-function sbViewPhotoStep(d){if(!sbCurrentPhotos)return;const urls=sbCurrentPhotos.urls;
- let i=sbCurrentPhotos.index||0;for(let k=0;k<urls.length;k++){i=(i+d+urls.length)%urls.length;if(urls[i])break}
- sbViewPhoto(i)}
-function sbClosePhotoViewer(){const el=document.getElementById('sb-photo-viewer');if(el)el.remove()}
+ /* V1.38.2 (Laurence: check the Trekta gallery — does it match?): it did not.
+    Monument/place photos now open in Trekta's own gallery, exactly as a
+    Trekta place does: full-screen black, swipe, Copy, Share, press-and-hold
+    to copy, Prev/Next, "1 of N", trash on the photo. */
+ const shown=sbCurrentPhotos.urls.map((u,k)=>({u:u,k:k})).filter(x=>x.u);
+ const pos=shown.findIndex(x=>x.k===i); if(pos<0)return;
+ const ctx=Object.assign({},sbCurrentPhotos); delete ctx.urls; delete ctx.index;
+ currentGalleryPhotoRefs=[]; currentGalleryPlaceId=null; currentGalleryMapId=null;
+ openPhotoGallery(shown.map(x=>x.u),pos);
+ sbGalleryCtx={ctx:ctx,indices:shown.map(x=>x.k)}}
+function sbRefreshPhotoGrid(ctx){try{
+ if(ctx.kind==='monument') sbShowPhoto(ctx.id);
+ else if(ctx.kind==='user'){sbUserDetail={planId:ctx.planId,placeId:ctx.placeId};sbRenderUserDetail(false)}
+}catch(e){}}
+async function sbDeletePhotoUnderlying(ctx,i){
+ if(ctx.kind==='monument'){const v=sbVisits();const entry=v[ctx.id]||{};const keys=sbPhotoKeys(ctx.id,entry);
+  const key=keys[i];if(!key)throw new Error('no photo');keys.splice(i,1);
+  v[ctx.id]=Object.assign({},entry,{photos:keys,photo:keys.length>0});sbSaveVisits(v);
+  const db=await sbPhotoDb();await new Promise(res=>{const tx=db.transaction('photos','readwrite');
+   tx.objectStore('photos').delete(key);tx.oncomplete=res;tx.onerror=res});return}
+ if(ctx.kind==='user'&&typeof deletePlacePhoto==='function'){await deletePlacePhoto(ctx.placeId,ctx.planId,i);return}
+ throw new Error('no photo context')}
 async function sbDeletePhotoAt(i){const ctx=sbCurrentPhotos;if(!ctx)return;
  if(!confirm('Delete this one photo? Your other photos will not be touched.'))return;
- sbClosePhotoViewer();
- try{
-  if(ctx.kind==='monument'){const v=sbVisits();const entry=v[ctx.id]||{};const keys=sbPhotoKeys(ctx.id,entry);
-   const key=keys[i];if(!key)return;keys.splice(i,1);
-   v[ctx.id]=Object.assign({},entry,{photos:keys,photo:keys.length>0});sbSaveVisits(v);
-   const db=await sbPhotoDb();await new Promise(res=>{const tx=db.transaction('photos','readwrite');
-    tx.objectStore('photos').delete(key);tx.oncomplete=res;tx.onerror=res});
-   if(typeof showMessage==='function')showMessage('Photo deleted. Your other photos are untouched.','success');
-   sbShowPhoto(ctx.id)}
-  else if(ctx.kind==='user'&&typeof deletePlacePhoto==='function'){
-   await deletePlacePhoto(ctx.placeId,ctx.planId,i);
-   sbUserDetail={planId:ctx.planId,placeId:ctx.placeId};sbRenderUserDetail(false)}
- }catch(e){if(typeof showMessage==='function')showMessage('That photo could not be deleted. Nothing else was touched.','error')}}
+ try{await sbDeletePhotoUnderlying(ctx,i);
+  if(typeof showMessage==='function')showMessage('Photo deleted. Your other photos are untouched.','success');
+  sbRefreshPhotoGrid(ctx)}
+ catch(e){if(typeof showMessage==='function')showMessage('That photo could not be deleted. Nothing else was touched.','error')}}
 async function sbPhoto(id,input){const f=input.files&&input.files[0];input.value='';if(!f)return;
  try{const key=String(id)+':'+Date.now()+':'+Math.random().toString(36).slice(2,9);
   const db=await sbPhotoDb();await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
