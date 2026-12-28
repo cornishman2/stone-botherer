@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.59.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.60.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6438,6 +6438,7 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. Drag the + points to bend the line along roads and paths, then save. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -15607,6 +15608,7 @@ function toggleRouteCard(key) {
     if (expandedRouteCardIds.has(key)) expandedRouteCardIds.delete(key);
     else expandedRouteCardIds.add(key);
     refreshCompassPanels();
+    setTimeout(sbRedrawDots, 50);
 }
 
 function toggleMapPanel(panel) {
@@ -20343,7 +20345,7 @@ function plannedRouteDistanceText(points) {
 function plannedRouteSnapshot() {
     if (!plannedRouteDesign) return;
     plannedRouteDesign.undo.push({
-        points: plannedRouteDesign.points.map(p => ({ lat: p.lat, lon: p.lon })),
+        points: plannedRouteDesign.points.map(p => Object.assign({}, p)),
         destination: plannedRouteDesign.destination
             ? { lat: plannedRouteDesign.destination.lat, lon: plannedRouteDesign.destination.lon } : null
     });
@@ -20440,14 +20442,17 @@ function startPlannedRouteDesign(routeId) {
     const nextIndex = openMap.tracks.length + 1;
     const type = route ? (route.type || '') : '';
     const chosen = route ? route.color : ((colourEl && colourEl.value) ? colourEl.value : '');
+    const tripEl = document.getElementById('planned-route-trip');
+    const trip = route ? (route.trip || 0) : (tripEl ? Number(tripEl.value) || 0 : 0);
     plannedRouteDesign = {
+        trip,
         mapId: openMap.id,
         routeId: route ? route.id : null,
         name: route ? (route.name || 'Planned route') : ((nameEl && nameEl.value.trim()) ? nameEl.value.trim() : 'Planned route ' + nextIndex),
         type,
         color: chosen || pickRouteColor(openMap.tracks.length),
         colorChosen: route ? !!route.colorChosen : !!(colourEl && colourEl.value),
-        points: route ? (route.points || []).filter(p => p && isFinite(p.lat) && isFinite(p.lon)).map(p => ({ lat: Number(p.lat), lon: Number(p.lon) })) : [],
+        points: route ? (route.points || []).filter(p => p && isFinite(p.lat) && isFinite(p.lon)).map(p => Object.assign({ lat: Number(p.lat), lon: Number(p.lon) }, p.place ? { place: p.place } : {})) : [],
         destination: null,
         destinationName: '',
         selected: -1,
@@ -20478,11 +20483,27 @@ function startPlannedRouteDesign(routeId) {
         // settle it without animation if anything is still cut off.
         try { scrollPlannedRouteDesignIntoView('auto', true); } catch (e) {}
     }, 650);
+    if (trip && !route) {
+        plannedRouteDesign.selectionStatus = 'Tap your start, then the Trip ' + trip + ' places in order.';
+        const pts = sbTripPlaces(openMap, trip).map(p => p.c).filter(Boolean);
+        setTimeout(() => {
+            if (pts.length && _mlMap) {
+                const lons = pts.map(p => p.lon), lats = pts.map(p => p.lat);
+                const w = Math.min(...lons), e = Math.max(...lons), so = Math.min(...lats), no = Math.max(...lats);
+                if (e - w < 0.002 && no - so < 0.002) _mlMap.jumpTo({ center: [w, so], zoom: 15 });
+                else _mlMap.fitBounds([[w, so], [e, no]], { padding: 60, maxZoom: 15, duration: 0 });
+            }
+            sbRedrawDots();
+        }, 150);
+        showMessage('Tap your start, or use my position. Then tap the Trip ' + trip + ' places in order. To return, tap the start again.', 'info');
+    } else
     showMessage(route ? 'Tap a point or splitter to select it, then drag it. Tap the map to add points.' : 'Tap the map for the first position. Nothing is inherited from another plan or place.', 'info');
 }
 function endPlannedRouteDesign() {
     const wasLocked = plannedRouteDesign && plannedRouteDesign.wasLocked;
+    const hadTrip = !!(plannedRouteDesign && plannedRouteDesign.trip);
     plannedRouteDesign = null;
+    if (hadTrip) setTimeout(sbRedrawDots, 100);
     _plannedDesignPointer = null;
     _plannedDesignDragging = false;
     _plannedDesignMarkerMap = null;
@@ -20510,7 +20531,7 @@ function savePlannedRouteDesign() {
     const map = maps.find(m => m && String(m.id) === String(plannedRouteDesign.mapId));
     if (!map) { showMessage('That plan is no longer there, so the planned route was not saved.', 'error'); return; }
     ensureMapRoutesArray(map);
-    const points = plannedRouteDesignAllPoints().map(p => ({ time: null, lat: p.lat, lon: p.lon, accuracy: null, alt: null }));
+    const points = plannedRouteDesignAllPoints().map(p => Object.assign({ time: null, lat: p.lat, lon: p.lon, accuracy: null, alt: null }, p.place ? { place: p.place } : {}));
     let route = plannedRouteDesign.routeId
         ? map.tracks.find(t => t && String(t.id) === String(plannedRouteDesign.routeId)) : null;
     if (route) {
@@ -20529,6 +20550,7 @@ function savePlannedRouteDesign() {
         };
         map.tracks.push(route);
     }
+    if (plannedRouteDesign.trip) route.trip = plannedRouteDesign.trip;
     route.planned = true;
     route.recordedTimes = false;
     route.isRecording = false;
@@ -20560,17 +20582,22 @@ function confirmPlannedRouteSelection(kind, index, dragging) {
 }
 function plannedRouteDesignChanged() {
     try { syncPlannedRouteDesignOverlay(); } catch (e) {}
+    if (plannedRouteDesign && plannedRouteDesign.trip) sbRedrawDots();
     syncPlannedRouteDesignToolbar();
     updatePlannedRouteDesignReadout();
 }
-function addPlannedRoutePoint(lat, lon) {
+function addPlannedRoutePoint(lat, lon, place) {
     if (!plannedRouteDesign || !isFinite(lat) || !isFinite(lon)) return;
     plannedRouteSnapshot();
-    plannedRouteDesign.points.push({ lat, lon });
+    plannedRouteDesign.points.push(place ? { lat, lon, place } : { lat, lon });
     confirmPlannedRouteSelection('point', plannedRouteDesign.points.length - 1, false);
     plannedRouteDesign.selectionStatus = plannedRouteDesign.points.length === 1
         ? 'First position set — tap the map to add the next point.'
         : 'Point ' + plannedRouteDesign.points.length + ' added and selected — drag to move it.';
+    if (sbDesignTrip()) {
+        const order = sbRouteOrder();
+        plannedRouteDesign.selectionStatus = place ? 'Place ' + order.get(place) + ' added. Tap the next place.' : 'Point added. Tap the next place.';
+    }
     plannedRouteDesignChanged();
 }
 function undoPlannedRouteDesign() {
@@ -20729,7 +20756,9 @@ function attachPlannedRouteDesignHandlers(map) {
     map.on('click', e => {
         if (!plannedRouteDesign || Date.now() < _plannedDesignSuppressClickUntil) return;
         if (!e || !e.lngLat) return;
-        addPlannedRoutePoint(e.lngLat.lat, e.lngLat.lng);
+        const hit = e.point ? sbTripPlaceAt(map, e.point) : null;
+        if (hit) addPlannedRoutePoint(hit.c.lat, hit.c.lon, sbPlaceKey(hit.t));
+        else addPlannedRoutePoint(e.lngLat.lat, e.lngLat.lng);
     });
 }
 function plannedRouteDesignMarkerSignature() {
@@ -20834,7 +20863,7 @@ function plannedRouteDesignPointerMove(ev) {
         ev.clientY - gesture.offsetY - mapRect.top
     ]);
     if (_dragIsDestination) plannedRouteDesign.destination = { lat: ll.lat, lon: ll.lng };
-    else plannedRouteDesign.points[gesture.dragIndex] = { lat: ll.lat, lon: ll.lng };
+    else plannedRouteDesign.points[gesture.dragIndex] = Object.assign({}, plannedRouteDesign.points[gesture.dragIndex], { lat: ll.lat, lon: ll.lng });
     gesture.meta.marker.setLngLat([ll.lng, ll.lat]);
     updatePlannedRouteDesignLine();
     updatePlannedRouteDesignReadout();
@@ -20844,6 +20873,18 @@ function plannedRouteDesignPointerEnd(ev) {
     if (!gesture || ev.pointerId !== gesture.pointerId) return;
     ev.preventDefault();
     ev.stopPropagation();
+    /* a trip place hidden under a + handle can still be tapped */
+    if (ev.type === 'pointerup' && !gesture.dragging && plannedRouteDesign && plannedRouteDesign.trip && gesture.meta.kind === 'splitter' && _mlMap) {
+        const hit = sbTripPlaceAt(_mlMap, _mlMap.project([gesture.meta.lon, gesture.meta.lat]));
+        if (hit && !sbRouteOrder().has(sbPlaceKey(hit.t))) setTimeout(() => addPlannedRoutePoint(hit.c.lat, hit.c.lon, sbPlaceKey(hit.t)), 0);
+    }
+    const sbReturnTap = ev.type === 'pointerup' && !gesture.dragging && plannedRouteDesign && plannedRouteDesign.trip
+        && gesture.meta.kind === 'point' && gesture.meta.index === 0 && plannedRouteDesign.points.length > 2;
+    if (sbReturnTap) setTimeout(() => {
+        const a = plannedRouteDesign && plannedRouteDesign.points[0]; if (!a) return;
+        const z = plannedRouteDesign.points[plannedRouteDesign.points.length - 1];
+        if (a.lat !== z.lat || a.lon !== z.lon) { addPlannedRoutePoint(a.lat, a.lon, a.place); plannedRouteDesign.selectionStatus = 'Back to the start.'; syncPlannedRouteDesignToolbar(); }
+    }, 0);
     window.removeEventListener('pointermove', plannedRouteDesignPointerMove, true);
     window.removeEventListener('pointerup', plannedRouteDesignPointerEnd, true);
     window.removeEventListener('pointercancel', plannedRouteDesignPointerEnd, true);
@@ -20951,7 +20992,7 @@ function syncPlannedRouteDesignOverlay() {
             + 'border:3px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,.45);'
             + 'display:flex;align-items:center;justify-content:center;color:#fff;'
             + 'font-size:' + (isMid ? '19px' : '11px') + ';line-height:1;font-weight:800;pointer-events:none;">'
-            + (isMid ? '+' : (kind === 'destination' ? '⚑' : String(index + 1))) + '</span>';
+            + (isMid ? '+' : (kind === 'destination' ? '⚑' : (plannedRouteDesign.trip ? (_allPts[index].place ? String(sbRouteOrder().get(_allPts[index].place) || '') : (index === 0 ? 'S' : '•')) : String(index + 1)))) + '</span>';
         const marker = new maplibregl.Marker({ element: el, draggable: false, anchor: 'center' })
             .setLngLat([lon, lat]).addTo(_mlMap);
         const meta = { kind: isMid ? 'splitter' : (kind === 'destination' ? 'destination' : 'point'), index, lat, lon, el, marker };
@@ -21049,6 +21090,10 @@ function renderCreatePanels(openMap) {
     const _planBodyOff = '<div class="p-4">'
         + '<p class="text-sm text-gray-600 mb-3">Plan a route in this plan: tap the map for the first position, then tap more points. Straight lines join them. A planned route is saved in this plan; it is not a journey.</p>'
         + (isOn ? '<p class="text-sm font-semibold text-amber-700 mb-3">Stop recording before designing a planned route.</p>' : '')
+        + (sbTripNumbers(openMap).length ? '<div class="mb-3"><label class="block text-sm font-medium text-gray-700 mb-1">Trip</label>'
+            + '<select id="planned-route-trip" class="block w-full border border-gray-300 rounded-md p-2 text-sm" onchange="var n=document.getElementById(\'planned-route-name\');n.value=this.value===\'0\'?n.defaultValue:\'Trip \'+this.value+\' route\'">'
+            + '<option value="0">No trip</option>' + sbTripNumbers(openMap).map(n => '<option value="' + n + '">Trip ' + n + '</option>').join('') + '</select>'
+            + '<p class="text-xs text-gray-500 mt-1">Choose a trip, then tap its places in the order you want to visit them.</p></div>' : '')
         + '<div class="mb-3">'
         +   '<label class="block text-sm font-medium text-gray-700 mb-1">Planned Route Name</label>'
         +   '<input id="planned-route-name" type="text" value="' + _planDefName.replace(/"/g, '&quot;') + '" class="block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm" placeholder="e.g. Coast walk">'
@@ -27449,7 +27494,24 @@ function sbTripMark(n){return n<0?'★':String(n)}
 function sbTripName(n){return n<0?'Want to visit':'Trip '+n}
 function sbTripGroups(plan){const nums=sbTripNumbers(plan);if((plan&&plan.targets||[]).some(t=>sbTripOf(t)<0))nums.push(-1);return nums}
 function sbTripNumbers(plan){return [...new Set((plan&&plan.targets||[]).map(sbTripOf).filter(n=>n>0))].sort((a,b)=>a-b)}
+/* V1.60 (Laurence): plan a route from a trip. The trip's places are
+   highlighted, tapped in order, and numbered in that order. */
+const sbPlaceKey=t=>t.monumentId?'m:'+t.monumentId:'u:'+t.id;
+function sbDesignTrip(){const d=typeof plannedRouteDesign!=='undefined'?plannedRouteDesign:null;const open=sbOpenPlan();
+ return d&&d.trip&&open&&String(open.id)===String(d.mapId)?d.trip:0}
+/* place key -> visiting order, for the route being planned or viewed */
+function sbRouteOrder(){const out=new Map();let pts=null;
+ if(sbDesignTrip())pts=plannedRouteDesign.points;
+ else{const open=sbOpenPlan();const r=(open&&open.tracks||[]).find(t=>t&&t.trip&&(String(typeof followRouteId!=='undefined'?followRouteId:'')===String(t.id)||(typeof expandedRouteCardIds!=='undefined'&&expandedRouteCardIds.has('r:'+t.id))));
+  if(r&&r.isVisible!==false)pts=r.points}
+ (pts||[]).forEach(p=>{if(p.place&&!out.has(p.place))out.set(p.place,out.size+1)});return out}
+/* the trip place under the finger, so the line goes exactly to it */
+function sbTripPlaceAt(mp,point){const n=sbDesignTrip();if(!n)return null;let best=null,bd=30;
+ sbTripPlaces(sbOpenPlan(),n).forEach(p=>{if(!p.c)return;const q=mp.project([p.c.lon,p.c.lat]);const d=Math.hypot(q.x-point.x,q.y-point.y);if(d<=bd){bd=d;best=p}});
+ return best}
+function sbRedrawDots(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp){try{sbMarkerSig.delete(mp);sbMapMoved(mp,mp===_mlMap?'map':'explore',true)}catch(e){}}})}
 function sbShownTrip(){const open=sbOpenPlan();
+ if(sbDesignTrip())return sbDesignTrip();
  return sbTripShown&&open&&String(open.id)===String(sbTripShown.planId)&&sbTripGroups(open).includes(sbTripShown.n)?sbTripShown.n:0}
 /* monument id -> trip number, for the open plan's map stars */
 function sbTripMap(){sbMigrateIntended();const out=new Map();const open=sbOpenPlan();const only=sbShownTrip();
@@ -28001,10 +28063,11 @@ function sbDrawDots(mp,kind){try{
   cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;';
   host.appendChild(cv)}
  const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+ const order=sbRouteOrder();
  const dpr=Math.min(2,window.devicePixelRatio||1);
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};return}
+ if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces&&!sbDesignTrip()){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};return}
  const feats=sbDotFeats.get(mp)||[];const z=mp.getZoom();
  const rOrd=Math.max(3.5,Math.min(8,3.5+(z-8)*0.9));
  const rInt=Math.max(6.5,Math.min(12,6.5+(z-8)*1.1));
@@ -28020,14 +28083,14 @@ function sbDrawDots(mp,kind){try{
   ctx.strokeStyle=(pr.intended&&pr.visited)?'#f59e0b':pr.intended?'#92400e':'#ffffff';ctx.stroke();
   if(pr.intended){ctx.fillStyle=pr.visited?'#ffffff':'#451a03';
    ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillText(sbTripMark(pr.trip||1),pt.x,pt.y+1)}
+   ctx.fillText(String(order.get('m:'+pr.id)||sbTripMark(pr.trip||1)),pt.x,pt.y+1)}
   drawn++}
  /* own places on a trip get the same numbered amber dot */
  const openPlan=sbOpenPlan();const only=sbShownTrip();
  (openPlan&&openPlan.targets||[]).forEach(t=>{const n=sbTripOf(t);if(!n||t.monumentId||(only&&n!==only))return;
   const c=parseLatLonStr(t.coordinates);if(!c)return;const pt=mp.project([c.lon,c.lat]);const done=t.status==='Visited';
   ctx.beginPath();ctx.arc(pt.x,pt.y,rInt,0,Math.PI*2);ctx.fillStyle=done?'#16a34a':'#f59e0b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=done?'#f59e0b':'#92400e';ctx.stroke();
-  ctx.fillStyle=done?'#ffffff':'#451a03';ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sbTripMark(n),pt.x,pt.y+1)});
+  ctx.fillStyle=done?'#ffffff':'#451a03';ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(order.get('u:'+t.id)||sbTripMark(n)),pt.x,pt.y+1)});
  window.__sbDots={kind,zoom:+z.toFixed(2),rows:feats.length,drawn};
 }catch(e){}}
 /* V1.41.5: tap the dot you can see. Ordinary dots are drawn on the

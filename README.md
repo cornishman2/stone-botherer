@@ -47,3 +47,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.58.1: entries in the Trips panel styled like Routes and Journeys (no square boxes).
 
 - V1.59: 'Want to visit' (no trip yet), marked with a star on the map and listed below the numbered trips.
+
+- V1.60: plan a route from a trip: choose the trip, tap its places in order; they are numbered in visiting order and joined with straight lines, ready to edit.
