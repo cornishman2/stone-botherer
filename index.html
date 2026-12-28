@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.39.2';         // change whenever you publish; header follows this
+const APP_VERSION = '1.40.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26606,6 +26606,7 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
     <button type="button" onclick="sbShowOnMap('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold">Centre Map</button>
     <button type="button" onclick="sbToggleFav('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md ${fav?'bg-red-500 hover:bg-red-600':'bg-amber-500 hover:bg-amber-600'} text-white text-xs sm:text-sm font-semibold">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
    </div>
+   <div data-sb-card-photo="monument" data-sb-photo-id="${m.id}"></div>
    ${sbFullNameHtml(m,'text-sm text-gray-700 mt-3')}
    ${v&&v.notes&&v.notes.trim()!==m.name&&v.notes.trim()!==sbShort(m.name)?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(v.notes)}</p>`:''}
    <button type="button" onclick="sbMarkVisited('${m.id}')" class="w-full mt-3 py-3 rounded-xl bg-green-600 text-white font-bold">${v?'Update visit':'Mark '+SB().doneWord}</button>
@@ -26680,6 +26681,7 @@ function sbUserPlaceCard(u,pos){
     <button type="button" onclick="sbShowUserPlaceOnMap('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold">Centre Map</button>
     <button type="button" onclick="sbToggleUserFavourite('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md ${u.favourite?'bg-red-500 hover:bg-red-600':'bg-amber-500 hover:bg-amber-600'} text-white text-xs sm:text-sm font-semibold">${u.favourite?'♥ Unfavourite':'♡ Favourite'}</button>
    </div>
+   <div data-sb-card-photo="user" data-sb-plan-id="${escapeHtml(String(u.planId))}" data-sb-place-id="${escapeHtml(String(u.placeId))}"></div>
    <p class="text-sm text-gray-700 mt-3">Your place in ${escapeHtml(u.planName)} — not a Scheduled Monument, so it has no list entry id and no red boundary.</p>
    ${u.notes?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(u.notes)}</p>`:''}
    <button type="button" onclick="sbToggleUserVisited('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full mt-3 py-3 rounded-xl bg-green-600 text-white font-bold">${visited?'Mark not visited':'Mark visited'}</button>
@@ -26755,7 +26757,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
             </div>
         </div>`:''}
     </div>`;
- setTimeout(sbFillThumbs,0);
+ setTimeout(()=>{sbFillThumbs();sbFillCardPhotos()},0);
  return `<div class="p-4">
   <h2 class="text-3xl font-bold text-primary mb-2">${SB().placeWord}</h2>
   ${filterBarHtml}
@@ -26784,7 +26786,7 @@ function sbUpdateMonumentsList(){
  if(na&&a)a.style.display=na.style.display;
  if(detail){const card=(sbDetailId||sbUserDetail)?list.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]'):null;
   if(card){list.insertBefore(detail,card.nextSibling);card.style.display='none';card.dataset.sbHiddenByDetail='1'}else list.appendChild(detail)}
- setTimeout(sbFillThumbs,0);
+ setTimeout(()=>{sbFillThumbs();sbFillCardPhotos()},0);
 }
 /* V1.11: Trekta pops a small card over the map (Tesco pin screenshot).
    Tapping a red area or monument marker shows that small MapLibre popup
@@ -26854,7 +26856,7 @@ function sbOpenDetail(id){sbDetailId=id;sbSmDetail=null;sbUserDetail=null;sbRend
 function sbDetailCardId(){return sbDetailId||(sbUserDetail?('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId):null)}
 function sbHideDetailCard(){const id=sbDetailCardId();if(!id)return;const card=document.querySelector('[data-sb-card-id="'+id+'"]');if(card){card.style.display='none';card.dataset.sbHiddenByDetail='1'}}
 function sbRestoreDetailCards(){document.querySelectorAll('[data-sb-hidden-by-detail="1"]').forEach(c=>{c.style.display='';delete c.dataset.sbHiddenByDetail})}
-function sbCloseDetail(){sbDetailId=null;sbSmDetail=null;sbUserDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbRestoreDetailCards();sbDetailMapResize()}
+function sbCloseDetail(){sbDetailId=null;sbSmDetail=null;sbUserDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbRestoreDetailCards();try{sbFillCardPhotos(true)}catch(err){}sbDetailMapResize()}
 function sbToggleDetail(){sbCloseDetail()}
 /* V1.12: Details is an expanding/collapsing panel UNDER the map, in page
    flow like Routes/Journeys/Quick Log — never fixed at the bottom.
@@ -26874,7 +26876,7 @@ function sbPlaceDetailPanel(el,scroll){
  if(currentPage==='Compass'){const mc=document.getElementById('place-map-container');
   if(mc&&mc.parentNode){mc.parentNode.insertBefore(el,mc.nextSibling);
    if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
- if(currentPage==='Places'&&(sbDetailId||sbUserDetail)){const card=document.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]');
+ if(sbDetailId||sbUserDetail){const card=document.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]');
   if(card&&card.parentNode){card.parentNode.insertBefore(el,card.nextSibling);card.style.display='none';card.dataset.sbHiddenByDetail='1';
    if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
  const app=document.getElementById('app-content');
@@ -26980,11 +26982,14 @@ function sbToggleUserIntended(planId,placeId){const u=sbFindUserPlace(planId,pla
   :u.name+' is no longer an intended destination in your plan '+(u.plan.name||'')+'.','info');
  sbUserRefresh()}
 async function sbUserPhoto(planId,placeId,input){
+ const slot=input&&input.closest?input.closest('[id^="sb-photo-slot"]'):null;
+ const fromCard=!!(slot&&slot.id!=='sb-photo-slot');
  if(typeof handleInlinePlacePhoto==='function'){
   await handleInlinePlacePhoto({target:input},placeId,planId);
+  if(fromCard){try{sbFillCardPhotos(true)}catch(e){}return}
   sbUserDetail={planId:String(planId),placeId:String(placeId)};
   sbRenderUserDetail(false)}}
-async function sbShowUserPhoto(planId,placeId){const slot=document.getElementById('sb-photo-slot');
+async function sbShowUserPhoto(planId,placeId,slotArg){const slot=slotArg||document.getElementById('sb-photo-slot');
  const u=sbFindUserPlace(planId,placeId);if(!slot||!u)return;
  const refs=(Array.isArray(u.t.photos)&&u.t.photos.length)?u.t.photos.slice()
   :(u.t.placePhotoRef?[u.t.placePhotoRef]:(u.t.placePhotoData?[u.t.placePhotoData]:[]));
@@ -27364,7 +27369,9 @@ function sbRenderPhotoGrid(slot,urls,ctx){
  const prev=sbCurrentPhotos;
  const sameCtx=prev&&prev.kind===ctx.kind&&String(prev.id||'')===String(ctx.id||'')
   &&String(prev.planId||'')===String(ctx.planId||'')&&String(prev.placeId||'')===String(ctx.placeId||'');
- sbCurrentPhotos=Object.assign({},ctx,{urls:urls,index:sameCtx?(prev.index||0):0});
+ if(!slot.id)slot.id='sb-photo-slot-card-'+Math.random().toString(36).slice(2,9);
+ sbCurrentPhotos=Object.assign({},ctx,{urls:urls,index:sameCtx?(prev.index||0):0,slotId:slot.id});
+ slot._sbPhotoCtx=sbCurrentPhotos;
  const shown=urls.map((u,i)=>({u:u,i:i})).filter(x=>x.u);
  if(sbCurrentPhotos.index>=shown.length)sbCurrentPhotos.index=Math.max(0,shown.length-1);
  const cur=shown[sbCurrentPhotos.index];
@@ -27374,18 +27381,18 @@ function sbRenderPhotoGrid(slot,urls,ctx){
   body+='<div style="position:relative;margin-top:4px;" id="sb-photo-stage">'
    +'<img alt="Your photo '+(sbCurrentPhotos.index+1)+' of '+shown.length+'" class="w-full cursor-pointer"'
    +' style="max-height:240px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;display:block;" src="'+cur.u+'"'
-   +' onclick="sbViewPhoto('+cur.i+')" title="Tap to see this photo full size">'
+   +' onclick="sbViewPhoto('+cur.i+',\''+slot.id+'\')" title="Tap to see this photo full size">'
    +'<button type="button" aria-label="Delete this photo" title="Delete photo"'
-   +' onclick="event.stopPropagation();sbDeletePhotoAt('+cur.i+')"'
+   +' onclick="event.stopPropagation();sbDeletePhotoAt('+cur.i+',\''+slot.id+'\')"'
    +' style="position:absolute;bottom:8px;right:8px;width:32px;height:32px;border:none;border-radius:9999px;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;">'
    +'<i class="fas fa-trash-alt"></i></button>';
   if(shown.length>1){
    body+='<span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:9999px;padding:2px 10px;font-size:13px;font-weight:700;">'
     +(sbCurrentPhotos.index+1)+' of '+shown.length+'</span>'
-    +'<button type="button" aria-label="Previous photo" onclick="event.stopPropagation();sbPhotoStep(-1)"'
+    +'<button type="button" aria-label="Previous photo" onclick="event.stopPropagation();sbPhotoStep(-1,\''+slot.id+'\')"'
     +' style="position:absolute;left:8px;top:50%;margin-top:-18px;width:36px;height:36px;border:none;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;">'
     +'<i class="fas fa-chevron-left"></i></button>'
-    +'<button type="button" aria-label="Next photo" onclick="event.stopPropagation();sbPhotoStep(1)"'
+    +'<button type="button" aria-label="Next photo" onclick="event.stopPropagation();sbPhotoStep(1,\''+slot.id+'\')"'
     +' style="position:absolute;right:8px;top:50%;margin-top:-18px;width:36px;height:36px;border:none;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;">'
     +'<i class="fas fa-chevron-right"></i></button>';
   }
@@ -27405,20 +27412,21 @@ function sbRenderPhotoGrid(slot,urls,ctx){
   stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
   stage.addEventListener('touchend',e=>{
    if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;
-   if(Math.abs(dx)>40)sbPhotoStep(dx<0?1:-1);
+   if(Math.abs(dx)>40)sbPhotoStep(dx<0?1:-1,slot.id);
   },{passive:true});
  }
 }
-function sbPhotoStep(d){if(!sbCurrentPhotos)return;
- const slot=document.getElementById('sb-photo-slot');if(!slot)return;
- const n=sbCurrentPhotos.urls.filter(Boolean).length;if(n<2)return;
- sbCurrentPhotos.index=((sbCurrentPhotos.index||0)+d+n)%n;
- sbRenderPhotoGrid(slot,sbCurrentPhotos.urls,sbCurrentPhotos)}
-function sbPhotoGo(k){if(!sbCurrentPhotos)return;
- const slot=document.getElementById('sb-photo-slot');if(!slot)return;
- sbCurrentPhotos.index=k;
- sbRenderPhotoGrid(slot,sbCurrentPhotos.urls,sbCurrentPhotos)}
-function sbViewPhoto(i){if(!sbCurrentPhotos||!sbCurrentPhotos.urls[i])return;
+function sbPhotoCtxFor(slotId){const slot=slotId?document.getElementById(slotId):document.getElementById('sb-photo-slot');
+ return{slot:slot,ctx:(slot&&slot._sbPhotoCtx)||sbCurrentPhotos}}
+function sbPhotoStep(d,slotId){const f=sbPhotoCtxFor(slotId);if(!f.slot||!f.ctx)return;
+ const n=f.ctx.urls.filter(Boolean).length;if(n<2)return;
+ f.ctx.index=((f.ctx.index||0)+d+n)%n;sbCurrentPhotos=f.ctx;
+ sbRenderPhotoGrid(f.slot,f.ctx.urls,f.ctx)}
+function sbPhotoGo(k,slotId){const f=sbPhotoCtxFor(slotId);if(!f.slot||!f.ctx)return;
+ f.ctx.index=k;sbCurrentPhotos=f.ctx;
+ sbRenderPhotoGrid(f.slot,f.ctx.urls,f.ctx)}
+function sbViewPhoto(i,slotId){const f=sbPhotoCtxFor(slotId);sbCurrentPhotos=f.ctx;
+ if(!sbCurrentPhotos||!sbCurrentPhotos.urls[i])return;
  /* V1.38.2 (Laurence: check the Trekta gallery — does it match?): it did not.
     Monument/place photos now open in Trekta's own gallery, exactly as a
     Trekta place does: full-screen black, swipe, Copy, Share, press-and-hold
@@ -27430,8 +27438,12 @@ function sbViewPhoto(i){if(!sbCurrentPhotos||!sbCurrentPhotos.urls[i])return;
  openPhotoGallery(shown.map(x=>x.u),pos);
  sbGalleryCtx={ctx:ctx,indices:shown.map(x=>x.k)}}
 function sbRefreshPhotoGrid(ctx){try{
- if(ctx.kind==='monument') sbShowPhoto(ctx.id);
- else if(ctx.kind==='user'){sbUserDetail={planId:ctx.planId,placeId:ctx.placeId};sbRenderUserDetail(false)}
+ const slot=ctx.slotId?document.getElementById(ctx.slotId):null;
+ if(ctx.kind==='monument'){sbShowPhoto(ctx.id,slot||undefined);
+  if(ctx.slotId&&ctx.slotId!=='sb-photo-slot')sbFillCardPhotos(true)}
+ else if(ctx.kind==='user'){
+  if(ctx.slotId&&ctx.slotId!=='sb-photo-slot'){sbFillCardPhotos(true)}
+  else{sbUserDetail={planId:ctx.planId,placeId:ctx.placeId};sbRenderUserDetail(false)}}
 }catch(e){}}
 async function sbDeletePhotoUnderlying(ctx,i){
  if(ctx.kind==='monument'){const v=sbVisits();const entry=v[ctx.id]||{};const keys=sbPhotoKeys(ctx.id,entry);
@@ -27441,7 +27453,7 @@ async function sbDeletePhotoUnderlying(ctx,i){
    tx.objectStore('photos').delete(key);tx.oncomplete=res;tx.onerror=res});return}
  if(ctx.kind==='user'&&typeof deletePlacePhoto==='function'){await deletePlacePhoto(ctx.placeId,ctx.planId,i);return}
  throw new Error('no photo context')}
-async function sbDeletePhotoAt(i){const ctx=sbCurrentPhotos;if(!ctx)return;
+async function sbDeletePhotoAt(i,slotId){const ctx=sbPhotoCtxFor(slotId).ctx;if(!ctx)return;sbCurrentPhotos=ctx;
  if(!confirm('Delete this one photo? Your other photos will not be touched.'))return;
  try{await sbDeletePhotoUnderlying(ctx,i);
   if(typeof showMessage==='function')showMessage('Photo deleted. Your other photos are untouched.','success');
@@ -27451,7 +27463,9 @@ async function sbPhoto(id,input){const f=input.files&&input.files[0];input.value
  try{const key=String(id)+':'+Date.now()+':'+Math.random().toString(36).slice(2,9);
   const db=await sbPhotoDb();await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
   const v=sbVisits();const entry=v[id]||{};const keys=sbPhotoKeys(id,entry);keys.push(key);
-  v[id]=Object.assign({},entry,{photo:true,photos:keys});sbSaveVisits(v);sbShowPhoto(id);try{if(typeof bkCopySoon==='function')bkCopySoon()}catch(e){}
+  v[id]=Object.assign({},entry,{photo:true,photos:keys});sbSaveVisits(v);
+  const slot=input&&input.closest?input.closest('[id^="sb-photo-slot"]'):null;
+  sbShowPhoto(id,slot||undefined);if(slot&&slot.id!=='sb-photo-slot')sbFillCardPhotos(true);try{if(typeof bkCopySoon==='function')bkCopySoon()}catch(e){}
   if(typeof showMessage==='function')showMessage('Photo saved. You now have '+keys.length+' photo'+(keys.length===1?'':'s')+' here.','success')}
  catch(e){if(typeof showMessage==='function')showMessage('That photo could not be saved. Your older photos are untouched.','error')}}
 async function sbRepairMonumentPhotos(){
@@ -27471,12 +27485,25 @@ async function sbRepairMonumentPhotos(){
   if(typeof showMessage==='function')showMessage('Repair monument photos: '+restored+' put back'+(notFound?', '+notFound+' not found in Downloads/StoneBotherer/Photos':'')+'.','success');
   if(sbDetailId)sbShowPhoto(sbDetailId);
  }catch(e){if(typeof showMessage==='function')showMessage('Repair stopped: '+(e.message||e.name)+'. Nothing was deleted.','error')}}
-async function sbShowPhoto(id){const slot=document.getElementById('sb-photo-slot');if(!slot)return;
+async function sbShowPhoto(id,slotArg){const slot=slotArg||document.getElementById('sb-photo-slot');if(!slot)return;
  try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){sbRenderPhotoGrid(slot,[],{kind:'monument',id:String(id)});return}
   const db=await sbPhotoDb();const urls=[];
   for(const key of keys){const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
    urls.push(f?URL.createObjectURL(f):'')}
   if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'monument',id:String(id)})}catch(e){}}
+/* V1.40 (Laurence): “I think the photos should be on the first panel
+   not in the extra details.” The expanded Monuments card (first panel)
+   carries the Trekta Photos section for monuments and user places.
+   Full details replaces that card in the list, so only one Photos
+   section is ever visible and there is no duplicate entry; on Map and
+   Explore the detail panel is the first panel and keeps Photos. */
+function sbFillCardPhotos(force){
+ document.querySelectorAll('[data-sb-card-photo]').forEach(slot=>{
+  if(slot.closest('[data-sb-hidden-by-detail="1"]'))return;
+  if(!force&&slot.dataset.sbLoaded==='1')return;
+  slot.dataset.sbLoaded='1';
+  if(slot.dataset.sbCardPhoto==='monument')sbShowPhoto(slot.dataset.sbPhotoId,slot);
+  else sbShowUserPhoto(slot.dataset.sbPlanId,slot.dataset.sbPlaceId,slot)})}
 /* V1.9: nearest parking from OpenStreetMap (Overpass), only when asked.
    Nodes, ways and relations tagged amenity=parking; name or operator shown
    only when tagged, never invented; access/fee/capacity shown when tagged
