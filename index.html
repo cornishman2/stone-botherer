@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.41.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.41.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27645,11 +27645,13 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
    const sbLabVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&(!showMapPlaces||(typeof showMapPlaceLabels!=='undefined'&&!showMapPlaceLabels)))?'none':'visible';
    /* V1.41.1 (Laurence screenshots): markers used to vanish just below
       zoom 10, so zooming out a little from Redruth lost every monument.
-      They now stay visible to regional/county view (zoom 6), shrinking
-      as the map zooms out. Red areas keep their own 11.5 gate. */
-   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:6,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],['interpolate',['linear'],['zoom'],6,5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],6,2.5,8,3.5,10,5.5,12,7,15,8]],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],['interpolate',['linear'],['zoom'],6,2,10,3,12,4],['interpolate',['linear'],['zoom'],6,0.7,10,1.4,12,2]]}});
-   mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:6,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],6,7,8,9,10,11,12,13],'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
-   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:9,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
+      V1.41.2: no zoom gate at all (Laurence: why disappear at all?) —
+      dots shrink to tiny at England view and never vanish. Red areas
+      keep their own 11.5 gate. */
+   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:0,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,3,6,5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],0,1.2,6,2.5,8,3.5,10,5.5,12,7,15,8]],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,1,6,2,10,3,12,4],['interpolate',['linear'],['zoom'],0,0.3,6,0.7,10,1.4,12,2]]}});
+   mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:0,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,5,6,7,8,9,10,11,12,13],'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
+   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:0,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,7,9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
+  ['sb-monuments','sb-monuments-star','sb-monuments-labels'].forEach(id=>{try{if(mp.getLayer(id)&&mp.setLayerZoomRange)mp.setLayerZoomRange(id,0,24)}catch(e){}});
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
@@ -27751,8 +27753,7 @@ function sbMonumentFeatures(list,forced,visits,intendedIds,centre){
    first few hundred in the south-west corner (the old cap's bias). */
 function sbMarkerCap(zoom){return zoom>=12?500:zoom>=11?600:zoom>=10?750:zoom>=9?900:1100}
 function sbMarkerRows(w,s,e,n,zoom,visits,intendedIds,favs,forcedIds){
- if(zoom<6)return[];
- const cap=sbMarkerCap(zoom);
+  const cap=sbMarkerCap(zoom);
  const i0=Math.floor(s/SB_CELL),i1=Math.floor(n/SB_CELL),j0=Math.floor(w/SB_CELL),j1=Math.floor(e/SB_CELL);
  const cand=[];
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cell=sbCells.get(i+'/'+j);if(!cell)continue;
@@ -27774,7 +27775,7 @@ function sbMarkerRows(w,s,e,n,zoom,visits,intendedIds,favs,forcedIds){
     from finer and finer buckets, so the extra dots stay spread out
     and intended/visited/favourite monuments are not thinned away
     while ordinary dots elsewhere were kept. */
- for(let scale=2;out.length<cap&&scale<=16;scale*=2){
+ for(let scale=2;out.length<cap&&scale<=64;scale*=2){
   const chosen=new Set(out.map(m=>m.id)),fine=new Map();
   for(const m of cand){if(chosen.has(m.id))continue;
    const k=bucketKey(m,cols*scale,rows*scale),old=fine.get(k);
