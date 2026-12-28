@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.34.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.35.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1508,6 +1508,7 @@ let _quickFormNotes       = '';      // V1.33: notes in the shared add-place for
 let _quickFormIntended    = false;   // V1.33: intended destination tick in the shared form
 let sbAddPlaceCoords      = null;    // V1.33: crosshair coordinates captured for Add a place here
 let sbMapCrosshair        = false;   // V1.33: Map crosshair mode for Add a place
+let sbMapCrosshairStart   = '';      // V1.35: 'gps' or 'centre' — where the crosshair started
 let importMapConfirmData  = null;    // {filename, text, log} when inline import confirm is showing
 let gpxPasteText = '', gpxTextOut = '';   // GPX by copy and paste
 let importGpxConfirmData     = null;    // {filename, openName, doImport} when inline GPX-as-new-map confirm is showing
@@ -2915,9 +2916,8 @@ function renderFsControls() {
             ${btn('exploreFromMap()', '<i class="fas fa-binoculars"></i>', 'Explore from here')}
             ${mapLockBtnHtml('', true)}
         </div>
-        ${qlPanelOpen === 'fs-' ? `<div class="ql-sheet-wrap" style="z-index:60;">${qlPanelHtml('fs-')}</div>` : ''}
-        <div style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;${(qlPanelOpen === 'fs-' || designing) ? 'display:none;' : ''}" class="flex gap-2">
-            <button type="button" onclick="openQlPanel('fs-')" class="fs-ctl flex-1 min-w-0 h-12 px-2 rounded-xl font-extrabold text-sm"><i class="fas fa-map-pin mr-1"></i> QUICK LOG A PLACE</button>
+        <div style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;${designing ? 'display:none;' : ''}" class="flex gap-2">
+            <button type="button" onclick="sbAddPlaceFromFullscreen()" class="fs-ctl flex-1 min-w-0 h-12 px-2 rounded-xl font-extrabold text-sm"><i class="fas fa-map-pin mr-1"></i> ADD A PLACE</button>
             ${rec ? `<button type="button" onclick="handleStopRouteClick();setTimeout(renderFsControls,300)" class="fs-ctl h-12 px-3 rounded-xl font-extrabold text-sm flex-none" style="color:#b91c1c;"><i class="fas fa-stop mr-1"></i> STOP</button>` : ''}
             ${(rec || journey) ? pocketLockBtnHtml('fs-track px-3 h-11 rounded-xl bg-gray-900 text-white font-bold whitespace-nowrap flex-none') : ''}
         </div>`;
@@ -5443,8 +5443,8 @@ const TOURS = {
           text: "Your other plans are listed below. Tap a plan to open its card: Open this plan is at the top, and at the bottom you can rename it, copy it, put it in a folder or archive it. You can search and sort them too." },
         { page: 'Compass', target: () => tourVisible('#place-map-container'),
           text: "This is the Map tab. It shows your places and routes, with your position as a blue dot. Pinch to zoom, and use the buttons on the map for full screen and more. Stone Botherer opens on the tab you last used. It goes to the Map only when you tap Map or open a plan." },
-        { page: 'Compass', target: () => { const b = document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'); return (b && b.closest('.rounded-xl')) || tourVisible('#map-canvas-controls'); },
-          text: "To save where you are, use Quick Log. Add a name if you like, add a photo if you like, then tap Save place. Type, rating and status can be set later on the place card." },
+        { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+          text: "To save a place of your own, tap Add a place. The crosshair starts at your GPS position when there is a fix; drag the map to adjust it, tap Add a place here, then add a name and photo if you like and tap Save place." },
         { page: 'Compass', target: () => document.querySelector('div[onclick="toggleMapRouting()"]'),
           text: "To record a walk, a ride or a drive, open Record a journey and tap Record journey. Stone Botherer also records journeys by itself when you travel with it open." },
         { page: 'Places', target: () => document.getElementById('places-list'),
@@ -5463,12 +5463,10 @@ const TOUR_COMING = [['Places in depth', 'logging, photos, editing, navigating']
 const TOUR_PC = id => document.querySelector(`[data-place-card-id="${id}"]`);
 TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', steps: [
     { text: "This tour goes deeper into places: logging them quickly, adding photos, editing them, and finding your way back." },
-    { page: 'Compass', setup: () => { quickLogMin = false; }, target: () => tourVisible('#quick-form-name'),
-      text: "In Quick Log, the name is optional. Type one, or leave it blank and Stone Botherer calls it Place 1, Place 2, and so on in that plan." },
-    { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';document.getElementById(\'quick-form-photo-input\')"]'),
-      text: "Tap Photo to take a picture first. Then tap Save place, and the place and photo are saved together." },
-    { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
-      text: "Tap Save place and it is saved where you are. Type, rating, status and notes can all be added later on the place card." },
+    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+      text: "Tap Add a place and the crosshair starts at your GPS position when there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Stone Botherer calls it Place 1, Place 2, and so on in that plan." },
+    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+      text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
       text: "On the Monuments tab, Search and Filter finds a monument by name or grid reference, and first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
@@ -5515,8 +5513,8 @@ TOURS.explore = { title: 'Explore & Offline', mins: 2, icon: 'fa-binoculars', st
       text: "Search for a town, a street, a postcode, a grid reference or coordinates. Names in areas you've saved or looked at are found even with no signal." },
     { page: 'Explore', target: () => document.getElementById('explore-page'),
       text: "Move the map to put the red cross in the middle on the spot you want. That's where things are added." },
-    { page: 'Explore', target: () => document.querySelector('[onclick^="offlineSheetOpen=false;openQlPanel"]'),
-      text: "Add Place Here opens Quick Log, to add a place at the cross straight into your open plan." },
+    { page: 'Explore', target: () => document.querySelector('[onclick="sbStartAddPlaceExplore()"]'),
+      text: "Add a place here opens the form, to add a place at the crosshair straight into your open plan." },
     { page: 'Explore', target: () => document.querySelector('[onclick^="if(qlPanelOpen)closeQlPanel();offlineSheetOpen=true"]'),
       text: "The blue download button is for offline maps." },
     { page: 'Explore', setup: () => { offlineSheetOpen = true; }, target: () => document.querySelector('[onclick="offlineSaveExploreView()"]'),
@@ -5619,10 +5617,10 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
       text: "Before a trip, you tap Create a new plan, give it a name, and tap Create. It becomes the open plan, so your places and routes stay together. If you name it after a town, Stone Botherer also saves that town's map, so it works with no internet connection." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
       text: "This is what you see when you tap Map at the bottom of the screen. It shows the open plan's places and routes, and your position as a blue dot, so you can see where everything is around you. Pinch to zoom in and out, and drag to move around." },
-    { page: 'Compass', setup: () => { quickLogMin = true; }, target: () => tourVisible('[onclick="setQuickLogMin(false)"]') || tourVisible('[onclick="setQuickLogMin(true)"]'),
-      text: "To save the spot where you're standing, you use the green Quick Log a Place bar. Tapping it opens the quick save panel. Tapping its arrow again closes the panel, so you can see more of the map." },
-    { page: 'Compass', setup: () => { quickLogMin = false; }, target: () => tourVisible('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
-      text: "This is Quick Log, now open. Add a name if you like, add a photo if you like, then tap Save place. It is the fastest way to keep a note of somewhere you would like to remember, or to visit again. The details can be added later." },
+    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+      text: "To save a place of your own, tap the green Add a place button. The crosshair starts at your GPS position when there is a fix; drag the map to adjust it, then tap Add a place here." },
+    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+      text: "The form that opens takes a name, type, notes and photo, with an Intended destination tick. Tap Save place and it goes into your open plan. It is the fastest way to keep a note of somewhere you would like to remember, or to visit again." },
     { page: 'Places', target: () => document.getElementById('places-list'),
       text: "This is what you see when you tap Places at the bottom of the screen. It lists everything you've saved, newest first." },
     { page: 'Places', setup: () => { expandedPlaceIds.delete('__tp1'); }, target: () => { const c = TOUR_PC('__tp1'), i = c && c.querySelector('.fa-chevron-down, .fa-chevron-up'); return i ? (i.parentElement.closest('[onclick]') ? i : i) : c; },
@@ -5632,12 +5630,10 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
 ] };
 TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', steps: [
     { text: "This tour shows how to save places quickly, add photos, and keep useful notes about them." },
-    { page: 'Compass', setup: () => { quickLogMin = false; }, target: () => tourVisible('#quick-form-name'),
-      text: "In Quick Log, the name is optional. Type one if you want, or leave it blank and Stone Botherer calls it Place 1, Place 2, and so on in that plan, so you never end up with a list of places called Unnamed." },
-    { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';document.getElementById(\'quick-form-photo-input\')"]'),
-      text: "Tap Photo to take a picture first, then tap Save place. The photo is kept with the place, so later you can see exactly what it was." },
-    { page: 'Compass', target: () => document.querySelector('[onclick^="qlP=\'\';quickSaveFormPlace"]'),
-      text: "Tap Save place and it is saved where you are. Type, rating, status and notes can all be added later on the place card. Handy when you only have a moment." },
+    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+      text: "Tap Add a place and the crosshair starts at your GPS position when there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Stone Botherer calls it Place 1, Place 2, and so on in that plan, so you never end up with a list of places called Unnamed." },
+    { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
+      text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair. Handy when you only have a moment." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
       text: "On the Monuments tab, open Search and Filter to find a monument by name or grid reference, first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
@@ -5669,8 +5665,8 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
       text: "Centre on me moves the map to where you are." },
     { page: 'Compass', target: () => tourVisible('[onclick="fsFitAll()"]'),
       text: "Show everything fits all your places and routes on the screen." },
-    { page: 'Compass', target: () => tourVisible('[onclick="openQlPanel(\'fs-\')"]'),
-      text: "Quick Log a Place Here opens the Quick Log panel, so you can save a place without leaving the full-screen map. It closes again once the place is saved." },
+    { page: 'Compass', target: () => tourVisible('[onclick="sbAddPlaceFromFullscreen()"]'),
+      text: "Add a place leaves full screen and puts the crosshair on the Map, starting at your GPS position when there is a fix. Drag the map to adjust it, then tap Add a place here." },
     { page: 'Compass', setup: () => { try { if (isMapFullscreen) exitMapFullscreen(); } catch (e) {} }, target: () => document.getElementById('map-layers-details'),
       text: "Back on the normal screen, Map Layers lets you choose what the map shows: routes, journeys, places, favourites and their labels. Turn things off when the map gets busy. That's the map buttons." }
 ] };
@@ -6210,7 +6206,7 @@ function renderHelpPage() {
         <p class="text-sm text-gray-700 mb-2">The five tabs along the bottom are:</p>
         <div class="space-y-1 text-sm text-gray-700">
           <div><i class="fas fa-home text-primary mr-2"></i><strong>Home</strong> — create, open and manage your plans</div>
-          <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — live field view, journey recording, quick logging</div>
+          <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — live field view, journey recording, adding your own places</div>
           <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — all logged places for the open plan (or all plans)</div>
           <div><i class="fas fa-binoculars text-primary mr-2"></i><strong>Explore</strong> — search anywhere and plan places to visit</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
@@ -6221,7 +6217,7 @@ function renderHelpPage() {
       <!-- FULL SCREEN, COPY, EXPLORE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-expand"></i> Full-screen map</h3>
-        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, centre on me, show everything, Explore from here, lock, <strong>Log place here</strong> (at your GPS position) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
+        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, centre on me, show everything, Explore from here, lock, <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-copy"></i> Copying a position</h3>
@@ -6230,7 +6226,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
         <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>, drag the map under the crosshair, then tap <strong>Add a place here</strong>. Quick Log a Place records where you are standing, at your GPS position. All three use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when there is a fix, or at the centre of the map when there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too.</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -6290,13 +6286,13 @@ function renderHelpPage() {
         <p class="text-xs text-gray-500 mb-3">Favourites are displayed slightly larger with a small red heart. Pin labels show the place name and star rating. Pins grow as you zoom in, then stay a fixed size so they naturally separate.</p>
 
         <hr class="border-t border-gray-100 my-3">
-        <p class="text-sm font-bold text-gray-700 mb-1">Quick Log a Place</p>
+        <p class="text-sm font-bold text-gray-700 mb-1">Add a place</p>
         <div class="text-sm text-gray-700 space-y-1 mb-3">
+          <div>Tap <strong>Add a place</strong> under the Map. The crosshair starts at your GPS position when there is a fix; with no fix yet it starts at the centre of the map, and the panel says so. Drag the map to adjust the crosshair, then tap <strong>Add a place here</strong>. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>.</div>
           <div><strong>Name</strong> — optional. If you leave it blank, Stone Botherer calls it Place 1, Place 2, and so on in that plan.</div>
           <div><strong>Photo</strong> — opens the camera. The photo is held ready and the button turns green. The place is not saved yet.</div>
-          <div><strong>Save place</strong> — saves the place, with the photo if you took one. On the Map it saves at your GPS position and marks it Visited. In Explore it saves at the red cross and marks it Not visited.</div>
+          <div><strong>Save place</strong> — saves the place at the crosshair, with the photo if you took one, into your open plan only, marked Not visited. Tick <strong>Intended destination</strong> if it is somewhere you mean to go.</div>
           <div>Type, rating, status and notes can be changed later on the place card.</div>
-          <div>Tap <i class="fas fa-chevron-up"></i> in its heading to shrink Quick Log to a thin bar when it is in the way; tap the bar to open it again. Stone Botherer remembers which way you left it.</div>
         </div>
 
         <hr class="border-t border-gray-100 my-3">
@@ -6404,7 +6400,7 @@ function renderHelpPage() {
           </div>
           <div class="flex gap-3 items-start">
             <span class="flex-none w-6 h-6 rounded-full bg-green-700 text-white text-xs font-bold flex items-center justify-center mt-0.5">4</span>
-            <div><strong>Log places.</strong> In Quick Log, optionally add a name and photo, then tap Save place. Details can be added later on the place card.</div>
+            <div><strong>Add your own places.</strong> On the Map tap Add a place — the crosshair starts at your GPS position when there is a fix — drag to adjust, tap Add a place here, then optionally add a name and photo and tap Save place. Details can be added later on the place card.</div>
           </div>
           <div class="flex gap-3 items-start">
             <span class="flex-none w-6 h-6 rounded-full bg-green-700 text-white text-xs font-bold flex items-center justify-center mt-0.5">5</span>
@@ -18207,7 +18203,8 @@ function buttonTipText(b) {
         [/^explore-stake-btn$/, () => "Stake here: tap to put a stake at the cross. Hold for more choices."],
         [/toggleMapGridUp/, () => "Turn the map so the Tile Grid's arrow points up. Tap again for north up."],
         [/startGridAdjust/, () => "Move or turn the Tile Grid with your finger."],
-        [/openQlPanel/, () => "Quick Log a Place here."],
+        [/sbStartAddPlaceMap|sbAddPlaceFromFullscreen/, () => "Add a place: the crosshair starts at your GPS position when there is a fix; drag the map to adjust it."],
+        [/sbStartAddPlaceExplore/, () => "Add a place here, at the crosshair."],
         [/toggleExploreCredits/, () => "Map credits: who made these maps."],
         [/setFsTopMin\(true\)/, () => "Shrink these controls, to see more of the map."],
         [/setFsTopMin\(false\)/, () => "Bring the controls back."],
@@ -21603,14 +21600,14 @@ if (!openMap) {
                     </div>` : ''}
                 </div>` : ''}
                 ${sbMapCrosshair ? `<div class="px-4 pb-3" id="sb-map-cross-panel">
-                    <p class="text-sm font-semibold text-gray-800 mb-1">Drag the map so the crosshair is on the place.</p>
+                    <p class="text-sm font-semibold text-gray-800 mb-1">${sbMapCrosshairStart === 'gps' ? 'The crosshair starts at your GPS position. Drag the map to adjust it, then tap Add a place here.' : 'No GPS fix yet, so the crosshair starts at the centre of the map. Drag the map so the crosshair is on the place.'}</p>
                     <div id="sb-map-cross-readout" class="text-sm text-gray-900 mb-2">—</div>
                     <div class="flex gap-2">
                         <button type="button" onclick="sbAddPlaceHereMap()" class="flex-1 h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
                         <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">Cancel</button>
                     </div>
                 </div>` : `<div class="px-4 pb-3">
-                    <button type="button" onclick="sbStartAddPlaceMap()" class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place</button>
+                    <button type="button" id="sb-add-place-btn" onclick="sbStartAddPlaceMap()" class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place</button>
                 </div>`}
                 ${qlPanelOpen === 'map-' ? `<div class="px-4 pb-4" id="sb-add-place-panel">${qlPanelHtml('map-')}</div>` : ''}
                 <div id="planned-route-toolbar-slot"></div>
@@ -21623,8 +21620,6 @@ if (!openMap) {
                 </div>
             </div>
 
-            <!-- Quick Log: its own panel below the Map card, as in Detekta (V2.021) -->
-            ${buildQuickFormHtml(openMap)}
 
 <!-- Map Layers -->
 <div id="map-layers-details" class="bg-white rounded-xl shadow-sm border border-gray-200 mb-3 overflow-hidden">
@@ -25049,28 +25044,18 @@ function setQuickLogMin(on) {
     refreshCompassPanels();
 }
 function buildQuickFormHtml(openMap, p = '', panel = false) {
-    // V2.020: Quick Log is only an optional name, Photo and Save place.
-    // Type, rating and status are details for the place card afterwards.
-    if (!panel && qlPanelOpen) return '';          // one copy at a time (full-screen or Explore panel is open)
-    if (quickLogMin && !panel) {
-        return `<div class="bg-green-50 px-3 py-1 rounded-xl shadow-sm border border-green-200 mb-2 flex items-center gap-2 cursor-pointer select-none"
-                     onclick="setQuickLogMin(false)" title="Show the Quick Log form">
-            <i class="fas fa-map-pin text-green-600"></i>
-            <span class="text-sm font-semibold text-green-800 flex-1">Quick Log a Place</span>
-            <span class="w-9 h-9 flex items-center justify-center text-green-700"><i class="fas fa-chevron-down"></i></span>
-        </div>`;
-    }
+    // V1.35: the one Add a place form (Map crosshair 'map-', Explore 'ex-').
+    // There is no Quick Log panel on the Map any more.
+    if (!panel) return '';
     return `<div class="bg-green-50 px-3 pt-3 pb-3 rounded-xl shadow-sm border border-green-200 mb-2">
         <div class="flex items-center gap-2 mb-2 pb-2 border-b border-green-200">
             <i class="fas fa-map-pin text-green-600"></i>
             <span class="flex-1 min-w-0 leading-tight">
-                <span class="block text-sm font-semibold text-green-800 truncate">${(p === 'ex-' || p === 'map-') ? 'Add a place here' : 'Quick Log a Place'}</span>
-                <span class="block text-xs text-green-600 truncate">${p === 'ex-' ? 'at the crosshair, into your open plan' : (p === 'map-' ? 'at the crosshair, into your open plan' : 'at your GPS position, into your open plan')}</span>
+                <span class="block text-sm font-semibold text-green-800 truncate">Add a place here</span>
+                <span class="block text-xs text-green-600 truncate">at the crosshair, into your open plan</span>
             </span>
-            ${panel ? `<button type="button" onclick="closeQlPanel()" title="Close"
-                    class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-green-700 hover:bg-green-100 flex-none"><i class="fas fa-times"></i></button>`
-            : `<button type="button" onclick="setQuickLogMin(true)" title="Shrink the Quick Log form"
-                    class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-green-700 hover:bg-green-100 flex-none"><i class="fas fa-chevron-up"></i></button>`}
+            <button type="button" onclick="closeQlPanel()" title="Close"
+                    class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-green-700 hover:bg-green-100 flex-none"><i class="fas fa-times"></i></button>
         </div>
         <div class="space-y-2">
             <input type="text" id="${p}quick-form-name" placeholder="Name (optional)"
@@ -25352,17 +25337,49 @@ function sbScrollToId(id) {
         if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 }
+function sbLiveGpsCoords() {
+    // A current fix only — never last-known coordinates dressed up as GPS.
+    if (typeof gpsLostWarning !== 'undefined' && gpsLostWarning) return null;
+    if (typeof lastGpsTimestamp !== 'undefined' && lastGpsTimestamp !== null
+        && Date.now() - lastGpsTimestamp > GPS_LOST_MS) return null;
+    const candidates = [
+        (typeof smoothedUserCoords !== 'undefined' ? smoothedUserCoords : null),
+        (typeof currentUserCoords !== 'undefined' ? currentUserCoords : null)
+    ];
+    const c = candidates.find(isUsableLatLon);
+    return c ? { lat: c.lat, lon: c.lon } : null;
+}
 function sbStartAddPlaceMap() {
     if (!sbRequireOpenPlanForAdd()) return;
     sbMapCrosshair = true; sbAddPlaceCoords = null;
-    refreshCompassPanels(); sbUpdateMapCrossReadout();
+    const gps = sbLiveGpsCoords();
+    sbMapCrosshairStart = gps ? 'gps' : 'centre';
+    refreshCompassPanels();
+    if (gps && typeof _mlMap !== 'undefined' && _mlMap && _mlMap.easeTo) {
+        // Centre the crosshair on the GPS fix; the user drags to adjust.
+        // Mark the view as the user's so GPS auto-fit does not pull it back.
+        try {
+            _mlUserInteracted = true;
+            const z = (typeof _mlMap.getZoom === 'function') ? _mlMap.getZoom() : 16;
+            _mlMap.easeTo({ center: [gps.lon, gps.lat], zoom: Math.max(z, 16), duration: 350 });
+        } catch (e) {}
+        setTimeout(sbUpdateMapCrossReadout, 400);
+    }
+    sbUpdateMapCrossReadout();
     sbScrollToId('sb-map-cross-panel');
+}
+function sbAddPlaceFromFullscreen() {
+    // Full-screen Map has no Quick Log any more: leave full screen and use
+    // the same Map crosshair, starting at the GPS position when there is a fix.
+    if (!sbRequireOpenPlanForAdd()) return;
+    try { exitMapFullscreen(false); } catch (e) {}
+    setTimeout(sbStartAddPlaceMap, 700);
 }
 function sbCancelMapCrosshair() {
     // V1.33.1: exit crosshair mode reliably — clear state, close the
     // add-place form if it is open, create nothing, and fully re-render
     // the Map page so crosshair, readout and buttons leave the screen.
-    sbMapCrosshair = false; sbAddPlaceCoords = null;
+    sbMapCrosshair = false; sbAddPlaceCoords = null; sbMapCrosshairStart = '';
     if (qlPanelOpen === 'map-') { qlPanelOpen = ''; if (qlP === 'map-') qlP = ''; }
     refreshCompassPanels();
 }
@@ -25410,7 +25427,7 @@ async function quickSaveFormPlace() {
     const ok = quickLogPlaceByCategory('', 'QUICK', opts);
     if (ok === false) return;
     _quickFormName = ''; _quickFormNotes = ''; _quickFormIntended = false; _quickFormType = '';
-    sbAddPlaceCoords = null; sbMapCrosshair = false;
+    sbAddPlaceCoords = null; sbMapCrosshair = false; sbMapCrosshairStart = '';
     _quickFormPhotoRef = null;
     if (qlPanelOpen && qlP === qlPanelOpen) closeQlPanel();
     else refreshCompassPanels();
