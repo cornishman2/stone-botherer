@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.61.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.62.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6438,7 +6438,7 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
-          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. Open the saved route to see the order again.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -28087,6 +28087,24 @@ function sbMonumentAt(lat,lon){for(const f of sbSmFeatures.values()){for(const p
    tap queries (drawn transparent to avoid double dots); stars and
    labels stay GL. Minimum visible size, then constant, at every zoom. */
 const sbDotFeats=new WeakMap();
+/* V1.62 (Laurence): an arrowhead on every section of a planned route,
+   pointing the way to go. Set past the middle, clear of the + handles. */
+function sbDrawRouteArrows(ctx,mp,kind){try{
+ if(kind==='pocket')return 0;
+ const open=sbOpenPlan();if(!open)return 0;
+ const d=typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign&&String(plannedRouteDesign.mapId)===String(open.id)?plannedRouteDesign:null;
+ const lines=[];
+ if(!(kind==='map'&&typeof showMapRoutes!=='undefined'&&!showMapRoutes))
+  (open.tracks||[]).forEach(r=>{if(r&&r.planned&&r.isVisible!==false&&!r.deleted&&!(d&&String(d.routeId)===String(r.id)))lines.push([r.points||[],routeDisplayColor(r)])});
+ if(d&&kind==='map')lines.push([plannedRouteDesignAllPoints(),d.color||'#15803d']);
+ let n=0;
+ lines.forEach(([pts,colour])=>{for(let i=1;i<pts.length;i++){
+  const a=mp.project([pts[i-1].lon,pts[i-1].lat]),b=mp.project([pts[i].lon,pts[i].lat]);
+  const len=Math.hypot(b.x-a.x,b.y-a.y);if(len<44)continue;
+  ctx.save();ctx.translate(a.x+(b.x-a.x)*0.66,a.y+(b.y-a.y)*0.66);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-7,-9);ctx.lineTo(-3,0);ctx.lineTo(-7,9);ctx.closePath();
+  ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.fillStyle=colour;ctx.fill();ctx.stroke();ctx.restore();n++}});
+ return n}catch(e){return 0}}
 function sbDrawDots(mp,kind){try{
  const host=mp.getContainer&&mp.getContainer();if(!host)return;
  let cv=host.querySelector(':scope > canvas.sb-dots');
@@ -28098,6 +28116,7 @@ function sbDrawDots(mp,kind){try{
  const dpr=Math.min(2,window.devicePixelRatio||1);
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ window.__sbArrows=sbDrawRouteArrows(ctx,mp,kind);
  if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces&&!sbDesignTrip()){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};return}
  const feats=sbDotFeats.get(mp)||[];const z=mp.getZoom();
  const rOrd=Math.max(3.5,Math.min(8,3.5+(z-8)*0.9));

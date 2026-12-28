@@ -51,3 +51,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.60: plan a route from a trip: choose the trip, tap its places in order; they are numbered in visiting order and joined with straight lines, ready to edit.
 
 - V1.61: the start and end of a saved planned route are places; bare-map ones are created as 'Start of …' / 'End of …' and tidied away with the route unless edited.
+
+- V1.62: arrowheads on each section of planned routes.
