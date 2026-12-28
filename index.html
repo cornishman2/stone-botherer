@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.40.2';         // change whenever you publish; header follows this
+const APP_VERSION = '1.41.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6227,7 +6227,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
         <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too. Your places have the same buttons as monuments — Mark visited, Plan route to here, Photo, Nearest parking, Favourite, Notes and the full-width Add/Remove button for the open plan — except the official Historic England record, which only a Scheduled Monument has. You can add as many photos as you like to a monument or a place: every photo is kept and shown, tap one to see it larger, and Delete removes only that one photo.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too. Tap a monument or one of your places in the Monuments list to expand it: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Plan route to here, the full-width Add/Remove button for the open plan, and Nearest parking last. Your places have the same buttons as monuments, except the official Historic England record, which only a Scheduled Monument has. You can add as many photos as you like to a monument or a place: every photo is kept and shown, tap one to see it larger, and Delete removes only that one photo.</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -26521,7 +26521,7 @@ function sbMonumentFilterFn(visits,favs){
  return m=>{
   if(scopeIds&&!scopeIds.has(String(m.id)))return false;
   if(!anyBox)return true;
-  return !!((sbChecks.visited&&visits[m.id])||(sbChecks.favourites&&favs[m.id])||(sbChecks.intended&&intendedIds.has(String(m.id))))}}
+  return !!((sbChecks.visited&&visits[m.id]&&visits[m.id].date)||(sbChecks.favourites&&favs[m.id])||(sbChecks.intended&&intendedIds.has(String(m.id))))}}
 function sbScopeChange(v){sbScopePlanId=v;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
 function sbCheckToggle(key,on){sbChecks[key]=!!on;
@@ -26581,10 +26581,52 @@ function sbEnsureOpenMap(force){try{if(!Array.isArray(maps))return null;let m=ma
  if(maps.length){if(!force)return null;maps[0].status='Open';if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();return maps[0]}
  m={id:'sb-main',name:'Stone Botherer',status:'Open',targets:[],tracks:[],finds:[],photos:[],photoData:'',dateCreated:new Date().toISOString()};
  maps.unshift(m);if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();return m}catch(e){return null}}
+
+/* V1.41 (Laurence): “Get rid of full details, it adds almost nothing.
+   Put what is in full details into the first panel. Put them into a
+   sensible order with sensible widths.” One body, used by the expanded
+   card in Monuments/Home and by the panel under the map on Map/Explore:
+   Photos first, before the buttons, then Notes, Mark visited/Favourite
+   as a pair, Centre Map/Plan route as a pair, Add/Remove plan full
+   width, Nearest parking last full width with its list underneath. */
+function sbPanelNotesEl(btn){const p=btn&&btn.closest?btn.closest('[data-sb-panel]'):null;
+ return p?p.querySelector('.sb-notes-input'):document.getElementById('sb-notes')}
+function sbParkingHtml(id){return `<button type="button" data-sb-parking-btn aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;width:100%;" onclick="sbToggleParking('${id}',this)"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i data-sb-parking-chev class="fas fa-chevron-down ml-1"></i></button></div>
+ <div data-sb-parking-slot style="display:none;"></div>`}
+function sbMonumentBodyHtml(m,photoSlotHtml){const v=sbVisits()[m.id]||{};const fav=!!sbFavs()[m.id];
+ return `${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
+ ${sbIntendedPlans(m.id).length?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${sbIntendedPlans(m.id).map(x=>escapeHtml(x.name||'Unnamed plan')).join(', ')}</p>`:''}
+ ${photoSlotHtml}
+ <label class="block text-sm font-bold mt-3">Notes<textarea class="sb-notes-input w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2" onchange="sbSaveMonumentNotes('${m.id}',this)">${escapeHtml(v.notes||'')}</textarea></label>
+ <div class="grid grid-cols-2 gap-2 mt-3">
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}',this)"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleFav('${m.id}')">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0284c7;" onclick="sbShowOnMap('${m.id}')">Centre Map</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
+ ${sbPlanButtonHtml(m)}
+ ${sbParkingHtml(m.id)}
+ <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
+ <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p>`}
+function sbUserBodyHtml(u,photoSlotHtml){const visited=u.status==='Visited';const fav=!!u.favourite;
+ return `${visited?`<p class="mt-2 font-bold text-green-700">✓ Visited</p>`:''}
+ ${u.intended?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${escapeHtml(u.planName||'Unnamed plan')}</p>`:''}
+ ${photoSlotHtml}
+ <label class="block text-sm font-bold mt-3">Notes<textarea class="sb-notes-input w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2" onchange="sbUserSaveNotes('${u.planId}','${u.placeId}',this)">${escapeHtml(u.notes||'')}</textarea></label>
+ <div class="grid grid-cols-2 gap-2 mt-3">
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbToggleUserVisited('${u.planId}','${u.placeId}',this)"><i class="fas fa-check mr-1"></i>${visited?'Mark not visited':'Mark visited'}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleUserFavourite('${u.planId}','${u.placeId}',this)">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0284c7;" onclick="sbShowUserPlaceOnMap('${u.planId}','${u.placeId}')">Centre Map</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbUserPlanRoute('${u.planId}','${u.placeId}',this)"><i class="fas fa-route mr-1"></i>Plan route to here</button>
+ ${sbUserPlanButtonHtml(u)}
+ ${sbParkingHtml('user:'+u.planId+':'+u.placeId)}
+ <p class="text-xs text-gray-500 mt-2">Your place — not a Scheduled Monument, so it has no list entry id and no red boundary.</p>`}
+function sbSaveMonumentNotes(id,el){const v=sbVisits();const entry=Object.assign({},v[id],{notes:el?el.value:''});
+ if(!entry.notes&&!entry.date&&!entry.photo&&!(Array.isArray(entry.photos)&&entry.photos.length))delete v[id];else v[id]=entry;
+ sbSaveVisits(v)}
 function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const d=pos?sbDist(pos.lat,pos.lon,m.lat,m.lon):null;
- const expanded=sbExpanded.has(m.id);const pc=v?'#15803d':'#7c3aed';
- const statusClass=v?'bg-gray-800 text-white':'bg-green-100 text-green-800';
- const statusIcon=v?'<i class="fas fa-check mr-1"></i>':'';
+ const expanded=sbExpanded.has(m.id);const pc=(v&&v.date)?'#15803d':'#7c3aed';
+ const statusClass=(v&&v.date)?'bg-gray-800 text-white':'bg-green-100 text-green-800';
+ const statusIcon=(v&&v.date)?'<i class="fas fa-check mr-1"></i>':'';
  return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${m.id}">
   <div class="flex items-center justify-between p-4 cursor-pointer select-none" onclick="sbToggleCard('${m.id}')">
    <div class="flex items-center space-x-2 min-w-0 flex-1">
@@ -26595,27 +26637,19 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
     </div>
    </div>
    <div class="flex items-center gap-2 ml-2 flex-shrink-0">
-    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${v?SB().doneCap:'Not '+SB().doneWord}</span></span>
+    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${(v&&v.date)?SB().doneCap:'Not '+SB().doneWord}</span></span>
     ${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${(Array.isArray(v.photos)&&v.photos[0])||m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
   </div>
-  ${expanded?`<div class="pc-body px-4 pb-4 pt-3" style="background:#faf5ea;">
-   <div class="grid grid-cols-3 gap-2">
-    <button type="button" onclick="sbOpenDetail('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold">Full details</button>
-    <button type="button" onclick="sbShowOnMap('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold">Centre Map</button>
-    <button type="button" onclick="sbToggleFav('${m.id}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md ${fav?'bg-red-500 hover:bg-red-600':'bg-amber-500 hover:bg-amber-600'} text-white text-xs sm:text-sm font-semibold">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
-   </div>
-   <div data-sb-card-photo="monument" data-sb-photo-id="${m.id}"></div>
-   ${sbFullNameHtml(m,'text-sm text-gray-700 mt-3')}
-   ${v&&v.notes&&v.notes.trim()!==m.name&&v.notes.trim()!==sbShort(m.name)?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(v.notes)}</p>`:''}
-   <button type="button" onclick="sbMarkVisited('${m.id}')" class="w-full mt-3 py-3 rounded-xl bg-green-600 text-white font-bold">${v?'Update visit':'Mark '+SB().doneWord}</button>
+  ${expanded?`<div class="pc-body px-4 pb-4 pt-3" data-sb-panel style="background:#faf5ea;">
+   ${sbMonumentBodyHtml(m,'<div data-sb-card-photo="monument" data-sb-photo-id="'+m.id+'"></div>')}
   </div>`:''}
  </div>`}
-function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.keys(visits).length;
- const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>!visits[m.id],1)[0]:null;
+function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.values(visits).filter(v=>v&&v.date).length;
+ const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>!(visits[m.id]&&visits[m.id].date),1)[0]:null;
  const nearMe=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,null,5):[];
- const recent=Object.entries(visits).sort((a,b)=>String(b[1].date).localeCompare(String(a[1].date))).slice(0,4).map(([id])=>sbById.get(id)).filter(Boolean);
+ const recent=Object.entries(visits).filter(([id,v])=>v&&v.date).sort((a,b)=>String(b[1].date).localeCompare(String(a[1].date))).slice(0,4).map(([id])=>sbById.get(id)).filter(Boolean);
  return `<div class="px-4 pt-4"><h2 class="text-2xl font-extrabold text-gray-900">${SB().appName}</h2>
  <p class="text-4xl font-extrabold mt-3">${total} <span class="text-lg font-bold text-gray-600">${SB().doneWord} of ${sbLoaded?sbList.length.toLocaleString('en-GB'):'…'}</span></p>
  ${near?`<div class="bg-white rounded-xl shadow p-4 mt-4"><p class="text-xs font-bold uppercase text-gray-500">Nearest ${SB().undoneWord}</p>
@@ -26675,16 +26709,8 @@ function sbUserPlaceCard(u,pos){
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
   </div>
-  ${expanded?`<div class="pc-body px-4 pb-4 pt-3" style="background:#faf5ea;">
-   <div class="grid grid-cols-3 gap-2">
-    <button type="button" onclick="sbOpenUserDetail('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold">Full details</button>
-    <button type="button" onclick="sbShowUserPlaceOnMap('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold">Centre Map</button>
-    <button type="button" onclick="sbToggleUserFavourite('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full inline-flex items-center justify-center px-2 py-3 rounded-md ${u.favourite?'bg-red-500 hover:bg-red-600':'bg-amber-500 hover:bg-amber-600'} text-white text-xs sm:text-sm font-semibold">${u.favourite?'♥ Unfavourite':'♡ Favourite'}</button>
-   </div>
-   <div data-sb-card-photo="user" data-sb-plan-id="${escapeHtml(String(u.planId))}" data-sb-place-id="${escapeHtml(String(u.placeId))}"></div>
-   <p class="text-sm text-gray-700 mt-3">Your place in ${escapeHtml(u.planName)} — not a Scheduled Monument, so it has no list entry id and no red boundary.</p>
-   ${u.notes?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(u.notes)}</p>`:''}
-   <button type="button" onclick="sbToggleUserVisited('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full mt-3 py-3 rounded-xl bg-green-600 text-white font-bold">${visited?'Mark not visited':'Mark visited'}</button>
+  ${expanded?`<div class="pc-body px-4 pb-4 pt-3" data-sb-panel style="background:#faf5ea;">
+   ${sbUserBodyHtml(u,'<div data-sb-card-photo="user" data-sb-plan-id="'+escapeHtml(String(u.planId))+'" data-sb-place-id="'+escapeHtml(String(u.placeId))+'"></div>')}
   </div>`:''}
  </div>`}
 function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=sbFavs();let rows=[];let total=sbLoaded?sbList.length:0;
@@ -26775,7 +26801,6 @@ function sbSearchInput(el){sbSearch=el.value;clearTimeout(window._sbST);window._
 function sbUpdateMonumentsList(){
  const list=document.getElementById('places-list');
  if(!list){render();return}
- const detail=document.getElementById('sb-detail');
  const tmp=document.createElement('div');tmp.innerHTML=sbMonumentsHtml();
  const nl=tmp.querySelector('#places-list');if(nl)list.innerHTML=nl.innerHTML;
  const nh=tmp.querySelector('#sb-list-heading'),h=document.getElementById('sb-list-heading');
@@ -26784,8 +26809,6 @@ function sbUpdateMonumentsList(){
  if(nc&&c)c.textContent=nc.textContent;
  const na=tmp.querySelector('#sb-filter-active'),a=document.getElementById('sb-filter-active');
  if(na&&a)a.style.display=na.style.display;
- if(detail){const card=(sbDetailId||sbUserDetail)?list.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]'):null;
-  if(card){list.insertBefore(detail,card.nextSibling);card.style.display='none';card.dataset.sbHiddenByDetail='1'}else list.appendChild(detail)}
  setTimeout(()=>{sbFillThumbs();sbFillCardPhotos()},0);
 }
 /* V1.11: Trekta pops a small card over the map (Tesco pin screenshot).
@@ -26814,13 +26837,13 @@ function sbPopupAnchor(mp,lngLat){
   return vert||horiz||'bottom';
  }catch(e){return 'bottom'}}
 function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
- const badge=v?SB().doneCap:'Not '+SB().doneWord;
- const badgeBg=v?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';const intended=sbIntendedPlansForOpen().indexOf(String(m.id))>=0;
+ const badge=(v&&v.date)?SB().doneCap:'Not '+SB().doneWord;
+ const badgeBg=(v&&v.date)?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';const intended=sbIntendedPlansForOpen().indexOf(String(m.id))>=0;
  const div=document.createElement('div');
  div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
  div.innerHTML=
   '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;padding-right:14px;">'+
-  '<div style="width:24px;height:24px;border-radius:50%;background:'+(v?'#15803d':'#7c3aed')+';border:2px solid '+badgeBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+
+  '<div style="width:24px;height:24px;border-radius:50%;background:'+((v&&v.date)?'#15803d':'#7c3aed')+';border:2px solid '+badgeBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+
   '<i class="fas fa-landmark" style="font-size:10px;color:#fff;"></i></div>'+
   '<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(m.name,m.id))+'</div></div>'+
   '<div style="font-size:12px;color:#222;margin-bottom:4px;line-height:1.3;overflow-wrap:break-word;">'+escapeHtml(m.name)+'</div>'+
@@ -26849,7 +26872,12 @@ function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefin
  sbPopup._sbSm={name:name,link:link}}
 function sbSmCardFromPopup(){const d=sbPopup&&sbPopup._sbSm;sbClosePopup();if(d)sbSmCard(d.name,d.link)}
 function sbOpenDetailFromPopup(id){sbClosePopup();sbOpenDetail(id)}
-function sbOpenDetail(id){sbDetailId=id;sbSmDetail=null;sbUserDetail=null;sbRenderDetail(true)}
+function sbOpenDetail(id){if(currentPage==='Places'||currentPage==='Home'){sbCloseDetail();sbExpanded.add(String(id));render();
+  setTimeout(()=>{let card=document.querySelector('[data-sb-card-id="'+id+'"]');
+   if(!card){const m=sbById.get(String(id));sbSearch=m?m.name:'';sbScopePlanId='all';sbChecks.visited=sbChecks.favourites=sbChecks.intended=false;currentPage='Places';render();
+    setTimeout(()=>{card=document.querySelector('[data-sb-card-id="'+id+'"]');if(card)card.scrollIntoView({block:'start',behavior:'smooth'})},80);return}
+   card.scrollIntoView({block:'start',behavior:'smooth'})},80);return}
+ sbDetailId=id;sbSmDetail=null;sbUserDetail=null;sbRenderDetail(true)}
 /* V1.39.2: in Monuments the detail panel replaces its list card —
    never card plus panel, which looked like two copies of the place.
    Collapsing the panel closes it and the card comes back. */
@@ -26876,18 +26904,10 @@ function sbPlaceDetailPanel(el,scroll){
  if(currentPage==='Compass'){const mc=document.getElementById('place-map-container');
   if(mc&&mc.parentNode){mc.parentNode.insertBefore(el,mc.nextSibling);
    if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
- if(sbDetailId||sbUserDetail){const card=document.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]');
-  if(card&&card.parentNode){card.parentNode.insertBefore(el,card.nextSibling);card.style.display='none';card.dataset.sbHiddenByDetail='1';
-   if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
- const app=document.getElementById('app-content');
- if(app){app.appendChild(el);
-  if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}
  return false}
-/* V1.40.2 (Laurence): Photos only in the first view. In Monuments
-   and Home the expanded card is the first view and carries Photos,
-   so Full details does not repeat them. On Map/Explore the detail
-   panel under the map is the first view, so Photos stay there. */
-function sbDetailShowsPhotos(){return currentPage==='Compass'||currentPage==='Explore'}
+/* V1.41: no Full details. In Monuments/Home the expanded card is the
+   one panel; on Map/Explore this panel under the map is. Same body,
+   Photos before the buttons in both. */
 function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(!m)return;const v=sbVisits()[m.id]||{};const pos=sbPos();
  /* V1.37.2 (Laurence): Nearest parking is the last button in the panel,
    with its expanded list directly underneath it; Add/Remove sits above
@@ -26901,20 +26921,9 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
  <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''} · List entry ${m.id}</p></div>
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${v.date?'#15803d':'#7c3aed'};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
- <div id="sb-detail-body">
- ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
- ${sbIntendedPlans(m.id).length?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${sbIntendedPlans(m.id).map(x=>escapeHtml(x.name||'Unnamed plan')).join(', ')}</p>`:''}
- ${sbDetailShowsPhotos()?'<div id="sb-photo-slot"></div>':''}
- <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2">${escapeHtml(v.notes||'')}</textarea></label>
- <div class="grid grid-cols-2 gap-2 mt-3">
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
- ${sbPlanButtonHtml(m)}
- <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
- <div id="sb-parking" style="display:none;"></div>
- <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
- <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div></div>`;
- if(!sbPlaceDetailPanel(el,scroll))return;if(sbDetailShowsPhotos())sbShowPhoto(m.id);
+ <div id="sb-detail-body" data-sb-panel>
+ ${sbMonumentBodyHtml(m,'<div id="sb-photo-slot"></div>')}</div></div>`;
+ if(!sbPlaceDetailPanel(el,scroll))return;sbShowPhoto(m.id);
  if(leftFs)setTimeout(()=>{if(sbDetailId===m.id&&!document.getElementById('sb-detail'))sbRenderDetail(true)},550)}
 
 /* V1.36 (Laurence): “Places should have the same buttons as the
@@ -26932,53 +26941,55 @@ function sbFindUserPlace(planId,placeId){
  if(!c)return null;
  return{plan:plan,t:t,lat:c.lat,lon:c.lon,
   id:'user:'+plan.id+':'+t.id,name:t.description||'Unnamed place'}}
-function sbOpenUserDetail(planId,placeId){sbDetailId=null;sbSmDetail=null;
+function sbOpenUserDetail(planId,placeId){if(currentPage==='Places'||currentPage==='Home'){sbCloseDetail();
+  sbExpanded.add('user:user:'+planId+':'+placeId);render();
+  setTimeout(()=>{const card=document.querySelector('[data-sb-card-id="user:'+planId+':'+placeId+'"]');
+   if(card)card.scrollIntoView({block:'start',behavior:'smooth'})},80);return}
+ sbDetailId=null;sbSmDetail=null;
  sbUserDetail={planId:String(planId),placeId:String(placeId)};sbRenderUserDetail(true)}
 function sbOpenUserDetailFromPopup(planId,placeId){
  try{if(typeof _mlPopup!=='undefined'&&_mlPopup){_mlPopup.remove();_mlPopup=null}}catch(e){}
  sbClosePopup();sbOpenUserDetail(planId,placeId)}
 function sbUserRefresh(){
  const y=window.scrollY||0;
- const notes=(document.getElementById('sb-notes')||{}).value;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();
  else if(currentPage==='Home')render();
- if(sbUserDetail)sbRenderUserDetail(false);
+ else if(sbUserDetail)sbRenderUserDetail(false);
  try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map',true)}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore',true)}catch(e){}
- const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
  try{window.scrollTo(0,y)}catch(e){}}
 function sbUserSaveNotes(planId,placeId,el){const u=sbFindUserPlace(planId,placeId);if(!u)return;
- u.t.notes=el?el.value:((document.getElementById('sb-notes')||{}).value||'');
+ const ta=(el&&el.tagName==='TEXTAREA')?el:sbPanelNotesEl(el);
+ if(!ta)return;
+ u.t.notes=ta.value;
  u.t.dateLastChanged=Date.now();u.plan.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage()}
-function sbToggleUserVisited(planId,placeId){const u=sbFindUserPlace(planId,placeId);if(!u)return;
- sbUserSaveNotes(planId,placeId);
+function sbToggleUserVisited(planId,placeId,btn){const u=sbFindUserPlace(planId,placeId);if(!u)return;
+ sbUserSaveNotes(planId,placeId,btn);
  u.t.status=(u.t.status==='Visited')?'Not visited':'Visited';
  u.t.dateLastChanged=Date.now();u.plan.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage(u.t.status==='Visited'?'Marked visited.':'Marked not visited.','success');
- if(sbUserDetail&&String(sbUserDetail.placeId)===String(placeId))sbUserRefresh();
- else if(currentPage==='Places'||currentPage==='Home')render()}
-function sbToggleUserFavourite(planId,placeId){const u=sbFindUserPlace(planId,placeId);if(!u)return;
- sbUserSaveNotes(planId,placeId);
+ sbUserRefresh()}
+function sbToggleUserFavourite(planId,placeId,btn){const u=sbFindUserPlace(planId,placeId);if(!u)return;
+ sbUserSaveNotes(planId,placeId,btn);
  u.t.favourite=!u.t.favourite;
  u.t.dateLastChanged=Date.now();u.plan.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage(u.t.favourite?'♥ Added to Favourites':'Removed from Favourites','success');
- if(sbUserDetail&&String(sbUserDetail.placeId)===String(placeId))sbUserRefresh();
- else if(currentPage==='Places'||currentPage==='Home')render()}
-function sbToggleUserIntended(planId,placeId){const u=sbFindUserPlace(planId,placeId);if(!u)return;
+ sbUserRefresh()}
+function sbToggleUserIntended(planId,placeId,btn){const u=sbFindUserPlace(planId,placeId);if(!u)return;
  const open=sbOpenPlan();
  if(!open||String(open.id)!==String(planId)){
   /* Same rule as monuments: Add/Remove acts on the open plan only.
      This place belongs to another plan, so open that plan first. */
-  sbUserSaveNotes(planId,placeId);
-  const done=()=>{sbUserDetail={planId:String(planId),placeId:String(placeId)};sbRenderUserDetail(true)};
+  sbUserSaveNotes(planId,placeId,btn);
+  const done=()=>{if(currentPage==='Places'||currentPage==='Home'){sbExpanded.add('user:user:'+planId+':'+placeId);sbUserRefresh()}else{sbUserDetail={planId:String(planId),placeId:String(placeId)};sbRenderUserDetail(true)}};
   if(typeof openMap==='function'){Promise.resolve(openMap(planId)).then(done).catch(done)}
   else done();
   if(typeof showMessage==='function')showMessage('Opened your plan '+(u.plan.name||'')+'. Now add or remove this place.','info');
   return}
- sbUserSaveNotes(planId,placeId);
+ sbUserSaveNotes(planId,placeId,btn);
  u.t.intendedDestination=!sbIsIntended(u.t);
  u.t.dateLastChanged=Date.now();u.plan.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
@@ -27005,12 +27016,14 @@ async function sbShowUserPhoto(planId,placeId,slotArg){const slot=slotArg||docum
 function sbUserPlanButtonHtml(u){
  const open=sbOpenPlan();
  const base='grid-column:span 2;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;';
- if(!open||String(open.id)!==String(u.plan.id)){
-  const name=(u.plan.name||'Unnamed plan').trim()||'Unnamed plan';
+ const planId=u.planId||(u.plan&&u.plan.id),placeId=u.placeId||(u.t&&u.t.id);
+ const planName=u.planName||(u.plan&&u.plan.name)||'Unnamed plan';
+ if(!open||String(open.id)!==String(planId)){
+  const name=(planName||'Unnamed plan').trim()||'Unnamed plan';
   const planWord=/\bplan$/i.test(name)?'':' plan';
-  return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:#0f766e;${base}" onclick="sbToggleUserIntended('${u.plan.id}','${u.t.id}')"><i class="fas fa-folder-open mr-1"></i>Open my ${escapeHtml(name)}${planWord} first</button>`}
- const intended=sbIsIntended(u.t);
- return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:${intended?'#9a3412':'#0f766e'};${base}" onclick="sbToggleUserIntended('${u.plan.id}','${u.t.id}')"><i class="fas ${intended?'fa-minus':'fa-plus'} mr-1"></i>${escapeHtml(sbPlanButtonLabel(open,intended))}</button>`}
+  return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:#0f766e;${base}" onclick="sbToggleUserIntended('${planId}','${placeId}',this)"><i class="fas fa-folder-open mr-1"></i>Open my ${escapeHtml(name)}${planWord} first</button>`}
+ const intended=(u.intended!==undefined)?!!u.intended:sbIsIntended(u.t);
+ return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:${intended?'#9a3412':'#0f766e'};${base}" onclick="sbToggleUserIntended('${planId}','${placeId}',this)"><i class="fas ${intended?'fa-minus':'fa-plus'} mr-1"></i>${escapeHtml(sbPlanButtonLabel(open,intended))}</button>`}
 function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  if(!sbUserDetail)return;
  const u=sbFindUserPlace(sbUserDetail.planId,sbUserDetail.placeId);
@@ -27024,25 +27037,18 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  <p class="text-xs font-semibold uppercase mt-1" style="color:#15803d;">Your place · ${escapeHtml(t.type||'Something else')} · in ${escapeHtml(u.plan.name||'Unnamed plan')}</p>
  <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(u.lat,u.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,u.lat,u.lon))+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon)+' from you':''}</p></div>
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${pc};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
- <div id="sb-detail-body">
- ${visited?`<p class="mt-2 font-bold text-green-700">✓ Visited</p>`:''}
- ${sbIsIntended(t)?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${escapeHtml(u.plan.name||'Unnamed plan')}</p>`:''}
- ${sbDetailShowsPhotos()?'<div id="sb-photo-slot"></div>':''}
- <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2" onchange="sbUserSaveNotes('${u.plan.id}','${t.id}',this)">${escapeHtml(t.notes||'')}</textarea></label>
- <div class="grid grid-cols-2 gap-2 mt-3">
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbToggleUserVisited('${u.plan.id}','${t.id}')"><i class="fas fa-check mr-1"></i>${visited?'Mark not visited':'Mark visited'}</button>
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleUserFavourite('${u.plan.id}','${t.id}')">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;grid-column:span 2;width:100%;" onclick="sbUserPlanRoute('${u.plan.id}','${t.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
- ${sbUserPlanButtonHtml(u)}
- <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${u.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
- <div id="sb-parking" style="display:none;"></div>
- <p class="text-xs text-gray-500 mt-2">Your place — not a Scheduled Monument, so it has no list entry id and no red boundary.</p></div></div>`;
- if(!sbPlaceDetailPanel(el,scroll))return;if(sbDetailShowsPhotos())sbShowUserPhoto(u.plan.id,t.id);
+ <div id="sb-detail-body" data-sb-panel>
+ ${sbUserBodyHtml({planId:String(u.plan.id),placeId:String(t.id),planName:u.plan.name||'Unnamed plan',status:t.status,favourite:!!t.favourite,intended:sbIsIntended(t),notes:t.notes||''},'<div id="sb-photo-slot"></div>')}</div></div>`;
+ if(!sbPlaceDetailPanel(el,scroll))return;sbShowUserPhoto(u.plan.id,t.id);
  if(leftFs)setTimeout(()=>{if(sbUserDetail&&!document.getElementById('sb-detail'))sbRenderUserDetail(true)},550)}
 function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e.remove()}
-function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementById('sb-notes')||{}).value||'';
+function sbMarkVisited(id,btn){const v=sbVisits();const ta=sbPanelNotesEl(btn);
+ const notes=ta?ta.value:((v[id]&&v[id].notes)||'');
  v[id]=Object.assign({},v[id],{date:(v[id]&&v[id].date)||new Date().toISOString().slice(0,10),notes});sbSaveVisits(v);
- if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');sbRenderDetail(false);if(currentPage==='Home'||currentPage==='Places')render()}
+ if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');
+ if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();
+ else if(currentPage==='Home')render();
+ else if(sbDetailId===String(id))sbRenderDetail(false)}
 
 /* V1.23: the Plan is a layer over the map, not the map itself (Laurence).
    Monuments in an area show on the map whether or not they are on a plan.
@@ -27158,13 +27164,12 @@ function sbPlanButtonHtml(m){const open=sbOpenPlan();
  if(!open)return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:#0f766e;${base}" onclick="sbOpenPlanFirst()"><i class="fas fa-folder-open mr-1"></i>Open a plan first</button>`;
  const t=(open.targets||[]).find(t=>sbPlaceAtMonument(t,m));
  const intended=sbIsIntended(t);
- return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:${intended?'#9a3412':'#0f766e'};${base}" onclick="sbToggleOpenPlan('${m.id}')"><i class="fas ${intended?'fa-minus':'fa-plus'} mr-1"></i>${escapeHtml(sbPlanButtonLabel(open,intended))}</button>`}
-function sbToggleOpenPlan(id){const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return false}
- const notes=(document.getElementById('sb-notes')||{}).value;
+ return `<button type="button" class="py-3 px-3 rounded-xl text-white font-bold" style="background:${intended?'#9a3412':'#0f766e'};${base}" onclick="sbToggleOpenPlan('${m.id}',this)"><i class="fas ${intended?'fa-minus':'fa-plus'} mr-1"></i>${escapeHtml(sbPlanButtonLabel(open,intended))}</button>`}
+function sbToggleOpenPlan(id,btn){const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return false}
+ const ta0=sbPanelNotesEl(btn);if(ta0)sbSaveMonumentNotes(id,ta0);
  const m=sbById.get(id);
  const t=(open.targets||[]).find(t=>sbPlaceAtMonument(t,m));
  const done=sbIsIntended(t)?sbRemoveIntention(id,open.id):sbAddToMap(id,open.id);
- const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
  return done}
 function sbOpenPlanFirst(){sbCloseDetail();currentPage='Home';render();window.scrollTo(0,0);
  if(typeof showMessage==='function')showMessage('Open the plan you are using, then add the monument to it.','info')}
@@ -27181,14 +27186,12 @@ function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),
    the same detail element after its card. */
 function sbRefreshIntention(id){
  const y=window.scrollY||0;
- const notes=(document.getElementById('sb-notes')||{}).value;
- if(sbDetailId===String(id))sbRenderDetail(false);
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();
- else if(currentPage==='Home'){render();if(sbDetailId===String(id))sbRenderDetail(false)}
+ else if(currentPage==='Home')render();
+ else if(sbDetailId===String(id))sbRenderDetail(false);
  try{if(sbPopup&&sbPopup._sbId===String(id)){const m=sbById.get(String(id));if(m)sbPopup.setDOMContent(sbPopupDiv(m))}}catch(e){}
  try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map',true)}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore',true)}catch(e){}
- const ta=document.getElementById('sb-notes');if(ta&&notes!==undefined)ta.value=notes;
  try{window.scrollTo(0,y)}catch(e){}}
 function sbAddToMap(id,mapId){const m=sbById.get(id);const map=(Array.isArray(maps)?maps:[]).find(x=>String(x.id)===String(mapId));
  if(!m||!map)return false;
@@ -27217,8 +27220,8 @@ function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isA
  sbRefreshIntention(id);return true}
 /* Small Stone Botherer header above Trekta's Home: total + nearest unvisited.
    Trekta's layout below it is unchanged. */
-function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.keys(visits).length;
- const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>!visits[m.id],1)[0]:null;
+function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.values(visits).filter(v=>v&&v.date).length;
+ const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>!(visits[m.id]&&visits[m.id].date),1)[0]:null;
  return `<div class="px-4 pt-4"><div class="bg-white rounded-xl shadow p-4">
  <p class="text-2xl font-extrabold text-gray-900">${total} <span class="text-base font-bold text-gray-600">${SB().doneWord} of ${sbLoaded?sbList.length.toLocaleString('en-GB'):'…'}</span></p>
  ${near?`<p class="text-sm text-gray-700 mt-1">Nearest ${SB().undoneWord}: <strong>${escapeHtml(sbShort(near.m.name))}</strong>, ${sbFmtDist(near.d)} ${sbDir(pos.lat,pos.lon,near.m.lat,near.m.lon)}
@@ -27331,8 +27334,8 @@ function sbShowOnMap(id){const m=sbById.get(id);if(!m)return;sbCloseDetail();
   else centreMapOnPlace({description:sbShort(m.name),coordinates:m.lat+', '+m.lon},open,15.5);
  }).catch(()=>centreMapOnPlace({description:sbShort(m.name),coordinates:m.lat+', '+m.lon},open,15.5))}
 function sbPlanRoute(id){const m=sbById.get(id);if(!m)return;sbPlanRouteTo(sbShort(m.name),m.lat,m.lon)}
-function sbUserPlanRoute(planId,placeId){const u=sbFindUserPlace(planId,placeId);if(!u)return;
- sbUserSaveNotes(planId,placeId);sbPlanRouteTo(u.name,u.lat,u.lon)}
+function sbUserPlanRoute(planId,placeId,btn){const u=sbFindUserPlace(planId,placeId);if(!u)return;
+ sbUserSaveNotes(planId,placeId,btn);sbPlanRouteTo(u.name,u.lat,u.lon)}
 function sbPlanRouteTo(destName,destLat,destLon){sbCloseDetail();sbEnsureOpenMap(true);currentPage='Compass';render();
  setTimeout(()=>{try{if(typeof startPlannedRouteDesign==='function'){startPlannedRouteDesign();
   if(typeof plannedRouteDesign!=='undefined'&&plannedRouteDesign){plannedRouteDesign.name='Route to '+destName;
@@ -27499,9 +27502,9 @@ async function sbShowPhoto(id,slotArg){const slot=slotArg||document.getElementBy
 /* V1.40 (Laurence): “I think the photos should be on the first panel
    not in the extra details.” The expanded Monuments card (first panel)
    carries the Trekta Photos section for monuments and user places.
-   Full details replaces that card in the list, so only one Photos
-   section is ever visible and there is no duplicate entry; on Map and
-   Explore the detail panel is the first panel and keeps Photos. */
+   V1.41 removed Full details altogether: the expanded card is the
+   one panel, Photos before the buttons, and the Map/Explore panel
+   under the map uses the same body. */
 function sbFillCardPhotos(force){
  document.querySelectorAll('[data-sb-card-photo]').forEach(slot=>{
   if(slot.closest('[data-sb-hidden-by-detail="1"]'))return;
@@ -27567,8 +27570,9 @@ async function sbParkingFetch(m,radius){
 /* V1.13: Nearest parking expands and contracts like the other panels.
    Contracted: heading button only, chevron down. First expand fetches;
    contracting hides the list; re-expanding shows the kept results. */
-function sbToggleParking(id){const slot=document.getElementById('sb-parking');
- const btn=document.getElementById('sb-parking-btn');const chev=document.getElementById('sb-parking-chev');
+function sbToggleParking(id,btn){const panel=btn&&btn.closest?btn.closest('[data-sb-panel]'):null;
+ const slot=panel?panel.querySelector('[data-sb-parking-slot]'):document.querySelector('[data-sb-parking-slot]');
+ const chev=btn?btn.querySelector('[data-sb-parking-chev]'):null;
  if(!slot)return;
  const open=slot.style.display!=='none';
  if(open){slot.style.display='none';if(chev)chev.className='fas fa-chevron-down ml-1';
@@ -27576,17 +27580,18 @@ function sbToggleParking(id){const slot=document.getElementById('sb-parking');
  slot.style.display='';if(chev)chev.className='fas fa-chevron-up ml-1';
  if(btn)btn.setAttribute('aria-expanded','true');
  if(slot.dataset.loaded==='1'){slot.scrollIntoView({block:'nearest'});sbDetailMapResize();return}
- sbNearestParking(id)}
-function sbParkingRetry(id){const slot=document.getElementById('sb-parking');
- if(slot)slot.dataset.loaded='';sbNearestParking(id)}
-async function sbNearestParking(id){const m=sbParkingTarget(id);const slot=document.getElementById('sb-parking');
+ sbNearestParking(id,slot)}
+function sbParkingRetry(id,btn){const panel=btn&&btn.closest?btn.closest('[data-sb-panel]'):null;
+ const slot=panel?panel.querySelector('[data-sb-parking-slot]'):document.querySelector('[data-sb-parking-slot]');
+ if(slot)slot.dataset.loaded='';sbNearestParking(id,slot)}
+async function sbNearestParking(id,slot){const m=sbParkingTarget(id);slot=slot||document.querySelector('[data-sb-parking-slot]');
  if(!m||!slot)return;
  const cached=sbParkingCache[id];
  if(cached&&Date.now()-cached.at<600000){slot.innerHTML=sbParkingListHtml(m,cached.rows,cached.radius);slot.dataset.loaded='1';slot.scrollIntoView({block:'nearest'});return}
  if(typeof navigator!=='undefined'&&navigator.onLine===false){
   slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
    <p class="text-sm text-gray-700">Parking could not be checked — there is no signal. Check signs on the ground.</p>
-   <button type="button" class="mt-2 py-2 px-4 rounded-xl bg-sky-700 text-white font-bold" onclick="sbParkingRetry('${id}')">Try again</button></div>`;
+   <button type="button" class="mt-2 py-2 px-4 rounded-xl bg-sky-700 text-white font-bold" onclick="sbParkingRetry('${id}',this)">Try again</button></div>`;
   slot.dataset.loaded='1';return}
  slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
   <p class="text-sm text-gray-700">Looking for parking near ${escapeHtml(m.name)}…</p></div>`;
@@ -27594,13 +27599,11 @@ async function sbNearestParking(id){const m=sbParkingTarget(id);const slot=docum
  try{let radius=2000;let rows=await sbParkingFetch(m,radius);
   if(!rows.length){radius=5000;rows=await sbParkingFetch(m,radius)}
   sbParkingCache[id]={at:Date.now(),rows:rows,radius:radius};
-  if(sbDetailId===id||(sbUserDetail&&('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId)===id)){const s2=document.getElementById('sb-parking');
-   if(s2){s2.innerHTML=sbParkingListHtml(m,rows,radius);s2.dataset.loaded='1';s2.scrollIntoView({block:'nearest'})}}}
- catch(e){if(sbDetailId===id||(sbUserDetail&&('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId)===id)){const s2=document.getElementById('sb-parking');
-  if(s2){s2.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
+  if(slot.isConnected){slot.innerHTML=sbParkingListHtml(m,rows,radius);slot.dataset.loaded='1';slot.scrollIntoView({block:'nearest'})}}
+ catch(e){if(slot.isConnected){slot.innerHTML=`<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
    <p class="text-sm text-gray-700">Parking could not be checked just now. Check your signal and try again, and check signs on the ground.</p>
-   <button type="button" class="mt-2 py-2 px-4 rounded-xl bg-sky-700 text-white font-bold" onclick="sbParkingRetry('${id}')">Try again</button></div>`;
-   s2.dataset.loaded='1'}}}}
+   <button type="button" class="mt-2 py-2 px-4 rounded-xl bg-sky-700 text-white font-bold" onclick="sbParkingRetry('${id}',this)">Try again</button></div>`;
+   slot.dataset.loaded='1'}}}
 /* ---- Scheduled Monument red areas (Detekta V3.93 pattern) ---- */
 const SB_SM_SERVICE='https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/ArcGIS/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6/query';
 const SB_SM_MIN_ZOOM=11.5,sbSmTiles=new Map(),sbSmFeatures=new Map();let sbSmTimer=null;
@@ -27718,7 +27721,7 @@ function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{co
  (open&&open.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId&&t.intendedDestination)add(t.monumentId)})}catch(e){}return out}
 function sbMarkerFeature(m,visits,intendedIds,label){
  return{type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},
-  properties:{id:m.id,visited:!!visits[m.id],intended:intendedIds.has(m.id),
+  properties:{id:m.id,visited:!!(visits[m.id]&&visits[m.id].date),intended:intendedIds.has(m.id),
    label:label||'',sort:intendedIds.has(m.id)?0:1}}}
 /* V1.27: features for the one monument marker. Intended destinations in
    the open plan come first and are the only ones labelled, capped at the
