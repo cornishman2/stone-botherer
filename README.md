@@ -57,3 +57,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.63: Show/Hide position is remembered after a refresh.
 
 - V1.64: an open planned route lists its places in order, including start and end, with type and notes.
+
+- V1.65: while editing a route, tap a place to remove it or add it; tap a + first to choose the section; arrows redraw on every change.
