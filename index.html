@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.49.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.50.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26567,6 +26567,13 @@ let sbSort='nearest',sbAlpha=null;const sbExpanded=new Set();
 /* V1.29 (Laurence): Monuments Search & Filter — first the scope (All Plans
    or one selected plan), then Visited / Favourites / Intended tick boxes
    with OR logic. No box ticked shows everything in the chosen scope. */
+/* V1.50 (Laurence): Places starts with All Plans, never the open plan.
+   He simply turned Trig Points on and expected trig points in the list,
+   as monuments show; a plan scope left set to Redruth hid every trig
+   not in that plan. A plan scope applies only when he chooses a plan
+   here himself. Turning any layer ON switches the list back to All
+   Plans, so that kind of place shows in the list (nearest first)
+   without searching. Scope is not stored, so a fresh start is All. */
 let sbScopePlanId='all';
 const sbChecks={visited:false,favourites:false,intended:false};
 /* V1.42: castles, abbeys/priories and cathedrals from Historic England
@@ -26630,11 +26637,12 @@ function sbSyncCatControls(){
   const label=(SB_CATS.find(c=>c[0]===k)||[])[1]||k;
   b.classList.toggle('sb-layer-on',on);b.setAttribute('aria-pressed',String(on));
   b.innerHTML=sbLayerBtnInner(k,label,on)});
+ const scopeSel=document.getElementById('sb-scope-select');if(scopeSel)scopeSel.value=sbScopePlanId;
  document.querySelectorAll('[data-sb-cat-check]').forEach(c=>{
   const k=c.getAttribute('data-sb-cat-check'),on=!!sbCats[k];
   c.checked=on;
   const row=c.closest('[data-sb-cat-row]');if(row)row.classList.toggle('sb-cat-on',on)})}
-function sbCatToggle(key,on){sbCats[key]=!!on;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
+function sbCatToggle(key,on){sbCats[key]=!!on;if(on)sbScopePlanId='all';try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
  try{sbMarkerSig.clear()}catch(e){}
  sbSyncCatControls();
  /* On Map/Explore do not render(): that would rebuild the map under
@@ -26920,14 +26928,14 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                     <option value="all" ${sbScopePlanId==='all'?'selected':''}>All Plans</option>
                     ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
                 </select>
-                <p class="text-xs text-gray-500 mt-1">All Plans shows every place in England, plus your own places in any plan. A selected plan shows the places and your own places in that plan. Typing a search above searches all plans in England, whatever plan is chosen here; clear the search to return to the chosen plan.</p>
+                <p class="text-xs text-gray-500 mt-1">Places starts with All Plans: every place in England, plus your own places in any plan. Choose a plan here only if you want just that plan's places. Turning a layer on below switches back to All Plans, so that kind of place shows in the list. Typing a search above also searches all plans in England.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
                     ${SB_CATS.map(([k,label])=>`<label data-sb-cat-row="${k}" class="sb-cat-row sb-layer-${k}${sbCats[k]?' sb-cat-on':''}"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)">${sbCatIconSvg(k)}<span>${escapeHtml(label)}</span></label>`).join('')}
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: untick a kind to hide it in this list and on the map. Intended destinations in the open plan still show their star.</p>
+                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. Intended destinations in the open plan still show their star.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
