@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.41.4';         // change whenever you publish; header follows this
+const APP_VERSION = '1.41.5';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27663,6 +27663,17 @@ function sbDrawDots(mp,kind){try{
   drawn++}
  window.__sbDots={kind,zoom:+z.toFixed(2),rows:feats.length,drawn};
 }catch(e){}}
+/* V1.41.5: tap the dot you can see. Ordinary dots are drawn on the
+   canvas and their GL circle is transparent, so queryRenderedFeatures
+   cannot be relied on to find them. Hit-test the same features the
+   canvas drew, nearest first, with a finger-sized tolerance. */
+function sbDotAt(mp,pt){
+ const feats=sbDotFeats.get(mp)||[];let best=null,bestD=24;
+ for(const f of feats){const c=f.geometry&&f.geometry.coordinates;if(!c)continue;
+  const q=mp.project(c);const d=Math.hypot(q.x-pt[0],q.y-pt[1]);
+  const score=d-((f.properties&&f.properties.intended)?4:0);
+  if(d<=24&&(!best||score<bestD)){best=f;bestD=score}}
+ return best}
 const sbHooked=new WeakSet();
 function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
  const setup=()=>{try{if(mp.isStyleLoaded&&!mp.isStyleLoaded())return;
@@ -27739,6 +27750,10 @@ document.addEventListener('click',e=>{
   const canvas=mp.getCanvas(),r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
   const pt=[(e.clientX-r.left)*(canvas.clientWidth/r.width),(e.clientY-r.top)*(canvas.clientHeight/r.height)];
+  if(!(inMap&&typeof showMapPlaces!=='undefined'&&!showMapPlaces)){
+   const dot=sbDotAt(mp,pt);
+   if(dot){const mm=sbById.get(String(dot.properties.id));
+    if(mm){sbShowPopup(mp,mm,[mm.lon,mm.lat]);return}}}
   {const sbLayers=['sb-monuments','sb-monuments-star','sb-monuments-labels'].filter(l=>mp.getLayer(l));
    if(sbLayers.length){
     const hits=mp.queryRenderedFeatures([[pt[0]-14,pt[1]-14],[pt[0]+14,pt[1]+14]],{layers:sbLayers});
