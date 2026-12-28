@@ -447,14 +447,25 @@ return maplibregl$1;
   /* V1.43 (Laurence): layer buttons under the map, like Detekta's
      Plain/Satellite/Outdoor row. Pressed = coloured and ticked; several
      can be on at once. Whole labels, never squeezed: two to a row. */
-  .sb-layer-btn { min-height:52px; padding:8px 10px; border-radius:12px;
+  /* V1.47 (Laurence): smaller, icon only; long press shows the text.
+     Same compact row under Map/Explore and on both full-screen maps. */
+  .sb-layer-btn { position:relative; width:46px; height:46px; min-height:46px; padding:0; border-radius:13px;
       border:2px solid var(--sb-col,#6b7280); background:var(--sb-tint,#f3f4f6); color:#111827;
-      font-size:16px; font-weight:700; line-height:1.2; text-align:center;
-      overflow-wrap:break-word; display:flex; align-items:center; justify-content:center; gap:8px; }
-  .sb-layer-btn svg { width:24px; height:24px; flex:0 0 auto; color:var(--sb-col,#374151); }
+      display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+      touch-action:manipulation; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
+      box-shadow:0 2px 6px rgba(0,0,0,0.18); }
+  .sb-layer-btn svg { width:27px; height:27px; flex:0 0 auto; color:var(--sb-col,#374151); pointer-events:none; }
+  .sb-layer-tick { position:absolute; top:-6px; right:-6px; width:18px; height:18px; border-radius:50%;
+      background:#fff; color:var(--sb-col,#14532d); border:2px solid var(--sb-col,#14532d);
+      font-size:12px; font-weight:900; line-height:14px; text-align:center; pointer-events:none; }
+  .sb-layer-tip { display:none; position:absolute; bottom:calc(100% + 9px); left:50%; transform:translateX(-50%);
+      background:#111827; color:#fff; font-size:15px; font-weight:700; line-height:1.2;
+      padding:7px 11px; border-radius:9px; white-space:nowrap; z-index:80; pointer-events:none;
+      box-shadow:0 3px 10px rgba(0,0,0,0.35); }
+  .sb-layer-btn.sb-show-tip .sb-layer-tip { display:block; }
+  html.hc .sb-layer-tip { background:#000 !important; color:#fff !important; border:2px solid #fff !important; }
   .sb-layer-btn.sb-layer-on { background:var(--sb-col,#14532d); color:#fff; border-color:var(--sb-col,#14532d); }
   .sb-layer-btn.sb-layer-on svg { color:#fff; }
-  .sb-layer-btn.sb-layer-wide { grid-column:1 / -1; }
   .sb-layer-scheduled { --sb-col:#b91c1c; --sb-tint:#fef2f2; }
   .sb-layer-castle { --sb-col:#1d4ed8; --sb-tint:#eff6ff; }
   .sb-layer-abbey { --sb-col:#15803d; --sb-tint:#f0fdf4; }
@@ -1485,7 +1496,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.46.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.47.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -2940,6 +2951,9 @@ function renderFsControls() {
             ${btn('fsFitAll()', '<i class="fas fa-expand-arrows-alt"></i>', 'Show everything')}
             ${btn('exploreFromMap()', '<i class="fas fa-binoculars"></i>', 'Explore from here')}
             ${mapLockBtnHtml('', true)}
+        </div>
+        <div style="position:fixed;left:8px;right:8px;bottom:calc(124px + env(safe-area-inset-bottom));z-index:47;${designing ? 'display:none;' : ''}">
+            ${typeof sbLayerButtonsHtml === 'function' ? sbLayerButtonsHtml('map-fullscreen') : ''}
         </div>
         <div style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;${designing ? 'display:none;' : ''}" class="flex gap-2">
             <button type="button" onclick="sbAddPlaceFromFullscreen()" class="fs-ctl flex-1 min-w-0 h-12 px-2 rounded-xl font-extrabold text-sm"><i class="fas fa-map-pin mr-1"></i> ADD A PLACE</button>
@@ -26568,13 +26582,25 @@ const SB_CAT_ICONS={
  trig:'<path d="M12 4 L21 20 H3 Z"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/>'};
 function sbLayerBtnInner(k,label,on){
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SB_CAT_ICONS[k]||'')+'</svg>'
-  +'<span>'+(on?'✓ ':'')+escapeHtml(label)+'</span>'}
+  +(on?'<span class="sb-layer-tick" aria-hidden="true">✓</span>':'')
+  +'<span class="sb-layer-tip" aria-hidden="true">'+escapeHtml(label)+'</span>'}
 function sbLayerButtonsHtml(where){
- return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;box-sizing:border-box">'
-  +SB_CATS.map(([k,label])=>'<button type="button" data-sb-cat-btn="'+k+'" aria-pressed="'+(!!sbCats[k])+'" '
-   +'onclick="sbCatButtonToggle(\''+k+'\')" class="sb-layer-btn sb-layer-'+k+(k==='trig'?' sb-layer-wide':'')+(sbCats[k]?' sb-layer-on':'')+'">'
-   +sbLayerBtnInner(k,label,!!sbCats[k])+'</button>').join('')
-  +'</div>'}
+ return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers. Tap to turn a layer on or off. Long press for its name." style="display:flex;gap:10px;justify-content:center;width:100%;box-sizing:border-box">'
+ +SB_CATS.map(([k,label])=>'<button type="button" data-sb-cat-btn="'+k+'" aria-pressed="'+(!!sbCats[k])+'" aria-label="'+escapeHtml(label)+'" title="'+escapeHtml(label)+'" '
+  +'onpointerdown="sbLayerPressStart(this,event)" onpointerup="sbLayerPressEnd(this)" onpointercancel="sbLayerPressEnd(this)" onpointerleave="sbLayerPressEnd(this)" oncontextmenu="return false" '
+  +'onclick="sbCatButtonClick(this,\''+k+'\')" class="sb-layer-btn sb-layer-'+k+(sbCats[k]?' sb-layer-on':'')+'">'
+  +sbLayerBtnInner(k,label,!!sbCats[k])+'</button>').join('')
+ +'</div>'}
+/* Long press (450ms) shows the layer name and must not toggle;
+   a short tap toggles. Release hides the name. */
+function sbLayerPressStart(el,ev){
+ try{el._sbLong=false;clearTimeout(el._sbTimer);
+  el._sbTimer=setTimeout(()=>{el._sbLong=true;el.classList.add('sb-show-tip')},450)}catch(e){}}
+function sbLayerPressEnd(el){
+ try{clearTimeout(el._sbTimer);el.classList.remove('sb-show-tip')}catch(e){}}
+function sbCatButtonClick(el,key){
+ if(el&&el._sbLong){el._sbLong=false;return}
+ sbCatButtonToggle(key)}
 function sbCatButtonToggle(key){sbCatToggle(key,!sbCats[key])}
 function sbFindMonument(id,cat){return (cat&&sbByKey.get(cat+':'+String(id)))||sbById.get(String(id))||null}
 /* Keep every copy of the switches in step without rebuilding the page:
