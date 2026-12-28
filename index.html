@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.33.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.33.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -21602,7 +21602,7 @@ if (!openMap) {
                         <div style="position:absolute;top:21px;left:0;height:2px;width:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
                     </div>` : ''}
                 </div>` : ''}
-                ${sbMapCrosshair ? `<div class="px-4 pb-3">
+                ${sbMapCrosshair ? `<div class="px-4 pb-3" id="sb-map-cross-panel">
                     <p class="text-sm font-semibold text-gray-800 mb-1">Drag the map so the crosshair is on the place.</p>
                     <div id="sb-map-cross-readout" class="text-sm text-gray-900 mb-2">—</div>
                     <div class="flex gap-2">
@@ -21612,7 +21612,7 @@ if (!openMap) {
                 </div>` : `<div class="px-4 pb-3">
                     <button type="button" onclick="sbStartAddPlaceMap()" class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place</button>
                 </div>`}
-                ${qlPanelOpen === 'map-' ? `<div class="px-4 pb-4">${qlPanelHtml('map-')}</div>` : ''}
+                ${qlPanelOpen === 'map-' ? `<div class="px-4 pb-4" id="sb-add-place-panel">${qlPanelHtml('map-')}</div>` : ''}
                 <div id="planned-route-toolbar-slot"></div>
                 <div id="map-canvas-controls" class="px-4 pb-4" style="${mapCanvasExpanded ? '' : 'display:none'}">
                     <p class="text-[10px] leading-tight text-gray-500 text-center mt-2">
@@ -24801,7 +24801,10 @@ function qlPos() {
 }
 function qlRefresh() {
     if (qlP === 'fs-') renderFsControls();
-    else if (qlP === 'ex-' || qlP === 'map-') render();
+    else if (qlP === 'ex-') render();
+    // V1.33.1: on the Map page plain render() only updates map layers and
+    // skips the page HTML, so panels never appear or disappear. Use the
+    // full compass re-render, which keeps the MapLibre map alive.
     else refreshCompassPanels();
 }
 function openQlPanel(p) {
@@ -25346,12 +25349,26 @@ function sbStartAddPlaceExplore() {
     _quickFormIntended = true;
     openQlPanel('ex-');
 }
+function sbScrollToId(id) {
+    requestAnimationFrame(() => {
+        const el = document.getElementById(id);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+}
 function sbStartAddPlaceMap() {
     if (!sbRequireOpenPlanForAdd()) return;
     sbMapCrosshair = true; sbAddPlaceCoords = null;
-    render(); sbUpdateMapCrossReadout();
+    refreshCompassPanels(); sbUpdateMapCrossReadout();
+    sbScrollToId('sb-map-cross-panel');
 }
-function sbCancelMapCrosshair() { sbMapCrosshair = false; sbAddPlaceCoords = null; render(); }
+function sbCancelMapCrosshair() {
+    // V1.33.1: exit crosshair mode reliably — clear state, close the
+    // add-place form if it is open, create nothing, and fully re-render
+    // the Map page so crosshair, readout and buttons leave the screen.
+    sbMapCrosshair = false; sbAddPlaceCoords = null;
+    if (qlPanelOpen === 'map-') { qlPanelOpen = ''; if (qlP === 'map-') qlP = ''; }
+    refreshCompassPanels();
+}
 function sbUpdateMapCrossReadout() {
     const el = document.getElementById('sb-map-cross-readout');
     if (!el || typeof _mlMap === 'undefined' || !_mlMap || !_mlMap.getCenter) return;
@@ -25365,7 +25382,8 @@ function sbAddPlaceHereMap() {
     sbAddPlaceCoords = { lat: c.lat, lon: c.lng };
     _quickFormIntended = true;
     qlP = 'map-'; qlPanelOpen = 'map-';
-    render();
+    refreshCompassPanels();
+    sbScrollToId('sb-add-place-panel');
 }
 async function quickSaveFormPlace() {
     const nameEl = qlEl('quick-form-name');
