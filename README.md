@@ -63,3 +63,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.66: moving a place off a trip offers to take it off that trip's route.
 
 - V1.67: additions to a saved route go between its start and finish; taking off the start or finish lets the next tap replace it.
+
+- V1.68: saving a trip's route updates the trip on the places added or removed.

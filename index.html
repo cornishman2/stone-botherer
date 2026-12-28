@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.67.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.68.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6439,7 +6439,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-star"></i> Trips</h3>
         <div class="text-sm text-gray-700 space-y-2">
-          <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. If it is on that trip’s route, the app asks whether to take it off the route too. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
+          <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. If it is on that trip’s route, the app asks whether to take it off the route too. Saving a trip’s route does the reverse: places added join the trip (not the start or finish), places taken off become Want to visit, and one on another trip is moved only if you agree. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
           <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card, tap Edit, then Edit route points on map. Tap a place on the line to take it off (bends either side of it go too). Tap a place that is not on the line to add it to the nearest section, between the start and finish, or tap that section’s + first to choose. To change the start or finish, take it off and tap the new one, or drag it. Undo reverses a change. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
         </div>
@@ -20538,6 +20538,7 @@ function savePlannedRouteDesign() {
     const points = plannedRouteDesignAllPoints().map(p => Object.assign({ time: null, lat: p.lat, lon: p.lon, accuracy: null, alt: null }, p.place ? { place: p.place } : {}));
     let route = plannedRouteDesign.routeId
         ? map.tracks.find(t => t && String(t.id) === String(plannedRouteDesign.routeId)) : null;
+    const before = route && Array.isArray(route.points) ? route.points.slice() : [];
     if (route) {
         route.name = plannedRouteDesign.name;
         route.type = plannedRouteDesign.type;
@@ -20559,12 +20560,17 @@ function savePlannedRouteDesign() {
     route.recordedTimes = false;
     route.isRecording = false;
     const madeEnds = sbSyncRouteEnds(map, route);
+    const tripSync = sbSyncTripWithRoute(map, route, before);
     map.dateLastChanged = Date.now();
     const name = route.name, dist = plannedRouteDistanceText(points);
     endPlannedRouteDesign();
     routesPanelExpanded = true;
     saveMapsToLocalStorage();
-    showMessage(`Planned route “${name}” saved in this plan (${dist}). It is a plan, not a journey.` + (madeEnds ? ' ' + (madeEnds === 1 ? 'A place was' : 'Two places were') + ' added for the start and end.' : ''), 'success');
+    showMessage(`Planned route “${name}” saved in this plan (${dist}). It is a plan, not a journey.` + (madeEnds ? ' ' + (madeEnds === 1 ? 'A place was' : 'Two places were') + ' added for the start and end.' : '')
+        + (tripSync.added ? ` ${tripSync.added} added to Trip ${route.trip}.` : '')
+        + (tripSync.removed ? ` ${tripSync.removed} now Want to visit.` : ''), 'success');
+    sbAskMoveToTrip(map, route.trip, tripSync.move);
+    setTimeout(sbRedrawDots, 100);
     refreshCompassPanels();
 }
 function confirmPlannedRouteSelection(kind, index, dragging) {
@@ -27670,6 +27676,37 @@ function sbAskDropFromTrip(plan,oldTrip,newTrip,key,c,name){
   ()=>{const done=routes.filter(r=>sbDropFromRoute(plan,r,key,c)).length;
    plan.dateLastChanged=Date.now();if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
    showMessage(done?'Taken off the route.':'The route would have fewer than two points, so it was left. Delete it if you no longer need it.',done?'success':'info');
+   try{if(currentPage==='Compass')refreshCompassPanels()}catch(e){}try{refreshExploreRoutes()}catch(e){}sbRedrawDots()})}
+/* V1.68 (Laurence): saving a trip's route keeps the place records in step.
+   Places added join the trip (start and finish excepted); places taken off
+   become Want to visit; one on another trip is moved only if you agree. */
+function sbRouteKeys(plan,pts,inner){const out=new Map();
+ (pts||[]).forEach((p,i)=>{if(inner&&(i===0||i===pts.length-1))return;
+  const at=sbStopAt(plan,p,3);if(!at)return;
+  if(at.m)out.set('m:'+at.m.id,{m:at.m});else if(at.plan===plan&&!at.own.routeEnd)out.set('u:'+at.own.id,{own:at.own})});
+ return out}
+function sbTargetFor(plan,x,make){if(x.own)return x.own;
+ let t=(plan.targets||[]).find(t=>sbPlaceAtMonument(t,x.m));
+ if(!t&&make){t=sbMonumentPlace(x.m);t.intendedDestination=false;if(!Array.isArray(plan.targets))plan.targets=[];plan.targets.unshift(t)}
+ return t||null}
+function sbSetTargetTrip(t,n){t.intendedDestination=true;t.trip=n;t.dateLastChanged=Date.now()}
+function sbSyncTripWithRoute(plan,route,before){const trip=route.trip;const res={added:0,removed:0,move:[]};
+ if(!(trip>0))return res;
+ const was=sbRouteKeys(plan,before,false),now=sbRouteKeys(plan,route.points,false),inner=sbRouteKeys(plan,route.points,true);
+ inner.forEach((x,key)=>{if(was.has(key))return;const t=sbTargetFor(plan,x,true);const old=sbTripOf(t);
+  if(old===trip)return;
+  if(old>0)res.move.push({t,old,key,c:x.m?{lat:x.m.lat,lon:x.m.lon}:parseLatLonStr(t.coordinates),name:x.m?sbShort(x.m.name):(t.description||'Unnamed place')});
+  else{sbSetTargetTrip(t,trip);res.added++}});
+ was.forEach((x,key)=>{if(now.has(key))return;const t=sbTargetFor(plan,x,false);
+  if(t&&sbTripOf(t)===trip){sbSetTargetTrip(t,-1);res.removed++}});
+ return res}
+function sbAskMoveToTrip(plan,trip,move){if(!move.length||typeof showConfirmationModal!=='function')return;
+ const list=move.map(x=>escapeHtml(x.name)+' (on Trip '+x.old+')').join(', ');
+ showConfirmationModal('Move to Trip '+trip+'?',list+'. A place can only be on one trip. Yes moves '+(move.length===1?'it':'them')+' to Trip '+trip+', and off the old trip’s route. Cancel keeps the old trip; the new route still goes there.',
+  ()=>{move.forEach(x=>{sbSetTargetTrip(x.t,trip);
+    (plan.tracks||[]).filter(r=>r&&r.planned&&!r.deleted&&r.trip===x.old&&sbRouteHasPlace(plan,r,x.key,x.c)).forEach(r=>sbDropFromRoute(plan,r,x.key,x.c))});
+   plan.dateLastChanged=Date.now();if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+   showMessage('Moved to Trip '+trip+'.','success');
    try{if(currentPage==='Compass')refreshCompassPanels()}catch(e){}try{refreshExploreRoutes()}catch(e){}sbRedrawDots()})}
 function sbSetTrip(id,n,el){n=Number(n)||0;const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return}
  const ta=sbPanelNotesEl(el);if(ta)sbSaveMonumentNotes(id,ta);
