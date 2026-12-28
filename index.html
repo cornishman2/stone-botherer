@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.36.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.36.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26854,8 +26854,8 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
  ${sbShowBtn?`<button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#2563eb;" onclick="sbShowOnMap('${m.id}')"><i class="fas fa-map mr-1"></i>Show on map</button>`:''}
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
- <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
- <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;${sbShowBtn?'grid-column:span 2;':''}" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button>
+ <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;grid-column:span 2;width:100%;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
+ <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button>
  ${sbPlanButtonHtml(m)}</div>
  <div id="sb-parking" style="display:none;"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
@@ -26979,7 +26979,7 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleUserFavourite('${u.plan.id}','${t.id}')">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
  ${sbShowBtn?`<button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#2563eb;" onclick="sbShowUserPlaceOnMap('${u.plan.id}','${t.id}')"><i class="fas fa-map mr-1"></i>Show on map</button>`:''}
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;${sbShowBtn?'':'grid-column:span 1;'}" onclick="sbUserPlanRoute('${u.plan.id}','${t.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
- <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbUserPhoto('${u.plan.id}','${t.id}',this)"></label>
+ <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;grid-column:span 2;width:100%;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbUserPhoto('${u.plan.id}','${t.id}',this)"></label>
  <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${u.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button>
  ${sbUserPlanButtonHtml(u)}</div>
  <div id="sb-parking" style="display:none;"></div>
