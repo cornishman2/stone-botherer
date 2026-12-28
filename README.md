@@ -8,4 +8,4 @@ England only. A red area means the place is protected by law; it does not mean y
 
 Data: Scheduled Monuments © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors, ODbL.
 
-V1.33: Add a place anywhere — Explore crosshair or Map crosshair saves your own place (a rock outcrop, a layby) into the open plan only. User places never join the official Monuments list.
+V1.33: Add a place anywhere — Explore crosshair or Map crosshair saves your own place (a rock outcrop, a layby) into the open plan only. User places never join the official Monuments list; they show in the Monuments list marked “Your place”. V1.34: Type picker has expandable sections as in Trekta; V1.33.1: Map crosshair Cancel exits reliably and the Add panel scrolls into view.

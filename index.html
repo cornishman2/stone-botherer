@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.33.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.34.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6230,7 +6230,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
         <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>, drag the map under the crosshair, then tap <strong>Add a place here</strong>. Quick Log a Place records where you are standing, at your GPS position. All three use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they do not appear in Monuments search.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>, drag the map under the crosshair, then tap <strong>Add a place here</strong>. Quick Log a Place records where you are standing, at your GPS position. All three use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too.</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -25077,12 +25077,9 @@ function buildQuickFormHtml(openMap, p = '', panel = false) {
                    value="${qlEsc(_quickFormName)}"
                    oninput="_quickFormName=this.value"
                    class="w-full border border-gray-300 rounded-md p-2 text-base">
-            <label class="block text-sm font-semibold text-gray-700">Type
-            <select id="${p}quick-form-type" onchange="_quickFormType=this.value"
-                    class="w-full border border-gray-300 rounded-md p-2 text-base bg-white">
-                <option value="Something else" ${(!_quickFormType || _quickFormType === 'Something else') ? 'selected' : ''}>Something else</option>
-                ${Object.keys(PLACE_TYPE_CATEGORIES).map(cat => `<optgroup label="${qlEsc(cat)}">${PLACE_TYPE_CATEGORIES[cat].map(t => `<option value="${qlEsc(t)}" ${_quickFormType === t ? 'selected' : ''}>${qlEsc(t)}</option>`).join('')}</optgroup>`).join('')}
-            </select></label>
+            <div class="block text-sm font-semibold text-gray-700">Type
+            ${typePickerHtml(p + 'quick-form-type', 'place', _quickFormType || 'Something else', null, { onchange: '_quickFormType=this.value' })}
+            </div>
             <textarea id="${p}quick-form-notes" placeholder="Notes (optional)" rows="2"
                    oninput="_quickFormNotes=this.value"
                    class="w-full border border-gray-300 rounded-md p-2 text-base">${qlEsc(_quickFormNotes)}</textarea>
@@ -26562,6 +26559,61 @@ function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Obje
  ${nearMe.length?`<h3 class="font-extrabold mt-6 mb-2">Near me</h3>${nearMe.map(x=>sbCard(x.m,pos)).join('')}`:''}
  ${recent.length?`<h3 class="font-extrabold mt-6 mb-2">Recently ${SB().doneWord}</h3>${recent.map(m=>sbCard(m,pos)).join('')}`:''}
  <p class="text-xs text-gray-500 mt-6">England only. A red area means the place is protected by law; it does not mean you may enter. Check access, paths and signs on the ground.</p></div>`}
+
+/* V1.34 (Laurence): places the user added themselves are shown in the
+   Monuments list too, clearly marked "Your place" — never as a Scheduled
+   Monument, with no list entry id and no red boundary. Scope and the
+   Visited / Favourites / Intended OR boxes apply to them honestly. */
+function sbUserPlacesForList(){
+ const plan=sbScopePlan();
+ const plans=plan?[plan]:sbMapList();
+ const anyBox=sbChecks.visited||sbChecks.favourites||sbChecks.intended;
+ const q=sbSearch.trim().toLowerCase();
+ const out=[];
+ plans.forEach(pl=>(pl.targets||[]).forEach(t=>{
+  if(!t||t.deleted||t.monumentId)return;
+  const c=(typeof parseLatLonStr==='function')?parseLatLonStr(t.coordinates):null;
+  if(!c)return;
+  const u={kind:'user',id:'user:'+pl.id+':'+t.id,placeId:t.id,planId:pl.id,
+   planName:pl.name||'Unnamed plan',name:t.description||'Unnamed place',
+   type:t.type||'Something else',status:t.status||'Not visited',
+   favourite:!!t.favourite,intended:sbIsIntended(t),notes:t.notes||'',
+   lat:c.lat,lon:c.lon,coordinates:t.coordinates};
+  if(q&&!(u.name.toLowerCase().includes(q)||u.type.toLowerCase().includes(q)||u.planName.toLowerCase().includes(q)))return;
+  if(anyBox&&!((sbChecks.visited&&u.status==='Visited')||(sbChecks.favourites&&u.favourite)||(sbChecks.intended&&u.intended)))return;
+  out.push(u)}));
+ return out}
+function sbToggleUserCard(id){const k='user:'+id;if(sbExpanded.has(k))sbExpanded.delete(k);else sbExpanded.add(k);render()}
+function sbShowUserPlaceOnMap(planId,placeId){
+ const plan=(Array.isArray(maps)?maps:[]).find(m=>String(m.id)===String(planId));
+ const t=plan&&(plan.targets||[]).find(x=>String(x.id)===String(placeId));
+ if(!plan||!t)return;
+ centreMapOnPlace(t,plan,15.5)}
+function sbUserPlaceCard(u,pos){
+ const expanded=sbExpanded.has('user:'+u.id);
+ const d=pos?sbDist(pos.lat,pos.lon,u.lat,u.lon):null;
+ const visited=u.status==='Visited';
+ const pc=getPlaceTypeColour(u.type);
+ return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${escapeHtml(u.id)}">
+  <div class="flex items-center justify-between p-4 cursor-pointer select-none" onclick="sbToggleUserCard('${escapeHtml(u.id)}')">
+   <div class="flex items-center space-x-2 min-w-0 flex-1">
+    <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas ${getPlaceTypeIcon(u.type)} text-lg"></i></span>
+    <div class="min-w-0">
+     <h3 class="text-lg font-bold text-gray-800 truncate">${u.intended?'<span class="text-amber-500 mr-1" title="Intended destination">★</span>':''}${u.favourite?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(u.name)}</span></h3>
+     <p class="text-xs text-gray-500"><span class="font-bold" style="color:#15803d;">Your place</span> · ${escapeHtml(u.type)} · in ${escapeHtml(u.planName)}${typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(u.lat,u.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon):''}</p>
+    </div>
+   </div>
+   <div class="flex items-center gap-2 ml-2 flex-shrink-0">
+    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${visited?'bg-gray-800 text-white':'bg-green-100 text-green-800'}">${visited?'<i class="fas fa-check mr-1"></i>':''}<span>${visited?'Visited':'Not visited'}</span></span>
+    <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
+   </div>
+  </div>
+  ${expanded?`<div class="pc-body px-4 pb-4 pt-3" style="background:#faf5ea;">
+   <p class="text-sm text-gray-700">Your place in ${escapeHtml(u.planName)} — not a Scheduled Monument, so it has no list entry id and no red boundary.</p>
+   ${u.notes?`<p class="text-sm text-gray-600 mt-1">${escapeHtml(u.notes)}</p>`:''}
+   <button type="button" onclick="sbShowUserPlaceOnMap('${escapeHtml(String(u.planId))}','${escapeHtml(String(u.placeId))}')" class="w-full mt-3 inline-flex items-center justify-center px-2 py-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-sm font-semibold">Centre Map</button>
+  </div>`:''}
+ </div>`}
 function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=sbFavs();let rows=[];let total=sbLoaded?sbList.length:0;
  const filterFn=sbMonumentFilterFn(visits,favs);
  if(sbLoaded){const q=sbSearch.trim().toLowerCase();
@@ -26576,8 +26628,15 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
    total=sbList.reduce((n,m)=>n+(filterFn(m)?1:0),0)}
   else{if(!sbAlpha)sbAlpha=sbList.slice().sort((a,b)=>a.name.localeCompare(b.name));
    rows=sbAlpha.filter(filterFn);total=rows.length;rows=rows.slice(0,100)}}
+ const userRows=sbUserPlacesForList();
+ const userTotal=userRows.length;
+ let items=rows.map(m=>({kind:'monument',m:m,name:m.name,lat:m.lat,lon:m.lon}))
+   .concat(userRows.map(u=>({kind:'user',u:u,name:u.name,lat:u.lat,lon:u.lon})));
+ if(pos&&sbSort==='nearest')items.sort((a,b)=>sbDist(pos.lat,pos.lon,a.lat,a.lon)-sbDist(pos.lat,pos.lon,b.lat,b.lon));
+ else items.sort((a,b)=>a.name.localeCompare(b.name));
+ items=items.slice(0,100);
  const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||sbChecks.intended);
- const listHeading=SB().placeWord+' ('+rows.length.toLocaleString('en-GB')+' of '+total.toLocaleString('en-GB')+')';
+ const listHeading=SB().placeWord+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
  const emptyMsg=active?'No '+SB().placeWord.toLowerCase()+' match the current filter.':'Loading the '+SB().placeWord.toLowerCase()+' list…';
  const filterBarHtml=`
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden">
@@ -26602,7 +26661,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                     <option value="all" ${sbScopePlanId==='all'?'selected':''}>All Plans</option>
                     ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
                 </select>
-                <p class="text-xs text-gray-500 mt-1">All Plans shows every monument in England. A selected plan shows the monuments in that plan.</p>
+                <p class="text-xs text-gray-500 mt-1">All Plans shows every monument in England, plus your own places in any plan. A selected plan shows the monuments and your places in that plan.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
@@ -26630,9 +26689,9 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
   <h2 class="text-3xl font-bold text-primary mb-2">${SB().placeWord}</h2>
   ${filterBarHtml}
   <h3 id="sb-list-heading" class="text-2xl font-bold text-gray-700 mb-3 mt-4">${listHeading}</h3>
-  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?total.toLocaleString('en-GB')+' '+(total===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(sbScopePlan()?' in '+escapeHtml(sbScopePlan().name||'the selected plan'):' in England')+'. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+rows.length+'.':'Loading…'}</p>
+  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?total.toLocaleString('en-GB')+' '+(total===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(sbScopePlan()?' in '+escapeHtml(sbScopePlan().name||'the selected plan'):' in England')+(userTotal?' and '+userTotal.toLocaleString('en-GB')+' of your '+(userTotal===1?'place':'places'):'')+'. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+items.length+'.':'Loading…'}</p>
   <div id="places-list" class="space-y-4">
-   ${rows.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):rows.map(m=>sbCard(m,pos)).join('')}
+   ${items.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):items.map(it=>it.kind==='user'?sbUserPlaceCard(it.u,pos):sbCard(it.m,pos)).join('')}
   </div>
  </div>`}
 
