@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.48.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.49.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26644,10 +26644,19 @@ function sbCatToggle(key,on){sbCats[key]=!!on;try{localStorage.setItem('sb_cats'
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbSmVisibility(_mlMap);sbMapMoved(_mlMap,'map',true)}}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap){sbSmVisibility(exploreMap);sbMapMoved(exploreMap,'explore',true)}}catch(e){}
  try{sbExploreSig='';sbExploreTick()}catch(e){}}
-function sbScopePlan(){if(sbScopePlanId==='all')return null;
+function sbSelectedPlan(){if(sbScopePlanId==='all')return null;
  const plan=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));
  if(!plan)sbScopePlanId='all';
  return plan||null}
+/* V1.49 (Laurence): the Carn Marth trig point did not come up in
+   search because the Plan choice was set to his Redruth plan and the
+   trig is not in that plan. Typing a search now searches every place
+   in England (and your own places in every plan), whatever plan is
+   chosen, still respecting the layer tick boxes. The chosen plan is
+   not changed: clear the search and its list comes back. */
+function sbScopePlan(){if(sbSearch.trim())return null;return sbSelectedPlan()}
+function sbSearchNoteText(){const plan=sbSelectedPlan();
+ return (sbSearch.trim()&&plan)?'Searching all plans in England. Clear the search to return to '+(plan.name||'the selected plan')+'.':''}
 function sbPlanMonumentIds(plan){const out=new Set();
  (plan&&plan.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId)out.add(String(t.monumentId))});
  return out}
@@ -26903,6 +26912,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                 <input id="sb-search-input" type="text" value="${escapeHtml(sbSearch)}" placeholder="Search name or grid reference"
                        oninput="sbSearchInput(this)"
                        class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                <p id="sb-search-note" class="text-xs font-semibold mt-1" style="color:#15803d;${sbSearchNoteText()?'':'display:none'}">${escapeHtml(sbSearchNoteText())}</p>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1" for="sb-scope-select">Plan</label>
@@ -26910,7 +26920,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                     <option value="all" ${sbScopePlanId==='all'?'selected':''}>All Plans</option>
                     ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
                 </select>
-                <p class="text-xs text-gray-500 mt-1">All Plans shows every place in England, plus your own places in any plan. A selected plan shows the places and your own places in that plan.</p>
+                <p class="text-xs text-gray-500 mt-1">All Plans shows every place in England, plus your own places in any plan. A selected plan shows the places and your own places in that plan. Typing a search above searches all plans in England, whatever plan is chosen here; clear the search to return to the chosen plan.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
@@ -26966,6 +26976,8 @@ function sbUpdateMonumentsList(){
  if(nc&&c)c.textContent=nc.textContent;
  const na=tmp.querySelector('#sb-filter-active'),a=document.getElementById('sb-filter-active');
  if(na&&a)a.style.display=na.style.display;
+ const nn=tmp.querySelector('#sb-search-note'),n=document.getElementById('sb-search-note');
+ if(nn&&n){n.textContent=nn.textContent;n.style.display=nn.style.display}
  setTimeout(()=>{sbFillThumbs();sbFillCardPhotos()},0);
 }
 /* V1.11: Trekta pops a small card over the map (Tesco pin screenshot).
