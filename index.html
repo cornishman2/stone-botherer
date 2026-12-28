@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.54.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.55.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27136,8 +27136,8 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  el.innerHTML=`<div class="rounded-2xl shadow p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid ${v.date?'#15803d':'#7c3aed'};">
  <div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(sbShort(m.name))}</p>
  ${sbFullNameHtml(m,'text-sm text-gray-700')}
- <p class="text-xs font-semibold uppercase mt-1" style="color:#b91c1c;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</p>
- <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''} · List entry ${m.id}</p></div>
+ <p class="text-xs font-semibold uppercase mt-1" style="color:${(!m.cat||m.cat==='scheduled')?'#b91c1c':'#374151'};">${(!m.cat||m.cat==='scheduled')?'<i class="fas fa-ban mr-1"></i>':''}${escapeHtml(sbCatLabel(m))}</p>
+ <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''} ${m.cat==='trig'?'':' · List entry '+m.id}</p></div>
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${v.date?'#15803d':'#7c3aed'};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
  <div id="sb-detail-body" data-sb-panel>
  ${sbMonumentBodyHtml(m,'<div id="sb-photo-slot"></div>')}</div></div>`;
@@ -28086,7 +28086,7 @@ function sbMarkerRows(w,s,e,n,zoom,visits,intendedIds,favs,forcedIds){
 function sbMapMoved(mp,kind,force){try{sbRememberMapArea(mp,kind);if(kind!=='pocket'&&mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
  if(sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
   const forced=sbForcedMonuments();
-  let vh=0;Object.keys(visits).forEach(k=>{for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
+  let vh=0;Object.keys(visits).forEach(key=>{const k=key+(visits[key]&&visits[key].date?'v':'');for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
   const sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',')+'|'+SB_CATS.map(c=>sbCats[c[0]]?1:0).join('');
   if(!force&&sbMarkerSig.get(mp)===sig){sbDrawDots(mp,kind);return}
   const intendedIds=new Set(sbIntendedPlansForOpen());

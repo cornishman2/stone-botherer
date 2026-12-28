@@ -35,3 +35,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.51: the map defines the Places list — places in the current/last Map or Explore viewport for the layers turned on, nearest the map centre first, heading “Places in the map area”. Layer buttons and Search & Filter tick boxes are the same switches, always in sync. No plan scope in Places filtering and no Intended filter: intended destination only changes appearance (amber star). Search by name/grid still looks anywhere in England; clearing it returns to the map area. Visited/Favourites remain OR tick boxes.
 
 - V1.54: Settings has **Visits and favourites** — Save a copy (with monument photos) and Restore (adds only). A daily copy without photos also goes to the backup folder's JSON folder. Reset ALL Local Data now removes Daze Out's own storage only; Trekta and Detekta share the web address.
+
+- V1.55: Map/Explore panel heading shows the real kind (Castle, Abbey, Cathedral, Trig Point) instead of always Scheduled Monument; trig points no longer show a list entry code. Map dots turn green when a place with a note or photo is marked visited.
