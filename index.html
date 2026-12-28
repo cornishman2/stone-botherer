@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.60.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.61.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6438,7 +6438,7 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
-          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. Drag the + points to bend the line along roads and paths, then save. Open the saved route to see the order again.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -15475,6 +15475,7 @@ function confirmInlineRouteDelete(routeId) {
         try { journeySyncFromRoute(journey); delete journey.routeId; delete journey.routeMapId; journeysSave(); refreshJourneyLayers(); } catch (e) {}
     }
     map.tracks = (map.tracks || []).filter(t => t.id !== route.id);
+    sbRemoveRouteEnds(map, route.id);
     if (isJourneyRoute) {
         // Deleting the journey route deletes the journey. Places/photos/other
         // routes keep the map as an ordinary map; an open plan stays open.
@@ -20554,12 +20555,13 @@ function savePlannedRouteDesign() {
     route.planned = true;
     route.recordedTimes = false;
     route.isRecording = false;
+    const madeEnds = sbSyncRouteEnds(map, route);
     map.dateLastChanged = Date.now();
     const name = route.name, dist = plannedRouteDistanceText(points);
     endPlannedRouteDesign();
     routesPanelExpanded = true;
     saveMapsToLocalStorage();
-    showMessage(`Planned route “${name}” saved in this plan (${dist}). It is a plan, not a journey.`, 'success');
+    showMessage(`Planned route “${name}” saved in this plan (${dist}). It is a plan, not a journey.` + (madeEnds ? ' ' + (madeEnds === 1 ? 'A place was' : 'Two places were') + ' added for the start and end.' : ''), 'success');
     refreshCompassPanels();
 }
 function confirmPlannedRouteSelection(kind, index, dragging) {
@@ -20758,7 +20760,11 @@ function attachPlannedRouteDesignHandlers(map) {
         if (!e || !e.lngLat) return;
         const hit = e.point ? sbTripPlaceAt(map, e.point) : null;
         if (hit) addPlannedRoutePoint(hit.c.lat, hit.c.lon, sbPlaceKey(hit.t));
-        else addPlannedRoutePoint(e.lngLat.lat, e.lngLat.lng);
+        else {
+            const other = e.point ? sbOtherPlaceAt(map, e.point) : null;
+            if (other) addPlannedRoutePoint(other.lat, other.lon);
+            else addPlannedRoutePoint(e.lngLat.lat, e.lngLat.lng);
+        }
     });
 }
 function plannedRouteDesignMarkerSignature() {
@@ -27509,6 +27515,31 @@ function sbRouteOrder(){const out=new Map();let pts=null;
 function sbTripPlaceAt(mp,point){const n=sbDesignTrip();if(!n)return null;let best=null,bd=30;
  sbTripPlaces(sbOpenPlan(),n).forEach(p=>{if(!p.c)return;const q=mp.project([p.c.lon,p.c.lat]);const d=Math.hypot(q.x-point.x,q.y-point.y);if(d<=bd){bd=d;best=p}});
  return best}
+/* V1.61 (Laurence): a route's start and end are places. One tapped on
+   bare map gets its own, made only when the route is saved. */
+const SB_END_NEAR=25; /* metres */
+function sbOtherPlaceAt(mp,point){const open=sbOpenPlan();let best=null,bd=26;
+ (open&&open.targets||[]).forEach(t=>{if(!t||t.deleted||t.monumentId)return;const c=parseLatLonStr(t.coordinates);if(!c)return;
+  const q=mp.project([c.lon,c.lat]);const d=Math.hypot(q.x-point.x,q.y-point.y);if(d<=bd){bd=d;best={lat:c.lat,lon:c.lon}}});
+ if(best)return best;
+ const f=sbDotAt(mp,[point.x,point.y]);if(f){const c=f.geometry.coordinates;return{lat:c[1],lon:c[0]}}
+ return null}
+/* an automatic place the user has not made their own */
+function sbRouteEndUntouched(t){return !!(t.routeEnd&&t.description===t.autoName&&!t.notes&&!t.favourite&&!sbIsIntended(t)&&t.status==='Not visited'&&!(t.photos&&t.photos.length)&&!t.placePhotoRef&&!t.placePhotoData&&t.type==='Something else')}
+function sbRemoveRouteEnds(map,routeId){map.targets=(map.targets||[]).filter(t=>{if(!t||String(t.routeEnd||'')!==String(routeId))return true;
+ if(sbRouteEndUntouched(t))return false;delete t.routeEnd;delete t.autoName;return true})}
+function sbHasPlaceAt(p){
+ if(sbMapList().some(m=>(m.targets||[]).some(t=>{if(!t||t.deleted)return false;const c=parseLatLonStr(t.coordinates);return !!c&&sbDist(p.lat,p.lon,c.lat,c.lon)<=SB_END_NEAR})))return true;
+ const n=sbLoaded?sbNearest(p.lat,p.lon,null,1)[0]:null;return !!n&&sbDist(p.lat,p.lon,n.m.lat,n.m.lon)<=SB_END_NEAR}
+function sbSyncRouteEnds(map,route){sbRemoveRouteEnds(map,route.id);
+ const pts=route.points||[];if(pts.length<2)return 0;const a=pts[0],z=pts[pts.length-1];
+ const loop=sbDist(a.lat,a.lon,z.lat,z.lon)<=SB_END_NEAR;
+ const ends=loop?[[a,'Start and end of ']]:[[a,'Start of '],[z,'End of ']];
+ if(!Array.isArray(map.targets))map.targets=[];let made=0;
+ ends.forEach(([p,word],i)=>{if(sbHasPlaceAt(p))return;const now=Date.now();const name=word+(route.name||'route');
+  map.targets.unshift({id:'rtend-'+now.toString(36)+'-'+i+Math.random().toString(36).slice(2,6),routeEnd:route.id,autoName:name,description:name,category:'',rating:'',type:'Something else',status:'Not visited',
+   time:now,dateCreated:now,coordinates:p.lat.toFixed(6)+', '+p.lon.toFixed(6),accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',notes:'',deleted:false});made++});
+ return made}
 function sbRedrawDots(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp){try{sbMarkerSig.delete(mp);sbMapMoved(mp,mp===_mlMap?'map':'explore',true)}catch(e){}}})}
 function sbShownTrip(){const open=sbOpenPlan();
  if(sbDesignTrip())return sbDesignTrip();
