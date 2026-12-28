@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.53.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.54.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6442,7 +6442,7 @@ function renderHelpPage() {
           <div><strong>Following a route or journey</strong> — how far off counts as “off route”, the beep and vibration switches, and a Test button.</div>
           <div><strong>Backups</strong> — back up automatically when closing a plan that has changed.</div>
           <div><strong>Backup folder</strong> — copies of photos, backups and the log in Downloads/StoneBotherer. Daze Out asks for the phone's OK only when it needs the folder.</div>
-          <div><strong>Reset All Local Data</strong> — permanently deletes everything. Export first. Cannot be undone.</div>
+          <div><strong>Reset All Local Data</strong> — permanently deletes everything in Daze Out, and nothing in your other apps. Save a copy of your visits and export your plans first. Cannot be undone.</div>
         </div>
       </div>
 
@@ -8975,11 +8975,16 @@ function resetAllAppData() {
     }
 
     try {
-        // Clear localStorage keys
-        localStorage.clear();
+        // V1.54: remove Daze Out's own keys only. Trekta and Detekta share this
+        // web address, so localStorage.clear() reached into their data too.
+        Object.keys(localStorage)
+            .filter(k => k.startsWith('stonebotherer') || k.startsWith('sb_'))
+            .forEach(k => localStorage.removeItem(k));
 
         // Clear IndexedDB photo database
         indexedDB.deleteDatabase('stoneBothererDB');
+        indexedDB.deleteDatabase('stone-botherer-photos');
+        indexedDB.deleteDatabase('stone-botherer-backup-folder');
         try { if (_dataDbPromise) _dataDbPromise.then(db => db.close()).catch(() => {}); } catch (_) {}
         _mapsIdbReady = false;           // nothing may be saved again before the restart
         indexedDB.deleteDatabase(DATA_DB_NAME);
@@ -22014,6 +22019,12 @@ return `
 </div>
 
             ${bkSettingsHtml()}
+            <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4 border-emerald-600">
+                <h3 class="text-lg font-bold text-emerald-700 mb-1">Visits and favourites</h3>
+                <p class="text-sm text-gray-700 mb-3">Save a copy of your visits, their notes and photos, and your favourites, for monuments, castles and trig points. If you have set up the backup folder, a copy without photos is also saved there automatically. Restore only adds things back; it never removes anything.</p>
+                <button type="button" onclick="sbExportVisits()" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold shadow mb-2"><i class="fas fa-download mr-1"></i>Save a copy</button>
+                <label class="block w-full text-center py-3 rounded-xl bg-gray-200 text-gray-800 font-bold shadow cursor-pointer"><i class="fas fa-upload mr-1"></i>Restore from a copy<input type="file" accept=".json,application/json" class="hidden" onchange="sbImportVisits(this)"></label>
+            </div>
 
             <!-- 3. PHOTO SETTINGS -->
 <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4 border-sky-500">
@@ -26697,12 +26708,12 @@ function sbClearMonumentFilters(){sbSearch='';
  sbChecks.visited=sbChecks.favourites=false;
  sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
-function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}render()}
+function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}sbCopyVisitsSoon();render()}
 function sbToggleCard(id){if(sbExpanded.has(id))sbExpanded.delete(id);else sbExpanded.add(id);render()}
 async function sbFillThumbs(){try{const imgs=document.querySelectorAll('img[data-sb-photo]');if(!imgs.length)return;const db=await sbPhotoDb();imgs.forEach(img=>{const rq=db.transaction('photos').objectStore('photos').get(img.getAttribute('data-sb-photo'));rq.onsuccess=()=>{if(rq.result)img.src=URL.createObjectURL(rq.result);else img.remove()};rq.onerror=()=>img.remove()})}catch(e){}}
 const SB_CELL=0.1;
 function sbVisits(){try{return JSON.parse(localStorage.getItem('sb_visits')||'{}')}catch(e){return{}}}
-function sbSaveVisits(v){try{localStorage.setItem('sb_visits',JSON.stringify(v))}catch(e){}}
+function sbSaveVisits(v){try{localStorage.setItem('sb_visits',JSON.stringify(v))}catch(e){}sbCopyVisitsSoon()}
 /* V1.32.2 (Laurence): “I think the problem is caused by you inventing
    short names. Don't do it.” Short names are removed entirely.
    Headings, cards, popup, map labels and Home use the official
@@ -28105,14 +28116,53 @@ function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='un
  updateExploreReadout()}catch(e){}}
 /* Backup of visits alongside Daze Out backup: export/import buttons in More are
    Daze Out's; visits ride in localStorage sb_visits and are included here. */
-async function sbExportVisits(){const visits=sbVisits();const monumentPhotos={};
- try{const db=await sbPhotoDb();
+async function sbVisitsBackupData(withPhotos){const visits=sbVisits();const monumentPhotos={};
+ if(withPhotos){const db=await sbPhotoDb();
   for(const [id,entry] of Object.entries(visits)){for(const key of sbPhotoKeys(id,entry)){
    const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
-   if(f)monumentPhotos[key]=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(f)})}}
- }catch(e){}
- const blob=new Blob([JSON.stringify({app:'Daze Out',visits:visits,monumentPhotos:monumentPhotos},null,2)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stone-botherer-visits.json';a.click()}
+   if(f)monumentPhotos[key]=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(f)})}}}
+ return{app:'Daze Out',kind:'visits-and-favourites',savedAt:new Date().toISOString(),visits:visits,favourites:sbFavs(),monumentPhotos:monumentPhotos}}
+async function sbExportVisits(){
+ try{const data=await sbVisitsBackupData(true);
+  const name='Daze Out visits and favourites '+data.savedAt.slice(0,10)+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=name;a.click();
+  try{bkLog('Export','Downloads',name,'','','Visits and favourites')}catch(e){}
+  showMessage('Saved '+name+' to Downloads.','success')}
+ catch(e){showMessage('Could not save the copy: '+(e.message||e.name),'error')}}
+/* Restore only ever adds: nothing already on the phone is removed or replaced. */
+async function sbImportVisits(input){const file=input.files&&input.files[0];input.value='';if(!file)return;
+ try{const data=JSON.parse(await file.text());
+  if(!data||data.app!=='Daze Out'||!data.visits){showMessage('That is not a Daze Out visits file.','error');return}
+  const db=await sbPhotoDb();
+  const has=key=>new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').getKey(key);rq.onsuccess=()=>res(rq.result!==undefined);rq.onerror=()=>res(false)});
+  for(const [key,url] of Object.entries(data.monumentPhotos||{})){if(!url||await has(key))continue;
+   const blob=await (await fetch(url)).blob();
+   await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+  const visits=sbVisits();let added=0;
+  for(const [id,old] of Object.entries(data.visits)){const now=visits[id];
+   if(!now){visits[id]=old;added++;continue}
+   const keys=[...new Set(sbPhotoKeys(id,now).concat(sbPhotoKeys(id,old)))];
+   const m=Object.assign({},old,now,{date:now.date||old.date,notes:now.notes||old.notes||''});
+   if(keys.length){m.photos=keys;m.photo=true}
+   visits[id]=m}
+  localStorage.setItem('sb_visits',JSON.stringify(visits));
+  localStorage.setItem('sb_favourites',JSON.stringify(Object.assign({},data.favourites||{},sbFavs())));
+  [typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp)sbMarkerSig.delete(mp)});
+  sbCopyVisitsSoon();try{bkCopySoon()}catch(e){}
+  render();showMessage('Restored. '+added+' place'+(added===1?'':'s')+' added; nothing was removed.','success')}
+ catch(e){showMessage('Could not restore: '+(e.message||e.name)+'. Nothing was removed.','error')}}
+/* Automatic copy into the backup folder, one file per day. The id in the name
+   is new after a reset, so an emptied phone never overwrites an older copy. */
+let sbCopyVisitsTimer=0;
+function sbCopyVisitsSoon(){clearTimeout(sbCopyVisitsTimer);sbCopyVisitsTimer=setTimeout(sbCopyVisits,1500)}
+async function sbCopyVisits(){try{
+ if(!Object.keys(sbVisits()).length&&!Object.keys(sbFavs()).length)return;
+ await bkRefreshState();if(bkState!=='ok')return;
+ let tag=localStorage.getItem('sb_backup_id');if(!tag){tag=Math.random().toString(36).slice(2,6);localStorage.setItem('sb_backup_id',tag)}
+ const data=await sbVisitsBackupData(false);
+ const name='Visits and favourites '+data.savedAt.slice(0,10)+' ['+tag+'].json';
+ await bkWriteVerified('JSON',name,new Blob([JSON.stringify(data)],{type:'application/json'}))}catch(e){console.warn('[visits copy]',e)}}
+setTimeout(sbCopyVisitsSoon,4000);
 /* Overrides: Home and Places pages become Daze Out pages. */
 const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
