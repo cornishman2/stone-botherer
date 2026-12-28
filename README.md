@@ -53,3 +53,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.61: the start and end of a saved planned route are places; bare-map ones are created as 'Start of …' / 'End of …' and tidied away with the route unless edited.
 
 - V1.62: arrowheads on each section of planned routes.
+
+- V1.63: Show/Hide position is remembered after a refresh.

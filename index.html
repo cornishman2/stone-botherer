@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.62.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.63.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1677,7 +1677,10 @@ let routesPanelExpanded = true;
 let journeysPanelExpanded = true; // V2.012: Journeys is its own panel, with Record a journey inside it
 let gpsInfoExpanded   = true;
 
-let showUserPosition = true; // default: show user location on the map
+// V1.63: the Show/Hide position choice is remembered. Shown by default.
+let showUserPosition = true;
+try { showUserPosition = localStorage.getItem('stonebotherer_show_position') !== '0'; } catch (e) {}
+function sbSaveShowPosition() { try { localStorage.setItem('stonebotherer_show_position', showUserPosition ? '1' : '0'); } catch (e) {} }
 
 let compassMapIdForMap = null; // which map the Compass/Map is currently showing (set in renderCompassPage)
 
@@ -2936,7 +2939,7 @@ document.addEventListener('fullscreenchange', () => {
 function fsCentreOnMe() {
     const c = (typeof getBestLiveGpsCoordsOrNull === 'function' && getBestLiveGpsCoordsOrNull()) || smoothedUserCoords || currentUserCoords || null;
     if (!c || !isFinite(c.lat)) {
-        if (!showUserPosition) { showUserPosition = true; try { rerenderCompassIfActive(); } catch (e) {} }
+        if (!showUserPosition) { showUserPosition = true; sbSaveShowPosition(); try { rerenderCompassIfActive(); } catch (e) {} }
         showMessage('Waiting for GPS…', 'info');
         return;
     }
@@ -24220,6 +24223,7 @@ function attachPageEventListeners() {
 if (gpsBtn) {
     gpsBtn.onclick = () => {
         showUserPosition = !showUserPosition;
+        sbSaveShowPosition();
         // Update button text immediately without waiting for re-render
         updateGpsBtnLook(gpsBtn);
         if (showUserPosition) {
@@ -27721,7 +27725,7 @@ function sbPositionToggled(){
  if(showUserPosition){sbFramedPlanId=null;return}
  setTimeout(()=>sbFrameOpenPlan(true),350)}
 function sbToggleUserPosition(){
- showUserPosition=!showUserPosition;
+ showUserPosition=!showUserPosition;sbSaveShowPosition();
  if(typeof rerenderCompassIfActive==='function')rerenderCompassIfActive();
  sbPositionToggled()}
 function sbPlanFrameTick(){
