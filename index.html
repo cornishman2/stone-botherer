@@ -593,7 +593,7 @@ return maplibregl$1;
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Compass" title="Map">
                         <i class="fas fa-map-marked-alt text-xl"></i>
                     </button>
-                    <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Places" title="Monuments">
+                    <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Places" title="Places">
                         <i class="fas fa-map-pin text-xl"></i>
                     </button>
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Explore" title="Explore">
@@ -1480,7 +1480,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.45.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.46.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5462,7 +5462,7 @@ const TOURS = {
     start: { title: 'Getting Started', mins: 2, icon: 'fa-flag-checkered', steps: [
         { text: "Welcome to Daze Out. This two-minute tour shows you the basics. It uses a practice plan, so nothing of yours is changed. Tap Next when you're ready, or the cross to stop at any time." },
         { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
-          text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Monuments, Explore and More. Tap one to move between them. The tab you're on is lit up." },
+          text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Places, Explore and More. Tap one to move between them. The tab you're on is lit up." },
         { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tour\')"]'); return b ? b.closest('.rounded-xl') : null; },
           text: "This is Home. The plan at the top is the open plan: everything you log goes into it. For this tour it's a practice plan called Tour Plan." },
         { page: 'Home', target: () => document.querySelector('div[onclick^="newMapPanelOpen ?"]'),
@@ -5476,7 +5476,7 @@ const TOURS = {
         { page: 'Compass', target: () => document.querySelector('div[onclick="toggleMapRouting()"]'),
           text: "To record a walk, a ride or a drive, open Record a journey and tap Record journey. Daze Out also records journeys by itself when you travel with it open." },
         { page: 'Places', target: () => document.getElementById('places-list'),
-          text: "The Monuments tab lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings. Buttons under the Map and Explore maps turn each kind on or off — several can be on at once — and the tick boxes in Search &amp; Filter are the same switches. Search by name or grid reference, and tap a card to open it." },
+          text: "The Places tab lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off — several can be on at once — and the tick boxes in Search &amp; Filter are the same switches. Search by name or grid reference, and tap a card to open it." },
         { page: 'Places', target: () => tourVisible('nav .nav-btn[data-page="Explore"]') || tourVisible('.nav-btn[data-page="Explore"]'),
           text: "Explore lets you look anywhere in the world, search for places, add them to your plan, and save areas to use with no signal." },
         { page: 'Places', target: () => tourVisible('nav .nav-btn[data-page="More"]') || tourVisible('.nav-btn[data-page="More"]'),
@@ -5496,7 +5496,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Monuments tab, Search and Filter finds a monument by name or grid reference, and first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
+      text: "On the Places tab, Search and Filter finds a place by name or grid reference, and first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. Navigate, Centre Map and Favourite are there straight away. Everything else is in sections underneath - Details, Notes, Coordinates and More actions - so the card stays short. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -5638,7 +5638,7 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
       cycle: [['Home', () => tourTabButton('Home')], ['Map,', () => tourTabButton('Compass')], ['Places', () => tourTabButton('Places')], ['Explore', () => tourTabButton('Explore')], ['More', () => tourTabButton('More')],
               ['Tapping a tab', () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; }]],
-      text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Monuments, Explore and More. Tapping a tab takes you to that part of the app, and the tab you're on is lit up, so you always know where you are." },
+      text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Places, Explore and More. Tapping a tab takes you to that part of the app, and the tab you're on is lit up, so you always know where you are." },
     { page: 'Home', target: TOUR_MAPCARD,
       text: "This is what you see when you tap Home at the bottom of the screen. A map holds everything about one trip, town or day out: its places, routes and photos. The plan at the top is the open plan, and everything you save goes into it. For this tour, it's a practice plan called Tour Plan." },
     { page: 'Home', target: () => document.querySelector('div[onclick^="newMapPanelOpen ?"]'),
@@ -5663,7 +5663,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair. Handy when you only have a moment." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Monuments tab, open Search and Filter to find a monument by name or grid reference, first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
+      text: "On the Places tab, open Search and Filter to find a place by name or grid reference, first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. The coloured stripe down its side shows its type at a glance. Navigate, Centre Map and Favourite are there straight away, and the rest is in sections underneath - Photos, Details, Notes, Coordinates and More actions. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -5701,7 +5701,7 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
 TOURS.navigate = { title: 'Navigate & Google Maps', mins: 3, icon: 'fa-location-arrow', steps: [
     { text: "This tour shows two ways to get back to a place you've saved: Daze Out's own Navigate, which works with no internet connection, and Google Maps, which gives directions along roads." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp3'); }, target: () => TOUR_PC('__tp3') && TOUR_PC('__tp3').querySelector('[data-action="navigate"]'),
-      text: "Open a monument on the Monuments tab and tap Plan route to here. Daze Out switches to the Map tab and guides you to it." },
+      text: "Open a place on the Places tab and tap Plan route to here. Daze Out switches to the Map tab and guides you to it." },
     { page: 'Compass', setup: () => { tourStartNav(); }, target: () => { const b = document.getElementById('nav-bar'); return b || tourVisible('#place-map-container'); },
       text: "This bar at the top of the map shows the place's name, how far away it is, and which way to go. It updates as you walk, and tells you when you've arrived." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
@@ -6210,16 +6210,16 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Daze Out and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, the full-width Add to my plan button marks that monument as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: Search &amp; Filter by name or grid reference: first choose All Plans (every monument in England) or one selected plan (the monuments in that plan), then tick Visited, Favourites or Intended. Ticked boxes work as OR — Visited and Intended together show visited plus intended, each monument once — and no box ticked shows everything in the chosen scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
-        <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
-        <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Monument markers — one marker per monument</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: Search &amp; Filter by name or grid reference: first choose All Plans (every place in England) or one selected plan (the places in that plan), then tick Visited, Favourites or Intended. Ticked boxes work as OR — Visited and Intended together show visited plus intended, each place once — and no box ticked shows everything in the chosen scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
+        <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
           <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:6px;"></span><strong>Dark grey</strong> — not visited</div>
           <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:6px;"></span><strong>Green</strong> — visited</div>
-          <div><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:6px;">★</span><strong>Amber with a star</strong> — intended destination in the open plan; these are the only monuments labelled with their name. One you have already visited keeps the amber star with a green centre.</div>
+          <div><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:6px;">★</span><strong>Amber with a star</strong> — intended destination in the open plan; these are the only places labelled with their name. One you have already visited keeps the amber star with a green centre.</div>
           <div><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:6px;"></span><strong>Red area</strong> — the protected boundary</div>
         </div>
-        <p class="text-sm text-gray-700 mt-2">Other monuments have no label until you tap them. Ordinary places you add yourself, such as a café or car park, keep their usual coloured pins and labels.</p>
+        <p class="text-sm text-gray-700 mt-2">Other places have no label until you tap them. Ordinary places you add yourself, such as a café or car park, keep their usual coloured pins and labels.</p>
         <p class="text-sm text-gray-700 mt-2">Scheduled Monuments and Listed Buildings (castles, abbeys, priories and cathedrals) © Historic England, Open Government Licence v3.0. Trig Points from the Ordnance Survey trig archive, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
       <button type="button" onclick="tourStart('start')" class="w-full py-3 rounded-xl text-white font-bold shadow" style="background:#15803d;"><i class="fas fa-play-circle mr-1"></i> Take the spoken Getting Started tour</button>
@@ -6254,7 +6254,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
         <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too. Tap a monument or one of your places in the Monuments list to expand it: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Plan route to here, the full-width Add/Remove button for the open plan, and Nearest parking last. Your places have the same buttons as monuments, except the official Historic England record, which only an official list entry has. You can add as many photos as you like to a monument or a place: every photo is kept and shown, tap one to see it larger, and Delete removes only that one photo.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Places list, marked “Your place”, so you can find them there too. Tap a place or one of your own places in the Places list to expand it: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Plan route to here, the full-width Add/Remove button for the open plan, and Nearest parking last. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. You can add as many photos as you like to a monument or a place: every photo is kept and shown, tap one to see it larger, and Delete removes only that one photo.</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -6267,7 +6267,7 @@ function renderHelpPage() {
       <!-- HOME PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-home"></i> Home</h3>
-        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Monuments tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
+        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Places tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
 
         <p class="text-sm font-bold text-gray-700 mb-1">Creating a plan</p>
         <p class="text-sm text-gray-700 mb-3">Tap <strong>Create a new plan</strong>, then enter a name and description. There is no plan type to choose. Place types are chosen later on each place card, in separate expandable category lists.</p>
@@ -17069,7 +17069,7 @@ function renderMapCard(map, isOpen = false) {
                     onclick="handleMapAction(this)" data-id="${map.id}" data-action="open" data-name="${escapeHtml(map.name || '')}">
                     <i class="fas fa-folder-open mr-2"></i> Open this plan
                 </button>
-                <p class="mt-1 text-xs text-gray-500 text-center">The open plan is the one the Map and Monuments tabs show, and where new places are saved.</p>` : ''}
+                <p class="mt-1 text-xs text-gray-500 text-center">The open plan is the one the Map and Places tabs show, and where new places are saved.</p>` : ''}
                 ${mapRepairHtml(map)}
 
                 <div class="mt-3 overflow-x-auto">
@@ -19870,7 +19870,7 @@ const toPercent = (x, y) => {
         </label>
         <label class="map-layer-option select-none">
             <input id="map-show-places-cb" type="checkbox" class="h-4 w-4" onchange="(function(cb){showMapPlaces=cb.checked;syncMapLibreLayerVisibility();rerenderCompassIfActive();})(this)" ${showMapPlaces ? 'checked' : ''}>
-            <span>Monuments</span>
+            <span>Places</span>
         </label>
         <label class="map-layer-option select-none">
             <input id="map-show-place-labels-cb" type="checkbox" class="h-4 w-4" onchange="(function(cb){showMapPlaceLabels=cb.checked;syncMapLibreLayerVisibility();rerenderCompassIfActive();})(this)" ${showMapPlaceLabels ? 'checked' : ''}>
@@ -19885,14 +19885,14 @@ const toPercent = (x, y) => {
             <span>Favourite Labels</span>
         </label>
         <div style="grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;">
-            <div class="font-semibold text-gray-700 mb-1">Monument markers</div>
+            <div class="font-semibold text-gray-700 mb-1">Place markers</div>
             <div class="flex flex-wrap gap-x-4 gap-y-1">
                 <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Not visited</span>
                 <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Visited</span>
                 <span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:4px;">★</span>Intended destination in the open plan</span>
                 <span><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:4px;"></span>Red area — protected boundary</span>
             </div>
-            <div class="text-xs text-gray-500 mt-1">An intended destination you have already visited keeps its amber star with a green centre. Only intended destinations are labelled; tap any other monument for its name.</div>
+            <div class="text-xs text-gray-500 mt-1">An intended destination you have already visited keeps its amber star with a green centre. Only intended destinations are labelled; tap any other place for its name.</div>
         </div>
   </div>
 </div>
@@ -21712,7 +21712,7 @@ if (!openMap) {
         </label>
         <label class="map-layer-option select-none">
             <input id="map-show-places-cb" type="checkbox" class="h-4 w-4" onchange="(function(cb){showMapPlaces=cb.checked;syncMapLibreLayerVisibility();rerenderCompassIfActive();})(this)" ${showMapPlaces ? 'checked' : ''}>
-            <span>Monuments</span>
+            <span>Places</span>
         </label>
         <label class="map-layer-option select-none">
             <input id="map-show-place-labels-cb" type="checkbox" class="h-4 w-4" onchange="(function(cb){showMapPlaceLabels=cb.checked;syncMapLibreLayerVisibility();rerenderCompassIfActive();})(this)" ${showMapPlaceLabels ? 'checked' : ''}>
@@ -21727,14 +21727,14 @@ if (!openMap) {
             <span>Favourite Labels</span>
         </label>
         <div style="grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;">
-            <div class="font-semibold text-gray-700 mb-1">Monument markers</div>
+            <div class="font-semibold text-gray-700 mb-1">Place markers</div>
             <div class="flex flex-wrap gap-x-4 gap-y-1">
                 <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Not visited</span>
                 <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:4px;"></span>Visited</span>
                 <span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;color:#451a03;font-size:10px;line-height:12px;text-align:center;vertical-align:-2px;margin-right:4px;">★</span>Intended destination in the open plan</span>
                 <span><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:4px;"></span>Red area — protected boundary</span>
             </div>
-            <div class="text-xs text-gray-500 mt-1">An intended destination you have already visited keeps its amber star with a green centre. Only intended destinations are labelled; tap any other monument for its name.</div>
+            <div class="text-xs text-gray-500 mt-1">An intended destination you have already visited keeps its amber star with a green centre. Only intended destinations are labelled; tap any other place for its name.</div>
         </div>
   </div>
 </div>
@@ -26498,7 +26498,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       </button>
       <button class="nav-btn flex-1 flex flex-col items-center py-2 text-gray-500 hover:text-primary" data-page="Places">
         <i class="fas fa-map-pin text-2xl"></i>
-        <span class="text-xs font-semibold mt-0.5">Monuments</span>
+        <span class="text-xs font-semibold mt-0.5">Places</span>
       </button>
       <button class="nav-btn flex-1 flex flex-col items-center py-2 text-gray-500 hover:text-primary" data-page="Explore">
         <i class="fas fa-binoculars text-2xl"></i>
@@ -26522,7 +26522,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 <script>
 /* Daze Out V1.2 — Trekta copy adapted; Home is Trekta My Plans. Stones/Trigs switch in engine. */
 const SB_MODES={
- stones:{offered:true,listFile:'monuments.json',placeWord:'Monuments',placeOne:'monument',doneWord:'visited',doneCap:'Visited',undoneWord:'unvisited',marker:'circle',redAreas:true,appName:'Daze Out'},
+ stones:{offered:true,listFile:'monuments.json',placeWord:'Places',placeOne:'place',doneWord:'visited',doneCap:'Visited',undoneWord:'unvisited',marker:'circle',redAreas:true,appName:'Daze Out'},
  trigs:{offered:false,listFile:'trig-points.json',placeWord:'Trig Points',placeOne:'trig point',doneWord:'bagged',doneCap:'Bagged',undoneWord:'unbagged',marker:'triangle',redAreas:false,appName:'Trig Bagger'}
 };
 let SB_MODE='stones'; const SB=()=>SB_MODES[SB_MODE];
@@ -26858,7 +26858,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                     <option value="all" ${sbScopePlanId==='all'?'selected':''}>All Plans</option>
                     ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
                 </select>
-                <p class="text-xs text-gray-500 mt-1">All Plans shows every monument in England, plus your own places in any plan. A selected plan shows the monuments and your places in that plan.</p>
+                <p class="text-xs text-gray-500 mt-1">All Plans shows every place in England, plus your own places in any plan. A selected plan shows the places and your own places in that plan.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
@@ -26874,7 +26874,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                     <label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" ${sbChecks.favourites?'checked':''} onchange="sbCheckToggle('favourites',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>♥ Favourites</span></label>
                     <label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" ${sbChecks.intended?'checked':''} onchange="sbCheckToggle('intended',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>★ Intended</span></label>
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Ticked boxes work as OR: Visited and Intended together show visited plus intended, each monument once. No box ticked shows everything in the chosen plan scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen.</p>
+                <p class="text-xs text-gray-500 mt-1">Ticked boxes work as OR: Visited and Intended together show visited plus intended, each place once. No box ticked shows everything in the chosen plan scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen.</p>
             </div>
             <button onclick="sbClearMonumentFilters()" class="mt-3 w-full py-2 text-sm font-semibold bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
                 <i class="fas fa-times mr-1"></i> Clear filters
