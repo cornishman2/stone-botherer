@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.39.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.39.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26783,7 +26783,7 @@ function sbUpdateMonumentsList(){
  const na=tmp.querySelector('#sb-filter-active'),a=document.getElementById('sb-filter-active');
  if(na&&a)a.style.display=na.style.display;
  if(detail){const card=(sbDetailId||sbUserDetail)?list.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]'):null;
-  if(card)list.insertBefore(detail,card.nextSibling);else list.appendChild(detail)}
+  if(card){list.insertBefore(detail,card.nextSibling);card.style.display='none';card.dataset.sbHiddenByDetail='1'}else list.appendChild(detail)}
  setTimeout(sbFillThumbs,0);
 }
 /* V1.11: Trekta pops a small card over the map (Tesco pin screenshot).
@@ -26848,8 +26848,14 @@ function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefin
 function sbSmCardFromPopup(){const d=sbPopup&&sbPopup._sbSm;sbClosePopup();if(d)sbSmCard(d.name,d.link)}
 function sbOpenDetailFromPopup(id){sbClosePopup();sbOpenDetail(id)}
 function sbOpenDetail(id){sbDetailId=id;sbSmDetail=null;sbUserDetail=null;sbRenderDetail(true)}
-function sbCloseDetail(){sbDetailId=null;sbSmDetail=null;sbUserDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbDetailMapResize()}
-function sbToggleDetail(){const b=document.getElementById('sb-detail-body');const c=document.getElementById('sb-detail-chev');if(!b)return;const open=b.style.display!=='none';b.style.display=open?'none':'';if(c)c.className='fas '+(open?'fa-chevron-down':'fa-chevron-up');sbDetailMapResize()}
+/* V1.39.2: in Monuments the detail panel replaces its list card —
+   never card plus panel, which looked like two copies of the place.
+   Collapsing the panel closes it and the card comes back. */
+function sbDetailCardId(){return sbDetailId||(sbUserDetail?('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId):null)}
+function sbHideDetailCard(){const id=sbDetailCardId();if(!id)return;const card=document.querySelector('[data-sb-card-id="'+id+'"]');if(card){card.style.display='none';card.dataset.sbHiddenByDetail='1'}}
+function sbRestoreDetailCards(){document.querySelectorAll('[data-sb-hidden-by-detail="1"]').forEach(c=>{c.style.display='';delete c.dataset.sbHiddenByDetail})}
+function sbCloseDetail(){sbDetailId=null;sbSmDetail=null;sbUserDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbRestoreDetailCards();sbDetailMapResize()}
+function sbToggleDetail(){sbCloseDetail()}
 /* V1.12: Details is an expanding/collapsing panel UNDER the map, in page
    flow like Routes/Journeys/Quick Log — never fixed at the bottom.
    Plan: directly under the map in the Map card. Explore: in the slot
@@ -26869,7 +26875,7 @@ function sbPlaceDetailPanel(el,scroll){
   if(mc&&mc.parentNode){mc.parentNode.insertBefore(el,mc.nextSibling);
    if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
  if(currentPage==='Places'&&(sbDetailId||sbUserDetail)){const card=document.querySelector('[data-sb-card-id="'+(sbDetailId||('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId))+'"]');
-  if(card&&card.parentNode){card.parentNode.insertBefore(el,card.nextSibling);
+  if(card&&card.parentNode){card.parentNode.insertBefore(el,card.nextSibling);card.style.display='none';card.dataset.sbHiddenByDetail='1';
    if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}}
  const app=document.getElementById('app-content');
  if(app){app.appendChild(el);
