@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.37.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.37.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27318,14 +27318,14 @@ function sbParkingListHtml(m,rows,radius){
  if(!rows.length)return `<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
   <p class="text-sm text-gray-700">No parking found on OpenStreetMap within ${(radius/1000)} km of ${escapeHtml(m.name)}. That does not mean there is none — check signs on the ground.</p></div>`;
  return `<div class="mt-3 p-3 rounded-xl border-2 border-sky-700 bg-sky-50">
- ${rows.slice(0,3).map(r=>`<div class="flex items-center gap-2 mt-2">
-  <button type="button" class="flex-1 min-w-0 text-left py-2 px-3 rounded-xl border border-sky-300" style="background:#fffdf7;" onclick="sbShowParkingOnMap(${r.lat},${r.lon})">
+ ${rows.slice(0,3).map((r,i)=>`<div style="padding:12px 0;${i?'border-top:2px solid #0369a1;':''}">
+  <button type="button" class="block w-full text-left py-3 px-3 rounded-xl border border-sky-300" style="background:#fffdf7;" onclick="sbShowParkingOnMap(${r.lat},${r.lon})">
    <span class="block font-bold text-gray-900">${escapeHtml(r.name)}</span>
-   <span class="block text-xs text-gray-600">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of ${m.kind==='place'?'this place':'the monument'}${r.note?' · '+escapeHtml(r.note):''}</span>
+   <span class="block text-sm text-gray-700 mt-1">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of ${m.kind==='place'?'this place':'the monument'}${r.note?' · '+escapeHtml(r.note):''}</span>
   </button>
-  <a class="flex-none py-2 px-3 rounded-xl bg-sky-700 text-white font-bold text-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}">Directions</a>
+  <a class="block w-full text-center mt-2 py-3 px-3 rounded-xl bg-sky-700 text-white font-bold" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}">Directions</a>
  </div>`).join('')}
- <p class="text-xs text-gray-600 mt-2">Parking from OpenStreetMap — a hint, not a promise. Tap one to centre the map on it. Check signs, restrictions and charges on the ground.</p></div>`}
+ <p class="text-xs text-gray-600 mt-2">Parking from OpenStreetMap — a hint, not a promise. Tap a description to centre the map on it. Check signs, restrictions and charges on the ground.</p></div>`}
 function sbShowParkingOnMap(lat,lon){sbCloseDetail();
  if(currentPage==='Explore'&&typeof exploreMap!=='undefined'&&exploreMap){exploreMap.jumpTo({center:[lon,lat],zoom:16});return}
  const open=sbEnsureOpenMap(true);
