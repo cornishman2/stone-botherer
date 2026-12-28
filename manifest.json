@@ -1,8 +1,8 @@
 {
-  "name": "Stone Botherer",
-  "short_name": "Stone Botherer",
+  "name": "Daze Out",
+  "short_name": "Daze Out",
   "id": "io.github.cornishman2.stone-botherer",
-  "description": "Visit England's Scheduled Monuments: nearest unvisited, red protected areas, routes, journeys, photos and notes. Your visits stay on your phone.",
+  "description": "England's monuments, castles, abbeys, cathedrals and trig points: layers, nearest, red protected areas, routes, journeys, photos and notes. Your visits stay on your phone.",
   "start_url": "/stone-botherer/",
   "scope": "/stone-botherer/",
   "display": "standalone",

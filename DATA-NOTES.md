@@ -8,10 +8,14 @@
 - England only. Scotland (Historic Environment Scotland) and Wales (Cadw) are separate lists, not yet included.
 - Refresh: re-run the fetch and replace monuments.json; visited records key on list entry number, so they survive a refresh.
 
-## Trigs (NOT offered to users yet)
-The engine has a trigs mode (words, triangle markers, no red areas) but it is not shown in the app. Before switching it on, prove:
-1. Source: a complete list of trig pillars (name, grid reference / lat-lng, height, condition) — candidates include Ordnance Survey data and community lists; verify which is authoritative and current.
-2. Licence: written terms allowing bundling the list in a published app, with attribution wording.
-3. Completeness: count against the known total (about 6,500 pillars in Britain), check destroyed/missing pillars are marked, and spot-check Cornish pillars against the ground truth Laurence knows.
-4. Coverage: England, Scotland and Wales; decide whether Ireland is in or out and say so plainly.
-Do not invent trig data. No trigs.json exists yet.
+## Trigs (live in V1.44, as Daze Out)
+- Source: Ordnance Survey Complete Trig Archive (CompleteTrigArchive.csv, 31,521 stations), https://www.ordnancesurvey.co.uk/documents/gps/CompleteTrigArchive.zip, fetched 2026-12-28.
+- Licence: Open Government Licence v3.0 (OS legacy trig data). Attribution: contains Ordnance Survey data © Crown copyright and database right.
+- trigs.json: 3,283 entries [station, name, lat, lng, height m] — TYPE OF MARK = PILLAR only (6,081 not-destroyed pillars in GB), DESTROYED MARK INDICATOR != 1, England only (point-in-polygon against the England boundary) to match the rest of the app. Scotland/Wales pillars are excluded and Help says England only.
+- Coordinates converted from OSGB36 easting/northing (inverse transverse Mercator + Helmert), accurate to a few metres. No flush bracket numbers in the archive, so none are shown.
+- The archive is no longer maintained by OS: a pillar not marked destroyed may still have gone, and many are on private land. The panel says so.
+- Visited records key on 'trig:' + station name, so they survive a data refresh.
+
+## Listed castles/abbeys/cathedrals (V1.42, restored duplicates V1.44)
+- Source: Historic England NHLE Listed Building points (layer 0), fetched 2026-12-28, OGL v3.0. Name/grade/list entry only, so filtering is by name.
+- listed.json: 1,089 entries — 460 castles, 566 abbeys/priories, 63 cathedrals. V1.42 excluded 302 already-scheduled places; V1.44 restored listed entries matching a Scheduled Monument within 300 m with a matching name (362 added back after collapsing near-duplicate listed entries for the same place, highest grade kept), so each layer is complete on its own and the same place can show twice.

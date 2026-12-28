@@ -90,7 +90,7 @@ return maplibregl$1;
 
 </script>
 
-<title>Stone Botherer</title>
+<title>Daze Out</title>
 
     <!-- Bundled libraries (offline): Tailwind CSS 3.4.19, pre-built -->
 <style id="tailwind-built">
@@ -138,7 +138,7 @@ return maplibregl$1;
         
         /* Custom colors using CSS variables for guaranteed consistency */
         :root {
-            --color-primary: 21 128 61;      /* Stone Botherer green (darker than the app icon's #16a34a so small text stays readable) */
+            --color-primary: 21 128 61;      /* Daze Out green (darker than the app icon's #16a34a so small text stays readable) */
             --color-secondary: 34 197 94;    /* Vibrant Green (For action buttons) */
             --color-background: 243 244 246; /* Light Gray */
             --color-card: 255 255 255;       /* White */
@@ -574,8 +574,8 @@ return maplibregl$1;
     <header class="bg-white shadow-md fixed top-0 left-0 right-0 z-40">
         <div class="container mx-auto max-w-lg">
             <div class="flex items-center justify-between p-4">
-              <h1 class="text-xl font-extrabold text-primary leading-tight">Stone Botherer <span id="sb-header-version">V1.8</span>
-                  <span class="block text-xs font-semibold text-gray-500">England’s Scheduled Monuments</span></h1>
+              <h1 class="text-xl font-extrabold text-primary leading-tight">Daze Out <span id="sb-header-version">V1.8</span>
+                  <span class="block text-xs font-semibold text-gray-500">England’s monuments, castles and trig points</span></h1>
 
                 <div class="hidden sm:flex space-x-2">
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Home" title="Home">
@@ -713,7 +713,7 @@ return maplibregl$1;
 
     <p class="text-sm text-gray-600 mb-3">
       The place will be imported into the <strong>currently open plan</strong>.
-      Point your camera at a Stone Botherer place QR code on another device.
+      Point your camera at a Daze Out place QR code on another device.
     </p>
 
     <div class="w-full aspect-video bg-black rounded-lg overflow-hidden mb-3 flex items-center justify-center">
@@ -1397,7 +1397,7 @@ if ('serviceWorker' in navigator) {
       updatePending = true;
       if (!updateMessageShown) {
         updateMessageShown = true;
-        try { if (typeof showMessage === 'function') showMessage('Stone Botherer update ready. It will load when you finish.', 'info'); } catch (e) {}
+        try { if (typeof showMessage === 'function') showMessage('Daze Out update ready. It will load when you finish.', 'info'); } catch (e) {}
       }
       setTimeout(reloadForUpdate, 15000);
       return;
@@ -1470,8 +1470,8 @@ document.addEventListener('visibilitychange', function() {
 // =====================
 //  APP META
 // =====================
-const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.43.0';         // change whenever you publish; header follows this
+const APP_NAME = 'Daze Out';
+const APP_VERSION = '1.44.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1605,7 +1605,7 @@ function getBestLiveGpsCoordsOrNull() {
     return result;
 }
 
-// The Tile/Grid feature has been removed from Stone Botherer.  A few map-render paths
+// The Tile/Grid feature has been removed from Daze Out.  A few map-render paths
 // still call this old initializer, so keep it as a deliberate no-op.
 function ensureMapGridTileDefaults(_map) {
     return _map || null;
@@ -3220,7 +3220,7 @@ function offlineSheetHtml() {
 
 // =====================================================================
 // V1.920: JOURNEYS - routes recorded automatically when you travel faster than walking
-// (car, bus, train, plane) while Stone Botherer has your location, plus Google Timeline import.
+// (car, bus, train, plane) while Daze Out has your location, plus Google Timeline import.
 // V1.986: Home shows only plans. A journey is simply a route in a map's
 // Routes panel on the Map screen. No loose journey rows and no separate
 // Journey panel in the expanded plan card.
@@ -3272,7 +3272,7 @@ const JOURNEY_KEEP_GROUPS = [['Walk', 'Walks', 30], ['Run', 'Runs', 30], ['Bike 
 function journeyKeepGroup(mode) { return ['Car', 'Bus', 'Boat', 'Car or train'].includes(mode) ? 'Car or train' : (JOURNEY_KEEP_GROUPS.some(g => g[0] === mode) ? mode : 'Car or train'); }
 function journeyKeepSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('stonebotherer_journey_keep') || '{}') || {}; } catch (e) {} const out = {}; JOURNEY_KEEP_GROUPS.forEach(([k, , d]) => { out[k] = (s[k] != null && isFinite(s[k])) ? Number(s[k]) : d; }); return out; }
 function journeySetKeep(group, days) { const s = journeyKeepSettings(); s[group] = Number(days); try { localStorage.setItem('stonebotherer_journey_keep', JSON.stringify(s)); } catch (e) {} journeysPurge(); render(); }
-/** Remove journeys past their keep-for time (counted from when Stone Botherer got them). Kept ones stay. */
+/** Remove journeys past their keep-for time (counted from when Daze Out got them). Kept ones stay. */
 function journeysPurge() {
     const keep = journeyKeepSettings(), now = Date.now(), before = journeys.length;
     const removed = journeys.filter(j => { if (j.kept || String(j.id).startsWith('__tj')) return false; const d = keep[journeyKeepGroup(j.mode)]; return d && (j.added || j.end) < now - d * 86400000; });
@@ -3379,7 +3379,7 @@ function makeJourneyDetector() {
             if (!f || !isFinite(f.lat) || !isFinite(f.lon) || (f.acc != null && f.acc > 80)) return null;
             const prev = this.lastFix;
             if (prev && f.t - prev.t < 2000) return null;
-            if (this.pts && prev && f.t - prev.t > 20 * 60000) { done = this.finish(); this.buf = []; }   // Stone Botherer was closed for a long time
+            if (this.pts && prev && f.t - prev.t > 20 * 60000) { done = this.finish(); this.buf = []; }   // Daze Out was closed for a long time
             if (prev && f.t > prev.t && jDist(prev.lat, prev.lon, f.lat, f.lon) / ((f.t - prev.t) / 1000) > 340) return done;   // a GPS jump
             this.lastFix = f;
             this.buf.push(f); while (this.buf.length && f.t - this.buf[0].t > 5 * 60000) this.buf.shift();
@@ -3541,7 +3541,7 @@ function journeyLiveStats() {
     return { type: typ, start: p[0][0], lat: p[p.length - 1][1], lon: p[p.length - 1][2], secs: Math.round((Date.now() - p[0][0]) / 1000), metres: jLength(p), mph: v / MPH, kmh: v * 3.6, town };
 }
 
-// V2.014: names Stone Botherer itself generated in older versions (mode, date,
+// V2.014: names Daze Out itself generated in older versions (mode, date,
 // times and places) are not user names, even if an old sync copied one
 // into customName. Recognise that exact shape so it can be replaced by
 // "Journey near place"; a genuine user name does not match it.
@@ -3630,7 +3630,7 @@ async function journeysLoad() {
             // Carry on with the same journey you were on before the refresh.
             if (journeyLiveDet.resume(live.pts, live.lastMoveT || live.lastFastT || last[0], live.buf)) {
                 restoredLastT = last[0];
-                // GPS must run again even if Stone Botherer reopened on Home, not the Map tab.
+                // GPS must run again even if Daze Out reopened on Home, not the Map tab.
                 try { if (typeof liveMapWatchId !== 'undefined' && !liveMapWatchId && typeof startLiveMapLocationWatch === 'function') startLiveMapLocationWatch(); } catch (e) {}
             }
         } else {
@@ -4393,7 +4393,7 @@ function journeySettingsHtml() {
             <!-- Journeys -->
             <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4" style="border-left-color:${JOURNEY_COLOUR};">
               <h3 class="text-lg font-semibold text-gray-700 mb-2"><i class="fas fa-route mr-1" style="color:${JOURNEY_COLOUR}"></i> Journeys</h3>
-              <p class="text-sm text-gray-600 mb-3">Walks, runs, bike rides, car and train trips and flights, recorded by themselves while Stone Botherer is open with your location on. Each journey belongs to a map. It goes into the open plan when it starts near that plan, otherwise into a recent nearby journey plan from the same outing, otherwise into a new plan named for the place and date. Open the plan and look in Journeys on the Map screen. Nearby journeys from other plans are under Other Plans.</p>
+              <p class="text-sm text-gray-600 mb-3">Walks, runs, bike rides, car and train trips and flights, recorded by themselves while Daze Out is open with your location on. Each journey belongs to a map. It goes into the open plan when it starts near that plan, otherwise into a recent nearby journey plan from the same outing, otherwise into a new plan named for the place and date. Open the plan and look in Journeys on the Map screen. Nearby journeys from other plans are under Other Plans.</p>
               ${live ? `<div class="text-sm font-semibold mb-3" style="color:${journeyStyle(live.type)[0]}"><i class="fas fa-circle text-xs mr-1"></i> Recording a journey now: ${escapeHtml(live.type)}, ${(live.metres / 1000).toFixed(1)} km</div>
               <button type="button" onclick="journeyFinishNowAndTell()" class="w-full py-3 rounded-xl font-bold text-white shadow bg-red-700 hover:bg-red-800 mb-4"><i class="fas fa-flag-checkered mr-2"></i>Finish journey now</button>` : ''}
               <div class="space-y-2 text-sm text-gray-800">
@@ -4417,7 +4417,7 @@ function journeySettingsHtml() {
                 <span class="text-gray-700">Clear journeys older than</span>
                 <select id="journeys-clear-sel" class="border border-gray-300 rounded-md px-2 py-1 text-sm"><option value="30">1 month</option><option value="90">3 months</option><option value="365" selected>1 year</option></select>
                 <button type="button" onclick="journeysClearOlder(document.getElementById('journeys-clear-sel').value)" class="px-2 py-1 rounded-md border border-red-600 text-red-700 text-xs font-bold">Clear</button>
-              </div>` : `<p class="text-sm text-gray-600 pt-3 mt-3 border-t border-gray-100">No journeys yet. Open Stone Botherer with your location on when you set off.</p>`}
+              </div>` : `<p class="text-sm text-gray-600 pt-3 mt-3 border-t border-gray-100">No journeys yet. Open Daze Out with your location on when you set off.</p>`}
             </div>`;
 }
 
@@ -4857,9 +4857,9 @@ async function exportOpenMapPdf() {
         const pages = doc.getNumberOfPages();
         for (let i = 1; i <= pages; i++) {
             doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(140, 140, 140);
-            doc.text(pdfTxt(`Stone Botherer V${APP_VERSION} · ${openMap.name || ''}`), M, PH - 8); doc.text(`Page ${i} of ${pages}`, PW - M, PH - 8, { align: 'right' });
+            doc.text(pdfTxt(`Daze Out V${APP_VERSION} · ${openMap.name || ''}`), M, PH - 8); doc.text(`Page ${i} of ${pages}`, PW - M, PH - 8, { align: 'right' });
         }
-        const fname = (String(openMap.name || 'Stone Botherer plan').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Stone Botherer plan') + '.pdf';
+        const fname = (String(openMap.name || 'Daze Out plan').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Daze Out plan') + '.pdf';
         const blob = doc.output('blob');
         window._lastPdfBlob = blob;   // (for testing)
         downloadBlob(fname, blob);
@@ -5369,7 +5369,7 @@ function renderExplorePage() {
     </div>`;
 }
 
-// No limits: Stone Botherer has no caps on plans, places or favourites, and no expiry date.
+// No limits: Daze Out has no caps on plans, places or favourites, and no expiry date.
 // canCreate() and loadAppLimits() are kept so existing call sites stay simple; they always allow.
 function canCreate(type) {
     return { ok: true, reason: '', type };
@@ -5379,7 +5379,7 @@ function loadAppLimits() {
 }
 
 // Which bottom tab a page belongs to (Settings/Export/Help live under More)
-/** V2.019: Stone Botherer opens on the tab you last used. It goes to the Map only
+/** V2.019: Daze Out opens on the tab you last used. It goes to the Map only
  *  when you tap Map or explicitly open a plan; starting never jumps there. */
 function startupLastTab() {
     let t = ''; try { t = localStorage.getItem('stonebotherer_last_tab') || ''; } catch (e) {}
@@ -5451,21 +5451,21 @@ function tourPlaceTabGlow() {
 
 const TOURS = {
     start: { title: 'Getting Started', mins: 2, icon: 'fa-flag-checkered', steps: [
-        { text: "Welcome to Stone Botherer. This two-minute tour shows you the basics. It uses a practice plan, so nothing of yours is changed. Tap Next when you're ready, or the cross to stop at any time." },
+        { text: "Welcome to Daze Out. This two-minute tour shows you the basics. It uses a practice plan, so nothing of yours is changed. Tap Next when you're ready, or the cross to stop at any time." },
         { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
-          text: "Stone Botherer has five tabs along the bottom of the screen: Home, Map, Monuments, Explore and More. Tap one to move between them. The tab you're on is lit up." },
+          text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Monuments, Explore and More. Tap one to move between them. The tab you're on is lit up." },
         { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tour\')"]'); return b ? b.closest('.rounded-xl') : null; },
           text: "This is Home. The plan at the top is the open plan: everything you log goes into it. For this tour it's a practice plan called Tour Plan." },
         { page: 'Home', target: () => document.querySelector('div[onclick^="newMapPanelOpen ?"]'),
-          text: "Tap Create a new plan to start a plan for a trip, a town or a day out. If you name it after a place, Stone Botherer saves that area so the map works with no signal." },
+          text: "Tap Create a new plan to start a plan for a trip, a town or a day out. If you name it after a place, Daze Out saves that area so the map works with no signal." },
         { page: 'Home', target: () => document.getElementById('active-maps-list'),
           text: "Your other plans are listed below. Tap a plan to open its card: Open this plan is at the top, and at the bottom you can rename it, copy it, put it in a folder or archive it. You can search and sort them too." },
         { page: 'Compass', target: () => tourVisible('#place-map-container'),
-          text: "This is the Map tab. It shows your places and routes, with your position as a blue dot. Pinch to zoom, and use the buttons on the map for full screen and more. Stone Botherer opens on the tab you last used. It goes to the Map only when you tap Map or open a plan." },
+          text: "This is the Map tab. It shows your places and routes, with your position as a blue dot. Pinch to zoom, and use the buttons on the map for full screen and more. Daze Out opens on the tab you last used. It goes to the Map only when you tap Map or open a plan." },
         { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
           text: "To save a place of your own, tap Add a place. The crosshair starts at your GPS position when your position is showing and there is a fix; drag the map to adjust it, tap Add a place here, then add a name and photo if you like and tap Save place." },
         { page: 'Compass', target: () => document.querySelector('div[onclick="toggleMapRouting()"]'),
-          text: "To record a walk, a ride or a drive, open Record a journey and tap Record journey. Stone Botherer also records journeys by itself when you travel with it open." },
+          text: "To record a walk, a ride or a drive, open Record a journey and tap Record journey. Daze Out also records journeys by itself when you travel with it open." },
         { page: 'Places', target: () => document.getElementById('places-list'),
           text: "The Monuments tab lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings. Buttons under the Map and Explore maps turn each kind on or off — several can be on at once — and the tick boxes in Search &amp; Filter are the same switches. Search by name or grid reference, and tap a card to open it." },
         { page: 'Places', target: () => tourVisible('nav .nav-btn[data-page="Explore"]') || tourVisible('.nav-btn[data-page="Explore"]'),
@@ -5483,7 +5483,7 @@ const TOUR_PC = id => document.querySelector(`[data-place-card-id="${id}"]`);
 TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', steps: [
     { text: "This tour goes deeper into places: logging them quickly, adding photos, editing them, and finding your way back." },
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
-      text: "Tap Add a place and the crosshair starts at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Stone Botherer calls it Place 1, Place 2, and so on in that plan." },
+      text: "Tap Add a place and the crosshair starts at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Daze Out calls it Place 1, Place 2, and so on in that plan." },
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
@@ -5499,14 +5499,14 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Places', target: () => TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[data-action="navigate"]'),
       text: "Navigate takes you back there. The Map shows a dashed line from you to the place, with the distance and direction to walk." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:actions'); }, target: () => TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="openInlinePlaceQr"]'),
-      text: "Show QR lets a friend scan this place straight into their own Stone Botherer. That's places covered." }
+      text: "Show QR lets a friend scan this place straight into their own Daze Out. That's places covered." }
 ] };
 TOURS.routes = { title: 'Routes & Journeys', mins: 3, icon: 'fa-route', steps: [
     { text: "This tour covers planned routes and journeys. A route is planned before you go. A journey has been travelled." },
     { page: 'Compass', setup: () => { journeysPanelExpanded = true; mapRoutingExpanded = true; }, target: () => document.querySelector('[onclick="handleStartRouteClick()"]') || document.querySelector('div[onclick="toggleMapRouting()"]'),
       text: "To record a journey, open Record a journey and tap Record journey. You can give it a name and choose its colour first." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
-      text: "As you move, the journey is drawn on the map in its colour. If the GPS jumps about, in a tunnel for example, Stone Botherer leaves those points out." },
+      text: "As you move, the journey is drawn on the map in its colour. If the GPS jumps about, in a tunnel for example, Daze Out leaves those points out." },
     { page: 'Compass', target: () => { const b = document.querySelector('div[onclick="toggleMapRouting()"]'); return b ? b.parentElement : null; },
       text: "While a journey is recording, Pocket lock shows the live map and journey line, and ignores touches so nothing gets pressed in your pocket. It can come on by itself, after a ten-second countdown you can cancel." },
     { page: 'Compass', setup: () => { journeysPanelExpanded = true; expandedRouteCardIds.add('r:__tr1'); }, target: () => { const b = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); return b ? (b.closest('.border-b') || b.parentElement.parentElement) : null; },
@@ -5514,7 +5514,7 @@ TOURS.routes = { title: 'Routes & Journeys', mins: 3, icon: 'fa-route', steps: [
     { page: 'Compass', target: () => document.getElementById('map-layers-details'),
       text: "Map layers lets you show or hide routes, journeys, places and their labels." },
     { page: 'Settings', target: () => TOUR_H('h3', /^\s*Journeys\s*$/),
-      text: "Journeys are recorded by themselves whenever you travel with Stone Botherer open: walks, runs, bike rides, car and train trips, and flights. Each kind has its own colour. Their settings are here in More, then Settings, as in Detekta." },
+      text: "Journeys are recorded by themselves whenever you travel with Daze Out open: walks, runs, bike rides, car and train trips, and flights. Each kind has its own colour. Their settings are here in More, then Settings, as in Detekta." },
     { page: 'Settings', target: () => TOUR_H('h3', /^\s*Journeys\s*$/),
       text: "In the Journeys settings, choose how long each kind of journey is kept, and whether the pocket lock comes on during journeys." },
     { page: 'Home', target: () => tourVisible('nav .nav-btn[data-page="Compass"]'),
@@ -5539,7 +5539,7 @@ TOURS.explore = { title: 'Explore & Offline', mins: 2, icon: 'fa-binoculars', st
     { page: 'Explore', setup: () => { offlineSheetOpen = true; }, target: () => document.querySelector('[onclick="offlineSaveExploreView()"]'),
       text: "Save the area on screen, and its map, street names and place names all work with no signal." },
     { page: 'Explore', target: () => { const c = document.querySelector('input[onchange="offlineSetAuto(this.checked)"]'); return c ? c.closest('label') : null; },
-      text: "Stone Botherer also saves the area around you by itself whenever there's signal, and a whole town when you name a new plan after it." },
+      text: "Daze Out also saves the area around you by itself whenever there's signal, and a whole town when you name a new plan after it." },
     { page: 'Explore', target: () => document.querySelector('[onclick="offlineOpenGoogle()"]'),
       text: "This button opens Google Maps at the same spot, so you can download Google's own offline map too. That's Explore." }
 ] };
@@ -5548,7 +5548,7 @@ TOURS.sharing = { title: 'Sharing & Reports', mins: 2, icon: 'fa-share-alt', ste
     { page: 'Export', target: () => TOUR_H('h4', /Plan Report \(PDF\)/),
       text: "Plan Report makes a PDF of your open plan: a summary, maps with your places numbered, the list of places with their photos, your routes, and your favourites." },
     { page: 'Export', target: () => TOUR_H('h4', /Export Open Plan \(ZIP\)/),
-      text: "Export as ZIP saves everything about the plan, photos included, in one file. Keep it as a backup, or open it in Stone Botherer on another phone." },
+      text: "Export as ZIP saves everything about the plan, photos included, in one file. Keep it as a backup, or open it in Daze Out on another phone." },
     { page: 'Export', target: () => TOUR_H('h4', /Export Photo Gallery/),
       text: "Export Photo Gallery downloads all the plan's photos in one go." },
     { page: 'Export', target: () => TOUR_H('h4', /Export Open Plan as GPX/),
@@ -5556,20 +5556,20 @@ TOURS.sharing = { title: 'Sharing & Reports', mins: 2, icon: 'fa-share-alt', ste
     { page: 'Export', target: () => TOUR_H('h4', /Import Plan \(ZIP or JSON\)/),
       text: "Import brings a plan back in from a ZIP file. Further down, Import GPX brings in routes from other apps." },
     { page: 'Home', setup: () => { expandedMapIds.add('__tour'); }, target: () => document.querySelector('[onclick="shareMapAsZip()"]'),
-      text: "On Home, open a plan's card: Share as ZIP, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Stone Botherer. Each place can also be shared by its QR code." }
+      text: "On Home, open a plan's card: Share as ZIP, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Daze Out. Each place can also be shared by its QR code." }
 ] };
 TOURS.yours = { title: 'Make it yours', mins: 2, icon: 'fa-sliders-h', steps: [
-    { text: "This last tour shows how to make Stone Botherer suit you." },
+    { text: "This last tour shows how to make Daze Out suit you." },
     { page: 'Settings', target: () => document.getElementById('settings-hc-card'),
-      text: "Stone Botherer uses bold, high-contrast colours, which are easier to read, especially outdoors. If you'd prefer softer colours, untick this box in Settings." },
+      text: "Daze Out uses bold, high-contrast colours, which are easier to read, especially outdoors. If you'd prefer softer colours, untick this box in Settings." },
     { page: 'Settings', target: () => TOUR_H('h3', /Your Profile/),
       text: "Add your name here. It goes on your reports and on plans you share." },
     { page: 'Settings', target: () => TOUR_H('h3', /Pocket lock/),
       text: "Choose whether the pocket lock comes on by itself, and whether the phone buzzes before it does." },
     { page: 'Settings', target: () => TOUR_H('h3', /Backups/),
-      text: "Backups keep your plans safe. Stone Botherer reminds you to make one, so nothing is lost if anything happens to your phone." },
+      text: "Backups keep your plans safe. Daze Out reminds you to make one, so nothing is lost if anything happens to your phone." },
     { page: 'Settings', target: () => tourTabButton('More'),
-      text: "That's the end of the tours. You can watch any of them again from More, Guided tours. Enjoy Stone Botherer!" }
+      text: "That's the end of the tours. You can watch any of them again from More, Guided tours. Enjoy Daze Out!" }
 ] };
 TOUR_ORDER.push('explore', 'sharing', 'yours');
 TOUR_COMING.splice(0, TOUR_COMING.length);
@@ -5625,15 +5625,15 @@ const TOUR_GM_PICTURE = `<svg viewBox="0 0 320 150" style="width:100%;height:aut
 </svg><div style="font-size:12px;color:#6b7280;margin-top:4px;text-align:center;">A drawing, not the real app: Google Maps looks a little different.</div>`;
 
 TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', steps: [
-    { text: "Welcome to Stone Botherer. This short tour shows you the basics: what to tap, what it does, and why it's useful. It uses a practice plan, so nothing of yours is changed. Tap Next when you're ready, or the cross to stop at any time." },
+    { text: "Welcome to Daze Out. This short tour shows you the basics: what to tap, what it does, and why it's useful. It uses a practice plan, so nothing of yours is changed. Tap Next when you're ready, or the cross to stop at any time." },
     { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
       cycle: [['Home', () => tourTabButton('Home')], ['Map,', () => tourTabButton('Compass')], ['Places', () => tourTabButton('Places')], ['Explore', () => tourTabButton('Explore')], ['More', () => tourTabButton('More')],
               ['Tapping a tab', () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; }]],
-      text: "Stone Botherer has five tabs along the bottom of the screen: Home, Map, Monuments, Explore and More. Tapping a tab takes you to that part of the app, and the tab you're on is lit up, so you always know where you are." },
+      text: "Daze Out has five tabs along the bottom of the screen: Home, Map, Monuments, Explore and More. Tapping a tab takes you to that part of the app, and the tab you're on is lit up, so you always know where you are." },
     { page: 'Home', target: TOUR_MAPCARD,
       text: "This is what you see when you tap Home at the bottom of the screen. A map holds everything about one trip, town or day out: its places, routes and photos. The plan at the top is the open plan, and everything you save goes into it. For this tour, it's a practice plan called Tour Plan." },
     { page: 'Home', target: () => document.querySelector('div[onclick^="newMapPanelOpen ?"]'),
-      text: "Before a trip, you tap Create a new plan, give it a name, and tap Create. It becomes the open plan, so your places and routes stay together. If you name it after a town, Stone Botherer also saves that town's map, so it works with no internet connection." },
+      text: "Before a trip, you tap Create a new plan, give it a name, and tap Create. It becomes the open plan, so your places and routes stay together. If you name it after a town, Daze Out also saves that town's map, so it works with no internet connection." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
       text: "This is what you see when you tap Map at the bottom of the screen. It shows the open plan's places and routes, and your position as a blue dot, so you can see where everything is around you. Pinch to zoom in and out, and drag to move around." },
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
@@ -5650,7 +5650,7 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
 TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', steps: [
     { text: "This tour shows how to save places quickly, add photos, and keep useful notes about them." },
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
-      text: "Tap Add a place and the crosshair starts at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Stone Botherer calls it Place 1, Place 2, and so on in that plan, so you never end up with a list of places called Unnamed." },
+      text: "Tap Add a place and the crosshair starts at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here. In the form, the name is optional: leave it blank and Daze Out calls it Place 1, Place 2, and so on in that plan, so you never end up with a list of places called Unnamed." },
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair. Handy when you only have a moment." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
@@ -5664,7 +5664,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:photos'); }, target: () => TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick*="inline-photo-input"]'),
       text: "Tap Add Photo to add more pictures at any time. Tap a photo to see it full size." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:actions'); }, target: () => TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="openInlinePlaceQr"]'),
-      text: "Tap Show QR and a friend can scan it with their phone to add this place straight into their own Stone Botherer. That's places covered." }
+      text: "Tap Show QR and a friend can scan it with their phone to add this place straight into their own Daze Out. That's places covered." }
 ] };
 TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', steps: [
     { text: "This tour explains the buttons on the map itself, down its right-hand side, and the buttons you get when the map fills the screen." },
@@ -5690,9 +5690,9 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
       text: "Back on the normal screen, Map Layers lets you choose what the map shows: routes, journeys, places, favourites and their labels. Turn things off when the map gets busy. That's the map buttons." }
 ] };
 TOURS.navigate = { title: 'Navigate & Google Maps', mins: 3, icon: 'fa-location-arrow', steps: [
-    { text: "This tour shows two ways to get back to a place you've saved: Stone Botherer's own Navigate, which works with no internet connection, and Google Maps, which gives directions along roads." },
+    { text: "This tour shows two ways to get back to a place you've saved: Daze Out's own Navigate, which works with no internet connection, and Google Maps, which gives directions along roads." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp3'); }, target: () => TOUR_PC('__tp3') && TOUR_PC('__tp3').querySelector('[data-action="navigate"]'),
-      text: "Open a monument on the Monuments tab and tap Plan route to here. Stone Botherer switches to the Map tab and guides you to it." },
+      text: "Open a monument on the Monuments tab and tap Plan route to here. Daze Out switches to the Map tab and guides you to it." },
     { page: 'Compass', setup: () => { tourStartNav(); }, target: () => { const b = document.getElementById('nav-bar'); return b || tourVisible('#place-map-container'); },
       text: "This bar at the top of the map shows the place's name, how far away it is, and which way to go. It updates as you walk, and tells you when you've arrived." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
@@ -5702,11 +5702,11 @@ TOURS.navigate = { title: 'Navigate & Google Maps', mins: 3, icon: 'fa-location-
     { page: 'Places', setup: () => { try { clearNavigationPlace(); } catch (e) {} expandedPlaceIds.add('__tp3'); placeCardOpenSections.add('__tp3:coordinates'); }, target: () => TOUR_PC('__tp3') && TOUR_PC('__tp3').querySelector('a[href*="google.com/maps"]'),
       text: "For directions along roads and paths, tap Google Maps on the place. Google Maps opens with the place marked on its map." },
     { img: TOUR_GM_PICTURE,
-      text: "In Google Maps, tap Directions, choose driving, walking or public transport, then tap Start. When you get there, come back to Stone Botherer. Google Maps needs an internet connection." },
+      text: "In Google Maps, tap Directions, choose driving, walking or public transport, then tap Start. When you get there, come back to Daze Out. Google Maps needs an internet connection." },
     { text: "Which should you use? Navigate for a straight line on foot, across open country, or with no internet connection. Google Maps for driving, or for finding the way along roads and paths. That's finding your way back." }
 ] };
 TOURS.journeys = { title: 'Journeys', mins: 3, icon: 'fa-route', steps: [
-    { text: "Journeys are saved by themselves, without you pressing anything, whenever you travel with Stone Botherer open and your location on: walks, runs, bike rides, car and train trips, and flights. It's like a diary of where you've been." },
+    { text: "Journeys are saved by themselves, without you pressing anything, whenever you travel with Daze Out open and your location on: walks, runs, bike rides, car and train trips, and flights. It's like a diary of where you've been." },
     { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tjm1\')"]'); return b ? b.closest('.rounded-xl') : null; },
       text: "Home shows only plans. A journey goes into the open plan when it starts near it, otherwise into a recent nearby journey plan, otherwise into a new plan named for the place and date. Journey settings are in More, then Settings." },
     { page: 'Home', target: () => { const b = document.querySelector('[onclick="toggleMapCard(\'__tjm1\')"]'); return b ? b.closest('.rounded-xl') : null; },
@@ -5728,14 +5728,14 @@ TOURS.routes = { title: 'Routes', mins: 3, icon: 'fa-draw-polygon', steps: [
     { page: 'Compass', setup: () => { journeysPanelExpanded = true; expandedRouteCardIds.add('r:__tr1'); }, target: () => { const b = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); return b ? (b.closest('.border-b') || b.parentElement.parentElement) : null; },
       text: "Planned routes are listed in the Routes panel. Tap a card to expand it. Tick or untick it to show or hide it on the map. If the route has altitude points, the expanded card shows them." },
     { page: 'Compass', target: () => document.querySelector('[onclick="startFollowingRoute(\'__tr1\')"]'),
-      text: "Tap Follow to follow the route. You can follow journeys in the same way, including journeys under Other Plans. It's drawn thick and orange, and Stone Botherer tells you if you wander off it." },
+      text: "Tap Follow to follow the route. You can follow journeys in the same way, including journeys under Other Plans. It's drawn thick and orange, and Daze Out tells you if you wander off it." },
     { page: 'Compass', target: () => document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'),
       text: "Tap Tidy to take out any GPS jumps afterwards. Gaps are shown as dashed lines. If you don't like the result, tap Undo tidy." },
     { page: 'Compass', target: () => { const t = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); const r = t && (t.closest('.border-b') || t.parentElement.parentElement); return r ? (r.querySelector('button[onclick*="Route"][title*="dit"]') || r.querySelector('.fa-pen') && r.querySelector('.fa-pen').closest('button') || r) : null; },
       text: "On a planned route, Edit route lets you change the route points on the map, and its name and colour. A journey keeps its travelled line, so here Edit name and colour changes only those. The bin deletes it." }
 ] };
 TOURS.pocket = { title: 'Pocket lock', mins: 2, icon: 'fa-lock', steps: [
-    { text: "Pocket lock stops your phone pressing buttons by itself in a pocket or bag, while Stone Botherer keeps saving your journey. It also keeps the screen awake, so the phone can't pause Stone Botherer." },
+    { text: "Pocket lock stops your phone pressing buttons by itself in a pocket or bag, while Daze Out keeps saving your journey. It also keeps the screen awake, so the phone can't pause Daze Out." },
     { page: 'Compass', target: () => document.getElementById('lock-ctl-btn'),
       text: "While you're recording, a Pocket button appears next to Stop or Finish journey, as in Detekta. The padlock on the map also gives Lock map and Pocket lock choices. Tap Pocket lock before you put the phone away." },
     { page: 'Compass', setup: () => { try { pocketLock(true); } catch (e) {} }, target: () => document.getElementById('pocket-lock-info'),
@@ -5760,7 +5760,7 @@ TOURS.explore = { title: 'Explore & Offline', mins: 3, icon: 'fa-binoculars', st
     { page: 'Explore', setup: () => { offlineSheetOpen = true; }, target: () => document.querySelector('[onclick="offlineSaveExploreView()"]'),
       text: "Tap Save the area on screen before you go somewhere with a poor internet connection. The map, street names and place names in that area then work with no internet connection at all." },
     { page: 'Explore', target: () => { const c = document.querySelector('input[onchange="offlineSetAuto(this.checked)"]'); return c ? c.closest('label') : null; },
-      text: "With this ticked, Stone Botherer saves the area around you by itself whenever there's an internet connection, and a whole town when you name a new plan after it." },
+      text: "With this ticked, Daze Out saves the area around you by itself whenever there's an internet connection, and a whole town when you name a new plan after it." },
     { page: 'Explore', target: () => document.querySelector('[onclick="offlineOpenGoogle()"]'),
       text: "This opens Google Maps at the same spot, so you can download Google's own offline map too, for road directions with no internet connection. That's Explore." }
 ] };
@@ -5769,7 +5769,7 @@ TOURS.sharing = { title: 'Sharing & Reports', mins: 3, icon: 'fa-share-alt', ste
     { page: 'Export', target: () => TOUR_H('h4', /Plan Report \(PDF\)/),
       text: "Tap Export Plan Report to make a PDF of your open plan: a summary, maps with your places numbered, the list of places with their photos, your routes, and your favourites. Good for printing, or for sending to someone after a trip." },
     { page: 'Export', target: () => TOUR_H('h4', /Export Open Plan \(ZIP\)/),
-      text: "Export as ZIP saves everything about the plan, photos included, in one file. Keep it on a computer or in cloud storage as a backup, or open it in Stone Botherer on another phone." },
+      text: "Export as ZIP saves everything about the plan, photos included, in one file. Keep it on a computer or in cloud storage as a backup, or open it in Daze Out on another phone." },
     { page: 'Export', target: () => TOUR_H('h4', /Export Photo Gallery/),
       text: "Export Photo Gallery downloads all the plan's photos in one go, to keep or to share." },
     { page: 'Export', target: () => TOUR_H('h4', /Export Open Plan as GPX/),
@@ -5777,32 +5777,32 @@ TOURS.sharing = { title: 'Sharing & Reports', mins: 3, icon: 'fa-share-alt', ste
     { page: 'Export', target: () => TOUR_H('h4', /Import Plan \(ZIP or JSON\)/),
       text: "Import brings a plan back in from a ZIP file, for example on a new phone. Further down, Import GPX brings in routes from other apps.", say: "Import brings a plan back in from a zip file, for example on a new phone. Further down, Import G P X brings in routes from other apps." },
     { page: 'Home', setup: () => { expandedMapIds.add('__tour'); }, target: () => document.querySelector('[onclick="shareMapAsZip()"]'),
-      text: "On Home, open a plan's card: Share as ZIP, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Stone Botherer. That's sharing.", say: "On Home, open a plan's card: Share as zip, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Stone Botherer. That's sharing." }
+      text: "On Home, open a plan's card: Share as ZIP, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Daze Out. That's sharing.", say: "On Home, open a plan's card: Share as zip, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Daze Out. That's sharing." }
 ] };
 TOURS.yours = { title: 'Make it yours', mins: 2, icon: 'fa-sliders-h', steps: [
-    { text: "This last tour shows how to make Stone Botherer suit you, in Settings." },
+    { text: "This last tour shows how to make Daze Out suit you, in Settings." },
     { page: 'Settings', target: () => document.getElementById('settings-hc-card'),
-      text: "Stone Botherer uses bold, high-contrast colours, which are easier to read, especially outdoors. If you'd prefer softer colours, untick this box." },
+      text: "Daze Out uses bold, high-contrast colours, which are easier to read, especially outdoors. If you'd prefer softer colours, untick this box." },
     { page: 'Settings', target: () => TOUR_H('h3', /Your Profile/),
       text: "Tap Edit Profile and add your name. It goes on your reports, your photos and plans you share, so people know they're yours." },
     { page: 'Settings', target: () => TOUR_H('h3', /Backups/),
-      text: "Tick Back up automatically, and Stone Botherer saves a backup each time you close a plan that has changed, so nothing is lost if anything happens to your phone." },
+      text: "Tick Back up automatically, and Daze Out saves a backup each time you close a plan that has changed, so nothing is lost if anything happens to your phone." },
     { page: 'Settings', target: () => tourTabButton('More'),
-      text: "That's the end of the tours. You can watch any of them again from More, then Guided tours. Enjoy Stone Botherer!" }
+      text: "That's the end of the tours. You can watch any of them again from More, then Guided tours. Enjoy Daze Out!" }
 ] };
 TOUR_ORDER.length = 0;
 TOURS.backup = { title: 'Keeping your photos safe', mins: 2, icon: 'fa-folder-open', steps: [
-    { text: "This tour shows you how to keep a copy of every photo outside Stone Botherer, in a Stone Botherer folder in your phone's Downloads. If the phone ever runs short of space and clears Stone Botherer's storage, your photos are still there, and Stone Botherer can put them back." },
+    { text: "This tour shows you how to keep a copy of every photo outside Daze Out, in a Daze Out folder in your phone's Downloads. If the phone ever runs short of space and clears Daze Out's storage, your photos are still there, and Daze Out can put them back." },
     { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Backup folder'); return h ? h.closest('.rounded-xl') : null; },
-      text: "This is the Backup folder box, in Settings. It shows whether the folder is set up, how many photos are waiting to be copied, and how much space the copies use. The copies are the same size as the photos in Stone Botherer, set by Photo Settings, not the camera's full size." },
+      text: "This is the Backup folder box, in Settings. It shows whether the folder is set up, how many photos are waiting to be copied, and how much space the copies use. The copies are the same size as the photos in Daze Out, set by Photo Settings, not the camera's full size." },
     { page: 'Settings', target: () => document.querySelector('[onclick="bkChooseFolder()"]'),
       text: "Tap Choose backup folder. The phone's own folder picker opens. Tap Download. The phone says it can't use Download itself; that's expected." },
     { page: 'Settings', target: () => document.querySelector('[onclick="bkChooseFolder()"]'),
-      text: "If there's already a Stone Botherer folder, tap it. If not, tap Create new folder, type Stone Botherer, and tap OK. Then tap Use this folder, and Allow. Stone Botherer makes its Photos, Zips, JSON, Galleries and Log folders inside." },
+      text: "If there's already a Daze Out folder, tap it. If not, tap Create new folder, type Daze Out, and tap OK. Then tap Use this folder, and Allow. Daze Out makes its Photos, Zips, JSON, Galleries and Log folders inside." },
     { page: 'Settings', target: () => document.querySelector('[onclick^="currentPage=\'SavedFiles\'"]') || document.querySelector('[onclick="bkChooseFolder()"]'),
-      text: "Saved files lists everything in the Stone Botherer folder. Tap a file to open it, or the share button to send it by email or WhatsApp." },
+      text: "Saved files lists everything in the Daze Out folder. Tap a file to open it, or the share button to send it by email or WhatsApp." },
     { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Backup folder'); return h ? h.closest('.rounded-xl') : null; },
-      text: "Your phone may ask again after Stone Botherer has been closed. Stone Botherer cannot allow this for you, so it asks only when it needs to copy a photo or save a backup. Tap Allow when the phone asks." },
+      text: "Your phone may ask again after Daze Out has been closed. Daze Out cannot allow this for you, so it asks only when it needs to copy a photo or save a backup. Tap Allow when the phone asks." },
     { page: 'Home', target: () => document.querySelector('h2'),
       text: "If photos ever go missing, open the plan: a red Repair photos button puts them back from the copies. Deleted photos only come back if you tick the box. That's the tour." }
 ] };
@@ -6031,7 +6031,7 @@ function renderToursPage() {
     return `
     <div class="p-4 space-y-3">
         <h2 class="text-3xl font-bold text-primary mb-1">Guided tours</h2>
-        <p class="text-sm text-gray-600">Short tours of Stone Botherer. Each one highlights the buttons in turn while your phone reads out what they do. They use a practice plan, so nothing of yours is changed.</p>
+        <p class="text-sm text-gray-600">Short tours of Daze Out. Each one highlights the buttons in turn while your phone reads out what they do. They use a practice plan, so nothing of yours is changed.</p>
         <button type="button" onclick="tourPlayAll()" class="w-full py-3 rounded-xl text-white font-bold shadow" style="background:#15803d;"><i class="fas fa-play mr-1"></i> Play all tours, hands-free</button>
         ${TOUR_ORDER.map(id => { const t = TOURS[id]; const ok = done.includes(id); return `
         <button type="button" onclick="tourStart('${id}')" class="w-full flex items-center gap-4 bg-white rounded-xl shadow border border-gray-100 p-4 text-left">
@@ -6052,7 +6052,7 @@ function tourWelcomeHtml() {
     let offered = true; try { offered = localStorage.getItem('stonebotherer_tour_offered') === '1'; } catch (e) {}
     if (offered) return '';
     return `<div class="rounded-xl p-4 mb-6 shadow text-white" style="background:linear-gradient(135deg,#15803d,#0f766e);">
-        <div class="text-lg font-bold"><i class="fas fa-hand-sparkles mr-1"></i> New to Stone Botherer?</div>
+        <div class="text-lg font-bold"><i class="fas fa-hand-sparkles mr-1"></i> New to Daze Out?</div>
         <p class="text-sm mt-1" style="opacity:.95;">Take the short guided tour. Your phone reads it out as it shows you each button.</p>
         <div class="flex gap-2 mt-3">
             <button type="button" onclick="tourStart('start')" class="flex-1 py-2 rounded-lg font-bold" style="background:#fff;color:#15803d;"><i class="fas fa-play mr-1"></i> Start the tour</button>
@@ -6094,7 +6094,7 @@ function buildContactMailto(type, message) {
     if (!text) return '';
     const kind = ['Problem', 'Idea', 'Question'].includes(type) ? type : 'Problem';
     const version = String(APP_VERSION).replace(/\.0$/, '');
-    const subject = 'Stone Botherer ' + kind.toLowerCase();
+    const subject = 'Daze Out ' + kind.toLowerCase();
     const body = text + '\n\n--\nStoneBotherer version ' + version;
     return 'mailto:' + CONTACT_EMAIL
         + '?subject=' + encodeURIComponent(subject)
@@ -6129,7 +6129,7 @@ function renderContactPage() {
     <div class="p-4 space-y-4 pb-24">
         <h2 class="text-3xl font-bold text-primary mb-2">Contact us</h2>
         <div class="bg-white rounded-xl shadow border border-gray-100 p-4 space-y-4">
-            <p class="text-sm text-gray-700">Have you found a problem, or do you have an idea or a question about Stone Botherer? Write to us here.</p>
+            <p class="text-sm text-gray-700">Have you found a problem, or do you have an idea or a question about Daze Out? Write to us here.</p>
             <fieldset>
                 <legend class="block text-sm font-semibold text-gray-700 mb-2">What is this about?</legend>
                 <div class="flex gap-2">
@@ -6149,7 +6149,7 @@ function renderContactPage() {
                     class="w-full py-3 rounded-xl bg-primary text-white font-bold shadow">
                 <i class="fas fa-envelope mr-1"></i> Send by email
             </button>
-            <p class="text-sm text-gray-600">There is no Stone Botherer support email address yet, so this cannot be sent yet. Your message is kept on this phone while you write it.</p>
+            <p class="text-sm text-gray-600">There is no Daze Out support email address yet, so this cannot be sent yet. Your message is kept on this phone while you write it.</p>
         </div>
     </div>`;
 }
@@ -6171,10 +6171,10 @@ function renderMorePage() {
     return `
     <div class="p-4 space-y-3">
         <h2 class="text-3xl font-bold text-primary mb-2">More</h2>
-        ${item('Tours', 'fa-play-circle', 'Guided tours', 'Spoken tours of Stone Botherer, step by step', 'bg-green-700')}
+        ${item('Tours', 'fa-play-circle', 'Guided tours', 'Spoken tours of Daze Out, step by step', 'bg-green-700')}
         ${item('Settings', 'fa-cog', 'Settings', 'Colours, profile, journeys, pocket lock, following, backups, photos, about', 'bg-slate-600')}
         ${item('Export', 'fa-file-export', 'Export &amp; Import', 'Backups, sharing, GPX, reports', 'bg-emerald-600')}
-        ${item('Help', 'fa-question-circle', 'Help', 'How to use Stone Botherer', 'bg-sky-600')}
+        ${item('Help', 'fa-question-circle', 'Help', 'How to use Daze Out', 'bg-sky-600')}
         ${item('Contact', 'fa-envelope', 'Contact us', 'Problem, idea or question — write to us', 'bg-indigo-600')}
         <!-- V1.946: the other apps in the family -->
         <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide pt-3 px-1">Our other apps</h3>
@@ -6200,7 +6200,7 @@ function renderHelpPage() {
 
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
-        <h3 class="font-extrabold text-gray-900">Stone Botherer and Scheduled Monuments</h3>
+        <h3 class="font-extrabold text-gray-900">Daze Out and Scheduled Monuments</h3>
         <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many monuments you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: monuments in the area show on the map whether or not they are on your plan. From a monument card, the full-width Add to my plan button marks that monument as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A monument is never blocked from a plan merely because it already shows on the map. The Monuments tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: Search &amp; Filter by name or grid reference: first choose All Plans (every monument in England) or one selected plan (the monuments in that plan), then tick Visited, Favourites or Intended. Ticked boxes work as OR — Visited and Intended together show visited plus intended, each monument once — and no box ticked shows everything in the chosen scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a monument card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Monument markers — one marker per monument</p>
@@ -6211,12 +6211,12 @@ function renderHelpPage() {
           <div><span style="display:inline-block;width:14px;height:10px;background:rgba(220,38,38,0.38);border:2px solid #b91c1c;vertical-align:-1px;margin-right:6px;"></span><strong>Red area</strong> — the protected boundary</div>
         </div>
         <p class="text-sm text-gray-700 mt-2">Other monuments have no label until you tap them. Ordinary places you add yourself, such as a café or car park, keep their usual coloured pins and labels.</p>
-        <p class="text-sm text-gray-700 mt-2">Scheduled Monuments and Listed Buildings (castles, abbeys, priories and cathedrals) © Historic England, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
+        <p class="text-sm text-gray-700 mt-2">Scheduled Monuments and Listed Buildings (castles, abbeys, priories and cathedrals) © Historic England, Open Government Licence v3.0. Trig Points from the Ordnance Survey trig archive, Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right. Map and search © OpenStreetMap contributors.</p>
       </div>
       <button type="button" onclick="tourStart('start')" class="w-full py-3 rounded-xl text-white font-bold shadow" style="background:#15803d;"><i class="fas fa-play-circle mr-1"></i> Take the spoken Getting Started tour</button>
-      <p class="text-sm text-gray-500 mb-2">Stone Botherer – Map Your World</p>
+      <p class="text-sm text-gray-500 mb-2">Daze Out – Map Your World</p>
       <p class="text-sm text-gray-700 mb-4">
-        Stone Botherer is a personal mapping and journey-logging app. Record journeys, log places of interest, and build maps of anywhere you explore. Your plans, places, routes and photos are stored only on your device and work without signal; map pictures are downloaded when you view an area.
+        Daze Out is a personal mapping and journey-logging app. Record journeys, log places of interest, and build maps of anywhere you explore. Your plans, places, routes and photos are stored only on your device and work without signal; map pictures are downloaded when you view an area.
       </p>
 
       <!-- NAVIGATION -->
@@ -6230,7 +6230,7 @@ function renderHelpPage() {
           <div><i class="fas fa-binoculars text-primary mr-2"></i><strong>Explore</strong> — search anywhere and plan places to visit</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
         </div>
-        <p class="text-sm text-gray-700 mt-2">When you start Stone Botherer, it opens on the tab you last used. It goes to the Map only when you tap Map or open a plan.</p>
+        <p class="text-sm text-gray-700 mt-2">When you start Daze Out, it opens on the tab you last used. It goes to the Map only when you tap Map or open a plan.</p>
       </div>
 
       <!-- FULL SCREEN, COPY, EXPLORE -->
@@ -6252,7 +6252,7 @@ function renderHelpPage() {
       <!-- SUNLIGHT -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-adjust"></i> Bold colours</h3>
-        <p class="text-sm text-gray-700">Stone Botherer uses bold, high-contrast colours: black on white, bolder text, heavy outlines on buttons, and thicker routes and bigger labels on the map. They're easier to read, especially outdoors in bright light. If you'd prefer softer colours, go to <strong>More → Settings → Colours</strong> and untick the box. Stone Botherer remembers your choice.</p>
+        <p class="text-sm text-gray-700">Daze Out uses bold, high-contrast colours: black on white, bolder text, heavy outlines on buttons, and thicker routes and bigger labels on the map. They're easier to read, especially outdoors in bright light. If you'd prefer softer colours, go to <strong>More → Settings → Colours</strong> and untick the box. Daze Out remembers your choice.</p>
       </div>
 
       <!-- HOME PAGE -->
@@ -6308,7 +6308,7 @@ function renderHelpPage() {
         <p class="text-sm font-bold text-gray-700 mb-1">Add a place</p>
         <div class="text-sm text-gray-700 space-y-1 mb-3">
           <div>Tap <strong>Add a place</strong> under the Map. The crosshair starts at your GPS position when your position is showing and there is a fix; when your position is hidden or there is no fix yet it stays at the centre of the current map, and the panel says so. Drag the map to adjust the crosshair, then tap <strong>Add a place here</strong>. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>.</div>
-          <div><strong>Name</strong> — optional. If you leave it blank, Stone Botherer calls it Place 1, Place 2, and so on in that plan.</div>
+          <div><strong>Name</strong> — optional. If you leave it blank, Daze Out calls it Place 1, Place 2, and so on in that plan.</div>
           <div><strong>Photo</strong> — opens the camera. The photo is held ready and the button turns green. The place is not saved yet.</div>
           <div><strong>Save place</strong> — saves the place at the crosshair, with the photo if you took one, into your open plan only, marked Not visited. Tick <strong>Intended destination</strong> if it is somewhere you mean to go.</div>
           <div>Type, rating, status and notes can be changed later on the place card.</div>
@@ -6320,7 +6320,7 @@ function renderHelpPage() {
           <div>To plan a route before you go, open <strong>Routes</strong>, expand <strong>Plan a route</strong>, tap <strong>Design planned route</strong>, then tap the map for the first position, then tap more points. Straight lines join them; tap a point or a middle <strong>+</strong> splitter to select it — it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected — then drag a point to move it or drag a splitter to bend a line. The toolbar is attached under the map on the normal screen, and along the bottom of the map in full screen; tap its points-and-distance button to hide or show the tools. Save puts the planned route in that plan. It is not a journey. To change it later, expand its card in <strong>Routes</strong> and tap <strong>Edit route</strong>: that lets you edit the route points on the map, and change its name and colour. A journey keeps the line as travelled; its <strong>Edit name and colour</strong> button changes only those.</div>
           <div>Open <strong>Journeys</strong>, expand <strong>Record a journey</strong> and tap <strong>Record journey</strong>. Set a name and optionally pick a colour. To change its colour later, tap its <i class="fas fa-pen"></i> in the Journeys list.</div>
           <div>Tap <strong>Stop recording</strong> to finish.</div>
-          <div>Journeys are also recorded automatically while you travel with Stone Botherer open, unless you are recording a journey yourself. If you refresh Stone Botherer while an automatic journey is recording and you are still moving, the same journey carries on. Starting to record a journey yourself finishes the automatic journey first, so the two never merge. To end an automatic journey yourself, tap <strong>Finish journey now</strong> in More → Settings → Journeys or in Record a journey, or hold the Finish journey button on the pocket lock for 3 seconds. Otherwise it ends by itself after about 5 minutes without moving, and is then saved. A short walk on its own is kept from about 200 metres and 3 minutes, so a walk into the village is saved even though it is under a kilometre. Each finished journey appears in a map's Journeys panel. It goes into the open plan when it starts near that plan, otherwise into a recent nearby journey plan from the same outing, otherwise into a new plan named for the place and date.</div>
+          <div>Journeys are also recorded automatically while you travel with Daze Out open, unless you are recording a journey yourself. If you refresh Daze Out while an automatic journey is recording and you are still moving, the same journey carries on. Starting to record a journey yourself finishes the automatic journey first, so the two never merge. To end an automatic journey yourself, tap <strong>Finish journey now</strong> in More → Settings → Journeys or in Record a journey, or hold the Finish journey button on the pocket lock for 3 seconds. Otherwise it ends by itself after about 5 minutes without moving, and is then saved. A short walk on its own is kept from about 200 metres and 3 minutes, so a walk into the village is saved even though it is under a kilometre. Each finished journey appears in a map's Journeys panel. It goes into the open plan when it starts near that plan, otherwise into a recent nearby journey plan from the same outing, otherwise into a new plan named for the place and date.</div>
           <div><i class="fas fa-lock"></i> <strong>Pocket lock</strong> (the black Pocket button next to Stop or Finish journey while recording, or the Pocket lock choice from the map padlock, as in Detekta) shows a live map with the journey being drawn, and makes the screen ignore every touch while recording continues — handy in a pocket, on a lanyard or on a bike mount. It shows the time, the journey's time and distance. To unlock, <strong>hold the padlock for 3 seconds</strong>, touching nothing else (any other touch starts the count again). The green <strong>Photo</strong> button takes a photo without unlocking and saves it as a Place on the journey plan, or the open plan if no journey is recording. While a journey is recording there is also a <strong>Finish journey</strong> button: hold it for 3 seconds to finish and save the journey and unlock the screen. In Settings you can make it lock itself after 30 seconds without a touch.</div>
           <div class="text-xs text-gray-500 mt-1">If the phone screen locks during recording, the journey is automatically split at the gap point to avoid a straight line across the map.</div>
         </div>
@@ -6331,8 +6331,8 @@ function renderHelpPage() {
           <div>Tap the orange <strong>Follow</strong> button on a route or a journey — planned, recorded, imported from a GPX file, or a journey from another plan under Other Plans. The route is drawn thick and orange with <strong>Start</strong> and <strong>Finish</strong> marked, inside a pale band; other routes fade.</div>
           <div>The bar at the top of the map shows the distance <strong>to go</strong> while you're on the route. If you stray outside the band it says <strong>Off route</strong>, how far and which way to rejoin, with a pink dashed line back to the route. At the end it says you've reached the finish.</div>
           <div><strong>⇄</strong> on the bar walks the route the other way round (Start and Finish swap). <strong>✕</strong> stops following. Hiding the route with its tick box also stops following it.</div>
-          <div>“Off route” means further than <strong>10 m</strong> unless you change it (Settings → Following a route: 10, 15, 20 or 30 m). When the GPS is less accurate than that, Stone Botherer waits until you're clearly off.</div>
-          <div><strong>Beep and buzz:</strong> after 3 seconds off route, an alarm and a long vibration, repeated every 20 seconds while you're off; one short beep when you're back on; a little tune at the finish. Switch each on or off, and use <strong>Test</strong>, in Settings. The beep uses media volume. <strong>It only works while Stone Botherer is on screen</strong> — use Stone Botherer's pocket lock, not the phone's power button.</div>
+          <div>“Off route” means further than <strong>10 m</strong> unless you change it (Settings → Following a route: 10, 15, 20 or 30 m). When the GPS is less accurate than that, Daze Out waits until you're clearly off.</div>
+          <div><strong>Beep and buzz:</strong> after 3 seconds off route, an alarm and a long vibration, repeated every 20 seconds while you're off; one short beep when you're back on; a little tune at the finish. Switch each on or off, and use <strong>Test</strong>, in Settings. The beep uses media volume. <strong>It only works while Daze Out is on screen</strong> — use Daze Out's pocket lock, not the phone's power button.</div>
           <div>You can record a journey while following a route or journey. The new journey is drawn on top of the orange line.</div>
           <div class="text-xs text-gray-500">Please don't rely on this near cliffs or other dangers: phone GPS is often 5–10 m out, and worse below cliffs and in steep valleys.</div>
         </div>
@@ -6357,7 +6357,7 @@ function renderHelpPage() {
         <p class="text-sm text-gray-700 mb-3">Each place card shows the category icon, name, type, rating, and status badge. If the place has a photo, a small thumbnail appears in the top-right corner of the collapsed card. Tap to expand: Navigate, Centre Map and Favourite are there straight away, and Photos, Details, Notes, Coordinates and More actions are in sections underneath. Tap a section to open it.</p>
 
         <p class="text-sm font-bold text-gray-700 mb-1">Editing a place</p>
-        <p class="text-sm text-gray-700 mb-3">Tap a place card to expand it, then open its <strong>Details</strong> section. Everything can be changed where you see it: Name, Type, Rating and Status in Details, and Notes in its own section. Each change saves itself, and a green <strong>Saved</strong> appears beside the box you changed. Changed your mind? <strong>Undo changes</strong> puts the place back as it was when you opened the card. Closing the card keeps the changes. If you clear the name, Stone Botherer fills it in as the next Place number in that plan.</p>
+        <p class="text-sm text-gray-700 mb-3">Tap a place card to expand it, then open its <strong>Details</strong> section. Everything can be changed where you see it: Name, Type, Rating and Status in Details, and Notes in its own section. Each change saves itself, and a green <strong>Saved</strong> appears beside the box you changed. Changed your mind? <strong>Undo changes</strong> puts the place back as it was when you opened the card. Closing the card keeps the changes. If you clear the name, Daze Out fills it in as the next Place number in that plan.</p>
 
         <p class="text-sm font-bold text-gray-700 mb-1">Photos</p>
         <p class="text-sm text-gray-700 mb-3">Open the <strong>Photos</strong> section on the card. A single photo displays full-width. Multiple photos appear as a 3-column grid. Tap a photo to see it full screen. Each photo has a dustbin to delete it. Tap <strong>Add Photo</strong> to add more.</p>
@@ -6380,7 +6380,7 @@ function renderHelpPage() {
           <div><strong>Export as ZIP</strong> — packages plan, places, routes and photos. Recommended backup method.</div>
           <div><strong>Export as GPX</strong> — standard GPX format for Google Maps, OsmAnd etc.</div>
           <div><strong>Import Plan (ZIP or JSON)</strong> — restores a previously exported map, for example on a new phone. Tap <strong>Import</strong> to confirm.</div>
-          <div><strong>Backing up when you close a plan</strong> — if a plan has changes that haven't been backed up, Stone Botherer asks <em>Back up before closing?</em> (Back up then close / Close without backing up / Cancel). Turn on Settings → Backups to back up automatically without being asked.</div>
+          <div><strong>Backing up when you close a plan</strong> — if a plan has changes that haven't been backed up, Daze Out asks <em>Back up before closing?</em> (Back up then close / Close without backing up / Cancel). Turn on Settings → Backups to back up automatically without being asked.</div>
           <div><strong>Import GPX</strong> — imports waypoints as Places and tracks or planned routes as routes, from a GPX file or GPX text you paste in (for example from an AI chat). A recorded track with complete real times arrives as a journey.</div>
         </div>
       </div>
@@ -6396,7 +6396,7 @@ function renderHelpPage() {
           <div><strong>Pocket lock</strong> — optionally lock by itself after 30 seconds without a touch while recording.</div>
           <div><strong>Following a route or journey</strong> — how far off counts as “off route”, the beep and vibration switches, and a Test button.</div>
           <div><strong>Backups</strong> — back up automatically when closing a plan that has changed.</div>
-          <div><strong>Backup folder</strong> — copies of photos, backups and the log in Downloads/StoneBotherer. Stone Botherer asks for the phone's OK only when it needs the folder.</div>
+          <div><strong>Backup folder</strong> — copies of photos, backups and the log in Downloads/StoneBotherer. Daze Out asks for the phone's OK only when it needs the folder.</div>
           <div><strong>Reset All Local Data</strong> — permanently deletes everything. Export first. Cannot be undone.</div>
         </div>
       </div>
@@ -6435,7 +6435,7 @@ function renderHelpPage() {
       <!-- PRIVACY -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-shield-alt"></i> Privacy &amp; Data</h3>
-        <p class="text-sm text-gray-700 mb-3">Stone Botherer has no accounts, no analytics and no servers of its own. Your plans, places, routes and photos are stored only on your device and are never sent anywhere. If you set up the backup folder, copies of your photos, backups and Stone Botherer's log are kept in Downloads/StoneBotherer on your phone. The log records what you do in Stone Botherer, including plan names, places and their descriptions. It stays on your phone unless you send it. To show the map, Stone Botherer downloads map pictures from OpenFreeMap; place-name searches in Explore go to OpenStreetMap. Like any website, those services see your internet address and the area or words you look up. Full details: Settings → Privacy &amp; Legal.</p>
+        <p class="text-sm text-gray-700 mb-3">Daze Out has no accounts, no analytics and no servers of its own. Your plans, places, routes and photos are stored only on your device and are never sent anywhere. If you set up the backup folder, copies of your photos, backups and Daze Out's log are kept in Downloads/StoneBotherer on your phone. The log records what you do in Daze Out, including plan names, places and their descriptions. It stays on your phone unless you send it. To show the map, Daze Out downloads map pictures from OpenFreeMap; place-name searches in Explore go to OpenStreetMap. Like any website, those services see your internet address and the area or words you look up. Full details: Settings → Privacy &amp; Legal.</p>
         <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
           <p class="text-sm font-bold text-amber-800 mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> Sharing discloses your location</p>
           <p class="text-sm text-amber-900">Exported plans and shared photos contain GPS coordinates. Only share with people you trust.</p>
@@ -6449,7 +6449,7 @@ function renderHelpPage() {
         <p class="text-sm font-semibold text-primary">
           <a href="mailto:"></a>
         </p>
-        <p class="text-sm text-gray-700 mt-2">Nothing is sent until you tap Send in your email app. Only your message and the Stone Botherer version are included — no location and none of your plans, places, routes or journeys.</p>
+        <p class="text-sm text-gray-700 mt-2">Nothing is sent until you tap Send in your email app. Only your message and the Daze Out version are included — no location and none of your plans, places, routes or journeys.</p>
       </div>
 
     </div>
@@ -6942,7 +6942,7 @@ async function exportPhotoGallery_Download() {
             const bodyHtml = built.map(b => b.sectionHtml).join('\n\n');
 
             const indexHtml = wrapHtmlDocument({
-                title: 'Stone Botherer Gallery',
+                title: 'Daze Out Gallery',
                 topCardsHtml: cardsHtml,
                 bodyHtml,
                 exportedText
@@ -7484,7 +7484,7 @@ async function exportPhotoGalleries_MasterFolder(rootHandle, opts) {
   <h2>Full Photos</h2>
   ${fullSections.join('')}
 
-  <p class="muted" style="margin-top:22px;">Generated by Stone Botherer.</p>
+  <p class="muted" style="margin-top:22px;">Generated by Daze Out.</p>
 </div>
 </body>
 </html>`;
@@ -7534,7 +7534,7 @@ async function exportPhotoGalleries_MasterFolder(rootHandle, opts) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stone Botherer — Galleries</title>
+  <title>Daze Out — Galleries</title>
   <style>
     body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#f7f7f7;color:#111}
     header{padding:18px 16px;background:#fff;border-bottom:1px solid #e5e7eb}
@@ -7956,7 +7956,7 @@ async function resizeDataUrlToMaxWidth(dataUrl, maxWidth) {
 }
 
 /**
- * Draw a Stone Botherer stamp bar onto a dataUrl canvas and return the stamped dataUrl.
+ * Draw a Daze Out stamp bar onto a dataUrl canvas and return the stamped dataUrl.
  * stampInfo: { datetime: string, coords: string|null }
  */
 async function stampDataUrlStoneBotherer(dataUrl, stampInfo) {
@@ -7987,8 +7987,8 @@ async function stampDataUrlStoneBotherer(dataUrl, stampInfo) {
     const pad       = Math.round(fontSize * 0.5);   // left/bottom margin
     const barH      = fontSize * 2 + lineGap * 2 + pad * 2;
 
-    // Line 1: Stone Botherer | name | device | datetime
-    const line1Parts = ['Stone Botherer'];
+    // Line 1: Daze Out | name | device | datetime
+    const line1Parts = ['Daze Out'];
     if (stampInfo.name)     line1Parts.push(stampInfo.name);
     // device removed
     line1Parts.push(stampInfo.datetime);
@@ -9040,7 +9040,7 @@ async function deletePhotoBlob(id) {
 // ========================
 
 /** Every photo id used anywhere (plans, places, routes - including deleted-but-not-purged ones). */
-// Stone Botherer: Repair photos, in an expanded map's tile (only when photos are lost, or removed ones are on record)
+// Daze Out: Repair photos, in an expanded map's tile (only when photos are lost, or removed ones are on record)
 let bkRepairOpenId = null;
 function mapRepairHtml(map) {
     let lostN = 0, delN = 0; try { lostN = bkMissingInDig(map.id).length; delN = bkDigPhotoSets(map.id).removed.length; } catch (e) {}
@@ -9048,7 +9048,7 @@ function mapRepairHtml(map) {
     if (bkRepairOpenId !== map.id) return `<button type="button" onclick="event.stopPropagation();bkRepairOpenId='${map.id}';render()" class="w-full mt-3 py-2 rounded-xl border-2 border-red-600 text-red-700 font-bold bg-white"><i class="fas fa-tools mr-1"></i>${lostN ? `Repair photos (${lostN} lost)` : 'Repair photos'}</button>`;
     return `<div onclick="event.stopPropagation()" class="mt-3 p-3 rounded-xl border-2 border-red-300 bg-red-50">
         <p class="font-bold text-red-700 mb-1"><i class="fas fa-tools mr-1"></i>Repair photos</p>
-        <p class="text-sm text-gray-800 mb-2">${lostN ? `${lostN} photo${lostN === 1 ? ' is' : 's are'} lost from this plan. Stone Botherer will put ${lostN === 1 ? 'it' : 'them'} back from Downloads/StoneBotherer/Photos.` : 'No photos in this plan are lost.'}</p>
+        <p class="text-sm text-gray-800 mb-2">${lostN ? `${lostN} photo${lostN === 1 ? ' is' : 's are'} lost from this plan. Daze Out will put ${lostN === 1 ? 'it' : 'them'} back from Downloads/StoneBotherer/Photos.` : 'No photos in this plan are lost.'}</p>
         ${delN ? `<label class="flex items-center gap-2 text-sm text-gray-800 mb-3"><input type="checkbox" id="repair-deleted-${map.id}" class="h-5 w-5"> Also bring back photos I deleted (${delN})</label>` : ''}
         <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="bkRepairOpenId=null;render()" class="py-2 rounded-lg bg-gray-200 font-bold text-sm">Cancel</button>
@@ -9059,10 +9059,10 @@ function mapRepairHtml(map) {
 // =====================================================================
 // V3.18: BACKUP FOLDER (Downloads/StoneBotherer). A copy of every photo, kept outside the browser,
 // so the phone's browser can't take it away. Folders are the truth; the log is a convenience.
-//   Downloads/StoneBotherer/Photos  Zips  JSON  Galleries  Log/Stone Botherer-01.csv ... Stone Botherer-31.csv
+//   Downloads/StoneBotherer/Photos  Zips  JSON  Galleries  Log/Daze Out-01.csv ... Daze Out-31.csv
 // =====================================================================
 const BK_SUBS = ['Photos', 'Zips', 'JSON', 'Galleries', 'Log'];
-let bkDir = null;              // the Stone Botherer folder (a FileSystemDirectoryHandle)
+let bkDir = null;              // the Daze Out folder (a FileSystemDirectoryHandle)
 let bkState = 'unknown';       // 'unsupported' | 'none' | 'prompt' | 'ok'
 let bkBusy = false, bkPending = 0, bkCopiesBytes = null, bkCopiesCount = null, bkLastError = '';
 let bkAsking = null, bkAskedThisSession = false, bkAllowArmed = false; // V1.993: ask quietly, only when saving/copying needs it
@@ -9081,23 +9081,23 @@ async function bkRefreshState() {
     if (bkState === 'ok') lgFlush();
     return bkState;
 }
-/** The user picks Downloads (or a Stone Botherer folder in it); Stone Botherer makes its folders. Needs a tap. */
+/** The user picks Downloads (or a Daze Out folder in it); Daze Out makes its folders. Needs a tap. */
 async function bkChooseFolder() {
     if (!bkSupported()) { showMessage('This phone’s browser can’t save into a chosen folder. Backups still go to Downloads as before.', 'error'); return; }
     try {
         let dir = await window.showDirectoryPicker({ id: 'stone-botherer-backup', mode: 'readwrite', startIn: 'downloads' });
-        if (dir.name !== 'Stone Botherer') dir = await dir.getDirectoryHandle('Stone Botherer', { create: true });
+        if (dir.name !== 'Daze Out') dir = await dir.getDirectoryHandle('Daze Out', { create: true });
         for (const s of BK_SUBS) await dir.getDirectoryHandle(s, { create: true });
         bkDir = dir; await bkStoreHandle(dir); bkState = 'ok';
         // the test the plan asked for: a small file written, read back and checked
-        const ok = await bkWriteVerified('Log', 'folder-test.txt', new Blob(['Stone Botherer can save here. ' + new Date().toISOString()], { type: 'text/plain' }));
+        const ok = await bkWriteVerified('Log', 'folder-test.txt', new Blob(['Daze Out can save here. ' + new Date().toISOString()], { type: 'text/plain' }));
         await bkLog('Test', 'Log', 'folder-test.txt', '', ok.size, ok.ok ? 'verified' : 'FAILED');
-        showMessage(ok.ok ? 'Backup folder ready.' : 'The folder was made, but Stone Botherer could not save in it.', ok.ok ? 'success' : 'error');
+        showMessage(ok.ok ? 'Backup folder ready.' : 'The folder was made, but Daze Out could not save in it.', ok.ok ? 'success' : 'error');
         bkCopyPending();
     } catch (e) { if (e && e.name !== 'AbortError') showMessage('Could not use that folder: ' + (e.message || e.name), 'error'); }
     render();
 }
-/** V1.993: the phone will not let Stone Botherer allow the folder by itself. Ask at the moment
+/** V1.993: the phone will not let Daze Out allow the folder by itself. Ask at the moment
  * a photo copy, backup, export, Repair or Saved files actually needs the folder. */
 async function bkEnsureAllowed() {
     if (bkState === 'ok' && bkDir) return true;
@@ -9141,7 +9141,7 @@ async function bkAllow() {
         if (currentPage === 'SavedFiles') bkFiles = null;
         bkCopyPending();
     } else if (bkState === 'prompt') {
-        showMessage('Not allowed. Stone Botherer will ask again when it needs to save a backup.', 'error');
+        showMessage('Not allowed. Daze Out will ask again when it needs to save a backup.', 'error');
     }
     render();
 }
@@ -9154,12 +9154,12 @@ async function bkWriteVerified(sub, name, blob) {
     return { ok: back.size === blob.size, size: back.size };
 }
 function bkCsv(v) { const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
-/** One line in Log/Stone Botherer-01.csv ... Stone Botherer-31.csv for every file saved (and for deletions, so Repair can tell). */
+/** One line in Log/Daze Out-01.csv ... Daze Out-31.csv for every file saved (and for deletions, so Repair can tell). */
 /** V3.22: log date as 2026-12-11 06:33:12 - can't be misread, sorts properly. */
 function bkStamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
 // V3.23: THE LOG. Every change to a map, place, route, photo or setting, every export, QR code, backup,
 // repair and error gets a line. Lines are kept on the phone first (so nothing is lost before the folder
-// is set up, or while it needs allowing), then added to Downloads/StoneBotherer/Log/Stone Botherer-01.csv ... Stone Botherer-31.csv.
+// is set up, or while it needs allowing), then added to Downloads/StoneBotherer/Log/Daze Out-01.csv ... Daze Out-31.csv.
 const LG_KEEP = 3000;
 let lgChain = Promise.resolve();
 function lgLines() { try { return JSON.parse(localStorage.getItem('stonebotherer_log_lines') || '[]'); } catch (e) { return []; } }
@@ -9174,10 +9174,10 @@ function bkLog(type, folder, name, dig, size, note) {
     } catch (e) { console.warn('Log keep failed', e); }
     return lgFlush();
 }
-/** V3.26: one log file per day of the month, Log/Stone Botherer-01.csv ... Stone Botherer-31.csv. When a day comes round
+/** V3.26: one log file per day of the month, Log/Daze Out-01.csv ... Daze Out-31.csv. When a day comes round
  *  again the next month, that file is started afresh, so the log never holds more than 31 days. */
 const LG_HEAD = 'Date,Type,Folder,File,Plan,Size (bytes),Note\n';
-function lgDayFile(date10) { return 'Stone Botherer-' + date10.slice(8, 10) + '.csv'; }
+function lgDayFile(date10) { return 'Daze Out-' + date10.slice(8, 10) + '.csv'; }
 function lgFlush() {
     lgChain = lgChain.then(async () => {
         if (bkState !== 'ok' || !bkDir) return;
@@ -9412,15 +9412,15 @@ async function lgShareLog() {
         await lgFlush();
         if (bkState === 'ok' && bkDir) {
             const d = await bkDir.getDirectoryHandle('Log'); let all = [];
-            for await (const [name, h] of d.entries()) if (/^Stone Botherer(-\d\d)?\.csv$/.test(name)) { const t = await (await h.getFile()).text(); all = all.concat(t.split('\n').filter(l => /^\d{4}-\d\d-\d\d /.test(l))); }
+            for await (const [name, h] of d.entries()) if (/^Daze Out(-\d\d)?\.csv$/.test(name)) { const t = await (await h.getFile()).text(); all = all.concat(t.split('\n').filter(l => /^\d{4}-\d\d-\d\d /.test(l))); }
             if (all.length) { all.sort(); blob = new Blob([LG_HEAD + all.join('\n') + '\n'], { type: 'text/csv' }); }
         }
     } catch (e) {}
     if (!blob) blob = new Blob([LG_HEAD + lgLines().join('\n') + '\n'], { type: 'text/csv' });
-    const file = new File([blob], 'Stone Botherer log ' + bkStamp().slice(0, 10) + '.csv', { type: 'text/csv' });
-    const text = 'Stone Botherer log for  - V' + APP_VERSION + ' - ' + navigator.userAgent;
+    const file = new File([blob], 'Daze Out log ' + bkStamp().slice(0, 10) + '.csv', { type: 'text/csv' });
+    const text = 'Daze Out log for  - V' + APP_VERSION + ' - ' + navigator.userAgent;
     try {
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Stone Botherer log', text }); bkLog('Log sent', '', file.name, '', file.size, 'shared'); return; }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Daze Out log', text }); bkLog('Log sent', '', file.name, '', file.size, 'shared'); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
     showMessage('Sharing isn’t available here, so the log was saved to Downloads instead.', 'success');
@@ -9483,7 +9483,7 @@ async function bkCopyPending(opts = {}) {
             if (!blob) continue;   // already missing from the phone: nothing to copy
             const day = new Date(o.when || Date.now()); const ds = isNaN(day) ? '' : day.toISOString().slice(0, 10) + ' ';
             const ext = /png/.test(blob.type) ? 'png' : 'jpg';
-            const name = `${ds}${bkSafe(o.dig ? o.dig.name : 'Stone Botherer')} - ${bkSafe(o.what)} [${id}].${ext}`;
+            const name = `${ds}${bkSafe(o.dig ? o.dig.name : 'Daze Out')} - ${bkSafe(o.what)} [${id}].${ext}`;
             const r = await bkWriteVerified('Photos', name, blob);
             if (!r.ok || r.size !== blob.size) { bkLastError = 'A photo copy did not check out; it will be tried again.'; continue; }
             done.add(id); bkSaveCopiedSet(done);
@@ -9518,7 +9518,7 @@ async function bkTrackRemovals() {
         if (gone.length) {
             v.o.removedPhotoIds = [...new Set([...(v.o.removedPhotoIds || []).map(String), ...gone.map(String)])];
             changed = true;
-            if (bkState === 'ok') for (const id of gone) await bkLog('Deleted', 'Photos', '[' + id + ']', v.dig ? v.dig.name : '', '', 'removed in Stone Botherer (copy kept)');
+            if (bkState === 'ok') for (const id of gone) await bkLog('Deleted', 'Photos', '[' + id + ']', v.dig ? v.dig.name : '', '', 'removed in Daze Out (copy kept)');
         }
     }
     try { localStorage.setItem('stonebotherer_bk_known', JSON.stringify(next)); } catch (e) {}
@@ -9615,7 +9615,7 @@ async function bkGalleryBlob(digName, payload) {
         const p = await pics([].concat(f.photos || [], f.placePhotoRef ? [f.placePhotoRef] : [], f.photoRef ? [f.photoRef] : []));
         body += `<div class="f"><h3>${esc(f.description || f.type || 'Place')}</h3><p>${esc([f.type, f.category, f.status, f.coordinates, f.time ? new Date(f.time).toLocaleString('en-GB') : ''].filter(Boolean).join(' · '))}</p>${f.notes ? `<p>${esc(f.notes)}</p>` : ''}${p ? `<div class="p">${p}</div>` : ''}</div>`;
     }
-    return new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(digName)} - Stone Botherer</title><style>body{font-family:system-ui,sans-serif;margin:16px;color:#1f2937}h1{color:#1d4ed8;margin:0 0 4px}.f{border-top:1px solid #e5e7eb;padding:10px 0}.f h3{margin:0}.p{display:flex;flex-wrap:wrap;gap:6px}.p img{width:calc(50% - 3px);border-radius:8px}p{color:#4b5563;margin:4px 0}</style></head><body>${body}<p style="margin-top:20px;font-size:12px">Made by Stone Botherer.</p></body></html>`], { type: 'text/html' });
+    return new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(digName)} - Daze Out</title><style>body{font-family:system-ui,sans-serif;margin:16px;color:#1f2937}h1{color:#1d4ed8;margin:0 0 4px}.f{border-top:1px solid #e5e7eb;padding:10px 0}.f h3{margin:0}.p{display:flex;flex-wrap:wrap;gap:6px}.p img{width:calc(50% - 3px);border-radius:8px}p{color:#4b5563;margin:4px 0}</style></head><body>${body}<p style="margin-top:20px;font-size:12px">Made by Daze Out.</p></body></html>`], { type: 'text/html' });
 }
 
 /** What the copies take up (for Settings). */
@@ -9632,7 +9632,7 @@ function bkSettingsHtml() {
     return `
     <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4 border-emerald-600">
         <h3 class="text-lg font-bold text-emerald-700 mb-1">Backup folder</h3>
-        <p class="text-sm text-gray-700 mb-3">Stone Botherer keeps a copy of every photo in <strong>Downloads/StoneBotherer</strong>. Your phone may ask you to allow this again after Stone Botherer has been closed. Stone Botherer cannot allow it for you, so it asks only when it needs to copy a photo or save a backup. Tap <strong>Allow</strong> when the phone asks.</p>
+        <p class="text-sm text-gray-700 mb-3">Daze Out keeps a copy of every photo in <strong>Downloads/StoneBotherer</strong>. Your phone may ask you to allow this again after Daze Out has been closed. Daze Out cannot allow it for you, so it asks only when it needs to copy a photo or save a backup. Tap <strong>Allow</strong> when the phone asks.</p>
         <div class="grid grid-cols-2 gap-2 mb-3 text-center">
             <div class="p-2 rounded-lg bg-gray-50 border border-gray-200"><div class="text-xs uppercase text-gray-500">Folder</div><div class="text-sm font-bold" style="color:${status[1]}">${status[0]}</div></div>
             <div class="p-2 rounded-lg bg-gray-50 border border-gray-200"><div class="text-xs uppercase text-gray-500">Waiting to copy</div><div class="text-sm font-bold ${bkPending ? 'text-amber-700' : 'text-green-700'}">${bkPending ? bkPending + ' photo' + (bkPending === 1 ? '' : 's') : 'None ✓'}</div></div>
@@ -9643,17 +9643,17 @@ function bkSettingsHtml() {
             : `<button type="button" onclick="bkChooseFolder()" class="w-full py-3 rounded-xl ${bkState === 'ok' ? 'bg-gray-200 text-gray-800' : 'bg-emerald-600 text-white'} font-bold shadow mb-2"><i class="fas fa-folder-open mr-1"></i>${bkState === 'ok' ? 'Choose a different folder' : 'Choose backup folder'}</button>`}
         ${bkState === 'ok' || bkState === 'prompt' ? `<button type="button" onclick="currentPage='SavedFiles';render();" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold shadow"><i class="fas fa-list mr-1"></i>Saved files</button>` : ''}
         ${bkState === 'ok' || bkState === 'prompt' ? `<button type="button" onclick="sbRepairMonumentPhotos()" class="w-full py-3 rounded-xl bg-red-600 text-white font-bold shadow mb-2"><i class="fas fa-tools mr-1"></i>Repair monument photos</button>` : ''}
-        <button type="button" onclick="lgShareLog()" class="w-full py-3 rounded-xl bg-slate-600 text-white font-bold shadow"><i class="fas fa-paper-plane mr-1"></i>Send log to Stone Botherer support</button>
+        <button type="button" onclick="lgShareLog()" class="w-full py-3 rounded-xl bg-slate-600 text-white font-bold shadow"><i class="fas fa-paper-plane mr-1"></i>Send log to Daze Out support</button>
         <p class="text-xs text-gray-500">The log records every change to plans, places, routes, journeys and photos, plus exports, backups and errors. If something goes wrong, sending it helps find out why. Send it to <strong></strong>: tap the button, choose your email app, and put that address in To. It stays on your phone unless you send it.</p>
         <div class="text-sm text-gray-700 mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
             <p class="font-bold mb-1">Choosing the folder, step by step</p>
             <ol class="list-decimal ml-5 space-y-1">
                 <li>Tap <strong>Choose backup folder</strong>. The phone's folder picker opens.</li>
-                <li>Tap <strong>Download</strong>. (The phone won't let Stone Botherer use Download itself, so it says “Can't use this folder”. That's expected.)</li>
-                <li>If there's already a <strong>Stone Botherer</strong> folder, tap it. If not, tap <strong>Create new folder</strong>, type <strong>Stone Botherer</strong>, and tap OK.</li>
-                <li>Inside Stone Botherer, tap <strong>Use this folder</strong>, then <strong>Allow</strong>.</li>
+                <li>Tap <strong>Download</strong>. (The phone won't let Daze Out use Download itself, so it says “Can't use this folder”. That's expected.)</li>
+                <li>If there's already a <strong>Daze Out</strong> folder, tap it. If not, tap <strong>Create new folder</strong>, type <strong>Daze Out</strong>, and tap OK.</li>
+                <li>Inside Daze Out, tap <strong>Use this folder</strong>, then <strong>Allow</strong>.</li>
             </ol>
-            <p class="mt-2">Stone Botherer then makes Photos, Zips, JSON, Galleries and Log inside it.</p>
+            <p class="mt-2">Daze Out then makes Photos, Zips, JSON, Galleries and Log inside it.</p>
         </div>
     </div>`;
 }
@@ -9689,13 +9689,13 @@ function renderSavedFilesPage() {
         <h2 class="text-3xl font-bold text-primary mb-1">Saved files</h2>
         <p class="text-sm text-gray-600 mb-3">Everything in Downloads/StoneBotherer, newest first. Tap a file to open it, or <i class="fas fa-share-alt"></i> to send it by email, WhatsApp and so on.</p>
         <button type="button" onclick="bkFiles=null;render();" class="w-full py-2 mb-3 rounded-lg bg-gray-200 font-bold text-sm"><i class="fas fa-sync mr-1"></i>Refresh</button>
-        <div class="bg-white rounded-xl shadow border border-gray-200">${bkState === 'prompt' ? '<div class="p-4"><p class="text-sm text-gray-700 mb-3">Your phone needs your OK before Stone Botherer can read the backup folder.</p><button type="button" onclick="bkAllow()" class="w-full py-3 rounded-xl bg-amber-600 text-white font-bold shadow">Allow backup folder</button></div>' : bkState !== 'ok' ? '<p class="p-4 text-sm text-gray-500">Set up the backup folder in More → Settings first.</p>' : bkFiles === null ? '<p class="p-4 text-sm text-gray-500">Reading the folder…</p>' : rows || '<p class="p-4 text-sm text-gray-500">No files yet.</p>'}</div>
+        <div class="bg-white rounded-xl shadow border border-gray-200">${bkState === 'prompt' ? '<div class="p-4"><p class="text-sm text-gray-700 mb-3">Your phone needs your OK before Daze Out can read the backup folder.</p><button type="button" onclick="bkAllow()" class="w-full py-3 rounded-xl bg-amber-600 text-white font-bold shadow">Allow backup folder</button></div>' : bkState !== 'ok' ? '<p class="p-4 text-sm text-gray-500">Set up the backup folder in More → Settings first.</p>' : bkFiles === null ? '<p class="p-4 text-sm text-gray-500">Reading the folder…</p>' : rows || '<p class="p-4 text-sm text-gray-500">No files yet.</p>'}</div>
     </div>`;
 }
 
 // ---------------------------------------------------------------------
 // V3.11: PHOTO SAFETY. The phone's browser may delete a website's stored data when the phone runs
-// low on space, unless it has agreed to keep it permanently. Stone Botherer checks both, and says so loudly.
+// low on space, unless it has agreed to keep it permanently. Daze Out checks both, and says so loudly.
 // ---------------------------------------------------------------------
 let photoSafety = { checked: false, persisted: null, missing: 0, total: 0, digs: [] };
 let photoSafetyHidden = false;   // "Hide for now" (this session only)
@@ -9732,7 +9732,7 @@ async function testPhotoStorage() {
         if (!ok) why = 'the test photo did not come back whole';
         if (ok && navigator.storage && navigator.storage.estimate) {
             const est = await navigator.storage.estimate();
-            if (est && est.quota && est.usage !== undefined && est.quota - est.usage < 200 * 1024 * 1024) { ok = false; why = 'there is still very little space for Stone Botherer'; }
+            if (est && est.quota && est.usage !== undefined && est.quota - est.usage < 200 * 1024 * 1024) { ok = false; why = 'there is still very little space for Daze Out'; }
         }
     } catch (e) { ok = false; why = (e && (e.name || e.message)) || 'the phone refused'; }
     photoTestRunning = false;
@@ -9773,7 +9773,7 @@ function photoSafetyBannerHtml() {
     const lock = photoLocked() ? `
         <div class="mb-4 p-4 rounded-xl border-2 border-red-600 bg-red-50" role="alert">
             <p class="font-extrabold text-red-700 text-lg mb-1"><i class="fas fa-camera mr-1"></i><i class="fas fa-ban mr-1"></i>Photo taking is switched off</p>
-            <p class="text-sm text-gray-800 mb-3">The phone could not keep Stone Botherer's photos, so new ones would be lost too. Free some space on the phone (a few GB), then test it. Photos come back on only when a test photo is saved and read back.</p>
+            <p class="text-sm text-gray-800 mb-3">The phone could not keep Daze Out's photos, so new ones would be lost too. Free some space on the phone (a few GB), then test it. Photos come back on only when a test photo is saved and read back.</p>
             <button type="button" onclick="testPhotoStorage()" ${photoTestRunning ? 'disabled' : ''} class="w-full py-3 rounded-xl bg-red-600 text-white font-bold shadow">
                 <i class="fas ${photoTestRunning ? 'fa-spinner fa-spin' : 'fa-vial'} mr-1"></i>${photoTestRunning ? 'Testing…' : 'Test photo storage'}</button>
         </div>` : '';
@@ -9791,8 +9791,8 @@ function photoSafetyMissingHtml(ps) {
             <p class="text-sm text-gray-800 mb-2">The phone's web browser deleted ${ps.missing === 1 ? 'it' : 'them'}, usually because the phone ran low on space. Your plans and places are safe; only the photos have gone.</p>
             ${ps.digs.length ? `<div class="mb-2">${ps.digs.slice(0, 8).map(d => `<div class="route-card-main"><span class="text-sm font-semibold text-gray-800">${escapeHtml(d.name)} (${d.n})</span>
                 <button type="button" onclick="bkRepairDig('${escapeHtml(String(d.id))}', false)" class="flex-none px-3 py-2 rounded-lg bg-red-600 text-white text-sm font-bold"><i class="fas fa-tools mr-1"></i>Repair</button></div>`).join('')}</div>` : ''}
-            <p class="text-sm text-gray-800 mb-1"><strong>To get them back:</strong> tap Repair: Stone Botherer puts them back from the copies in Downloads/StoneBotherer/Photos. Without copies, import your latest backup ZIP (More → Export → Import Plan).</p>
-            <p class="text-sm text-gray-800"><strong>To stop it happening again:</strong> keep a few GB free on the phone, and install Stone Botherer as an app (Chrome menu ⋮ → Add to Home screen → Install).</p>
+            <p class="text-sm text-gray-800 mb-1"><strong>To get them back:</strong> tap Repair: Daze Out puts them back from the copies in Downloads/StoneBotherer/Photos. Without copies, import your latest backup ZIP (More → Export → Import Plan).</p>
+            <p class="text-sm text-gray-800"><strong>To stop it happening again:</strong> keep a few GB free on the phone, and install Daze Out as an app (Chrome menu ⋮ → Add to Home screen → Install).</p>
         </div>`;
     }
 }
@@ -9801,7 +9801,7 @@ function photoSafetyPersistHtml(ps) {
         return `
         <div class="mb-4 p-3 rounded-xl border-2 border-amber-500 bg-amber-50">
             <p class="font-bold text-amber-800 mb-1"><i class="fas fa-shield-alt mr-1"></i>Your photos are not protected yet</p>
-            <p class="text-sm text-gray-800 mb-2">If the phone runs low on space, its web browser can delete them without asking. To protect them, install Stone Botherer as an app (Chrome menu ⋮ → Add to Home screen → Install), keep a few GB free, and back up your plans.</p>
+            <p class="text-sm text-gray-800 mb-2">If the phone runs low on space, its web browser can delete them without asking. To protect them, install Daze Out as an app (Chrome menu ⋮ → Add to Home screen → Install), keep a few GB free, and back up your plans.</p>
             <button type="button" onclick="photoSafetyHidden=true;render()" class="text-sm font-semibold text-amber-800 underline">Hide for now</button>
         </div>`;
     }
@@ -10400,7 +10400,7 @@ if (mapRefs.length) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stone Botherer Gallery - ${escapeHtml(openMap.name || 'Map')}</title>
+<title>Daze Out Gallery - ${escapeHtml(openMap.name || 'Map')}</title>
 <style>
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:18px;color:#111;background:#f8fafc;}
   .wrap{max-width:1200px;margin:0 auto;}
@@ -10448,7 +10448,7 @@ if (mapRefs.length) {
     <h2>Full Photos</h2>
     ${sections.join('')}
 
-    <p class="muted" style="margin-top:22px;">Generated by Stone Botherer.</p>
+    <p class="muted" style="margin-top:22px;">Generated by Daze Out.</p>
   </div>
 </body>
 </html>`;
@@ -11075,7 +11075,7 @@ function showSaveProblemBanner(show, detail) {
         el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:10000;background:#b91c1c;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)';
         document.body.appendChild(el);
     }
-    el.innerHTML = '<strong>Stone Botherer could not save your changes.</strong> The phone\'s storage refused them'
+    el.innerHTML = '<strong>Daze Out could not save your changes.</strong> The phone\'s storage refused them'
         + (detail ? ' (' + String(detail).replace(/[<>&]/g, '') + ')' : '')
         + '. Please export a backup now (Export page) and free some space on the phone. '
         + '<button type="button" onclick="saveMapsNow()" style="margin-left:6px;background:#fff;color:#b91c1c;border-radius:6px;padding:2px 8px;font-weight:700">Try again</button>';
@@ -11304,7 +11304,7 @@ function createDemoMapIfNeeded() {
 
     // ── Photo generator ──────────────────────────────────────────────────────
     // ── Flag photo for Places ────────────────────────────────────────────────
-    // Top half: sky + above-ground plants + Stone Botherer flag.
+    // Top half: sky + above-ground plants + Daze Out flag.
     // Bottom half: soil cross-section with a buried object whose shape matches the Category.
     // `variant` (0–10) gives a unique flag position / plant combo.
     // `category`     (number) determines what object is shown underground.
@@ -11398,7 +11398,7 @@ function createDemoMapIfNeeded() {
         ctx.fillRect(0,H-24,W,24);
         ctx.fillStyle = 'rgba(255,255,255,0.9)';
         ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('Stone Botherer  |  Demo Place', W/2, H-12);
+        ctx.fillText('Daze Out  |  Demo Place', W/2, H-12);
         return c.toDataURL('image/jpeg', 0.82);
     }
 
@@ -11423,7 +11423,7 @@ function createDemoMapIfNeeded() {
         ctx.fillRect(0,H-36,W,36);
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('Stone Botherer  |  ' + label, W/2, H-18);
+        ctx.fillText('Daze Out  |  ' + label, W/2, H-18);
         return c.toDataURL('image/jpeg', 0.82);
     }
 
@@ -11533,7 +11533,7 @@ function createDemoMapIfNeeded() {
         const map = {
         id: sid,
         name: '🟢 Demo Plan — Try Me!',
-        description: "Welcome to Stone Botherer! This demo plan shows what the app can do. Open it to explore the map, browse the places, routes and journeys — then delete it when you're ready to start your own plan.",
+        description: "Welcome to Daze Out! This demo plan shows what the app can do. Open it to explore the map, browse the places, routes and journeys — then delete it when you're ready to start your own plan.",
         mapType: 'General',
         status: 'Active',
         isDemo: true,
@@ -11562,7 +11562,7 @@ function createDemoMapIfNeeded() {
     maps.unshift(map);
     saveMapsToLocalStorage();
     localStorage.setItem(DEMO_KEY, '1');
-    console.log('Stone Botherer demo plan shell created — awaiting GPS on first open.');
+    console.log('Daze Out demo plan shell created — awaiting GPS on first open.');
 }
 
         /** Renders the current page content into the main container. */
@@ -11998,7 +11998,7 @@ return `
         // Header/metadata (best practice)
         const header = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1"
-     creator="Stone Botherer"
+     creator="Daze Out"
      xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${xmlEscape(openMap.name || 'Open Plan')}</name>
@@ -12633,7 +12633,7 @@ function processLiveGpsPosition(position) {
     }
     // V1.901 safety net: if the map has somehow been knocked off the page, build it again (keeping your view)
     if (currentPage === 'Compass' && _mlMap && !document.body.contains(_mlMap.getContainer()) && !(typeof pocketLocked !== 'undefined' && pocketLocked)) {
-        console.warn('[Stone Botherer] map was detached from the page - rebuilding it');
+        console.warn('[Daze Out] map was detached from the page - rebuilding it');
         try { rebuildMapLibreKeepingView(); } catch (e) {}
     }
 
@@ -16024,7 +16024,7 @@ async function startPlaceQrScan() {
         video.srcObject = stream;
 
         if (statusEl) {
-            statusEl.textContent = 'Point your camera at a Stone Botherer place QR code…';
+            statusEl.textContent = 'Point your camera at a Daze Out place QR code…';
         }
 
         const ctx = canvas.getContext('2d');
@@ -16101,11 +16101,11 @@ function handlePlaceQrScanned(text) {
         payload = JSON.parse(text);
     } catch (e) {
         console.error('Scanned QR is not valid JSON:', e);
-        showMessage('That QR code is not a Stone Botherer place.', 'error');
+        showMessage('That QR code is not a Daze Out place.', 'error');
         return;
     }
 
-    // The QR codes Stone Botherer makes are compact ({k:'place', d, t, ...}); turn them into the full form
+    // The QR codes Daze Out makes are compact ({k:'place', d, t, ...}); turn them into the full form
     if (payload && payload.k === 'place') {
         payload = {
             kind: 'stone-botherer-place',
@@ -16114,7 +16114,7 @@ function handlePlaceQrScanned(text) {
         };
     }
     if (!payload || payload.kind !== 'stone-botherer-place') {
-        showMessage('That QR code is not a Stone Botherer place.', 'error');
+        showMessage('That QR code is not a Daze Out place.', 'error');
         return;
     }
 
@@ -16553,7 +16553,7 @@ function mapMenuHtml(map) {
         body = mapMergeListHtml(map)
             + `<div style="display:flex;gap:8px;margin-top:8px;">${btn(`mapMenuOpenId='${map.id}';mapMenuMode='';render()`, 'fa-arrow-left', 'Cancel', '#6b7280')}${maps.some(m => m && m.id !== map.id && !m.deleted) ? btn(`executeMergeMaps('${map.id}')`, 'fa-compress-arrows-alt', 'Merge', '#0d9488') : ''}</div>`;
     } else if (mode === 'share') {
-        body = `<p style="font-size:14px;color:#374151;">Share <strong>${escapeHtml(map.name || 'this plan')}</strong> as a ZIP by WhatsApp, email or any other app? The person you send it to can open it in their own Stone Botherer.</p>
+        body = `<p style="font-size:14px;color:#374151;">Share <strong>${escapeHtml(map.name || 'this plan')}</strong> as a ZIP by WhatsApp, email or any other app? The person you send it to can open it in their own Daze Out.</p>
             <p style="font-size:13px;color:#b45309;margin-top:6px;"><i class="fas fa-exclamation-triangle" style="margin-right:4px;"></i>It includes your name, the GPS positions of your places, and stamped photos.</p>
             <div style="display:flex;gap:8px;margin-top:8px;">${btn(`mapMenuOpenId='${map.id}';mapMenuMode='';render()`, 'fa-arrow-left', 'Cancel', '#6b7280')}${btn(`mapShareAsZip('${map.id}')`, 'fa-share-alt', 'Share', '#4f46e5')}</div>`;
     } else if (mode === 'folder') {
@@ -16730,7 +16730,7 @@ function renderHomePage() {
 
     <!-- App hero image -->
     <div class="mb-6">
-        <img src="icon.svg" alt="Stone Botherer" class="w-full rounded-xl shadow-md" style="max-height:140px;object-fit:contain;object-position:center;">
+        <img src="icon.svg" alt="Daze Out" class="w-full rounded-xl shadow-md" style="max-height:140px;object-fit:contain;object-position:center;">
     </div>
 
     <h2 class="text-3xl font-bold text-primary mb-2">My Plans</h2>
@@ -18201,7 +18201,7 @@ function setMapLocked(on, quiet) {
     applyMapLock();
     // V1.987: the choice has been made, so the Lock/Unlock + Pocket lock buttons
     // must disappear. Detekta gets this from a full render() in setMapLocked();
-    // Stone Botherer's quick Map refresh doesn't redraw the corner buttons (to keep the
+    // Daze Out's quick Map refresh doesn't redraw the corner buttons (to keep the
     // live map), so remove the panel explicitly, wherever it is showing.
     lockPick = false;
     document.querySelectorAll('.lock-pick-panel').forEach(el => el.remove());
@@ -18302,7 +18302,7 @@ function buttonTipText(b) {
 
 /** V1.955: a small "Waiting for GPS…" label on the map while your position is shown but there's no fix yet. */
 // V1.957: after 30 seconds with no fix, say what to check
-const GPS_NO_FIX_HELP = "Still no GPS fix. Check that Location is on, and that Stone Botherer is allowed to use it: long-press the Stone Botherer icon → App info → Permissions → Location. If it still doesn't work, close Stone Botherer and open it again, or restart the phone.";
+const GPS_NO_FIX_HELP = "Still no GPS fix. Check that Location is on, and that Daze Out is allowed to use it: long-press the Daze Out icon → App info → Permissions → Location. If it still doesn't work, close Daze Out and open it again, or restart the phone.";
 let gpsWaitSince = 0, gpsWaitTimer = null;
 function gpsStillNoFix() { return !!gpsWaitSince && Date.now() - gpsWaitSince > 30000; }
 function updateGpsWaitBadge(waiting) {
@@ -18752,7 +18752,7 @@ function reverseFollowedRoute() {
 }
 // ── V1.904 Off-route alerts: a beep and/or a buzz ────────────────────────────
 // Off route for 3 seconds -> alert; repeated every 20 seconds while still off; a short signal when back on;
-// a little tune at the finish. Works while Stone Botherer is on screen (including behind the pocket lock) - phones
+// a little tune at the finish. Works while Daze Out is on screen (including behind the pocket lock) - phones
 // pause web apps when the screen is switched off.
 function isFollowBeepOn()    { try { return localStorage.getItem('stonebotherer_follow_beep') !== '0'; } catch (e) { return true; } }
 function isFollowVibrateOn() { try { return localStorage.getItem('stonebotherer_follow_vibrate') !== '0'; } catch (e) { return true; } }
@@ -19268,7 +19268,7 @@ function renderPlacePlot(places, userCoordsOrNull = null) {
                 addBound(v.center[1] - dLat, v.center[0] - dLon); addBound(v.center[1] + dLat, v.center[0] + dLon);
             }
         } catch (e) {}
-        // 1. an area Stone Botherer saved for this plan's name (e.g. a map called Redruth)
+        // 1. an area Daze Out saved for this plan's name (e.g. a map called Redruth)
         try {
             if (!allCoords.length) {
             const om = (maps || []).find(m => m && m.status === 'Open'), nm = String(om && om.name || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').trim();
@@ -21847,7 +21847,7 @@ function renderSettingsPage() {
                 <div id="settings-storage-free" class="text-2xl font-bold text-gray-800">—</div>
             </div>
             <div class="p-3 rounded-lg ${photoSafety.persisted === true ? 'bg-green-50 border border-green-300' : photoSafety.persisted === false ? 'bg-amber-50 border border-amber-300' : 'bg-gray-50 border border-gray-200'} text-center"
-                 title="Whether the phone's web browser has agreed to keep Stone Botherer's data even when the phone runs low on space">
+                 title="Whether the phone's web browser has agreed to keep Daze Out's data even when the phone runs low on space">
                 <div class="text-xs uppercase tracking-wide text-gray-500">Photo storage</div>
                 <div class="text-sm leading-tight mt-1 font-bold ${photoSafety.persisted === true ? 'text-green-700' : photoSafety.persisted === false ? 'text-amber-700' : 'text-gray-500'}">${photoSafety.persisted === true ? 'Protected ✓' : photoSafety.persisted === false ? 'Not protected' : 'Checking…'}</div>
             </div>
@@ -21942,7 +21942,7 @@ return `
   <select id="follow-off-m" class="block w-full border border-gray-300 rounded-md p-2 text-base" onchange="setFollowOffDistance(this.value)">
     ${FOLLOW_OFF_CHOICES.map(v => `<option value="${v}" ${getFollowOffDistance() === v ? 'selected' : ''}>${v} m from the route</option>`).join('')}
   </select>
-  <p class="text-sm text-gray-600 mt-2">The pale orange band along the route shows this distance. When the GPS itself is less accurate than this, Stone Botherer waits until you're clearly outside what the GPS could be wrong by.</p>
+  <p class="text-sm text-gray-600 mt-2">The pale orange band along the route shows this distance. When the GPS itself is less accurate than this, Daze Out waits until you're clearly outside what the GPS could be wrong by.</p>
   <label class="flex items-start gap-3 cursor-pointer mt-4">
     <input type="checkbox" class="mt-1 h-5 w-5" ${isFollowBeepOn() ? 'checked' : ''} onchange="setFollowBeep(this.checked)">
     <span><span class="font-semibold text-gray-800">Beep when I go off route</span>
@@ -21954,7 +21954,7 @@ return `
   </label>
   <button type="button" onclick="testFollowSignals()" class="mt-3 px-4 py-2 rounded-lg bg-orange-500 text-white font-bold"><i class="fas fa-volume-up mr-1"></i>Test</button>
   <p class="text-sm text-gray-600 mt-2">After 3 seconds off route: a two-tone alarm and a long buzz, repeated every 20 seconds while you're off. Back on route: one short beep and buzz. At the finish: a little tune.
-    <strong>This only works while Stone Botherer is on screen</strong> — use Stone Botherer's pocket lock, not the phone's power button, because phones pause web apps when the screen goes off.</p>
+    <strong>This only works while Daze Out is on screen</strong> — use Daze Out's pocket lock, not the phone's power button, because phones pause web apps when the screen goes off.</p>
   <p class="text-sm text-gray-600 mt-2"><strong>Please don't rely on this near cliffs or other dangers.</strong> Phone GPS is often 5–10 m out, and worse below cliffs and in steep valleys. The recorded journey has the same error built in.</p>
 </div>
 
@@ -21964,7 +21964,7 @@ return `
   <label class="flex items-start gap-3 cursor-pointer">
     <input type="checkbox" class="mt-1 h-5 w-5" ${isAutoBackupOnCloseEnabled() ? 'checked' : ''} onchange="setAutoBackupOnCloseEnabled(this.checked)">
     <span><span class="font-semibold text-gray-800">Back up automatically when closing a plan</span>
-      <span class="block text-sm text-gray-600">When you close a plan that has changed since its last backup, Stone Botherer saves a ZIP backup (map, places, routes and photos) first. Your phone may still show its usual save or download step. If the backup isn't saved, the map stays open. Maps with no changes, and the demo plan, close at once.</span></span>
+      <span class="block text-sm text-gray-600">When you close a plan that has changed since its last backup, Daze Out saves a ZIP backup (map, places, routes and photos) first. Your phone may still show its usual save or download step. If the backup isn't saved, the map stays open. Maps with no changes, and the demo plan, close at once.</span></span>
   </label>
 </div>
 
@@ -22004,7 +22004,7 @@ return `
     </button>
     <p class="text-xs text-gray-500 mt-2">Privacy policy, disclaimer, and copyright information.</p>
   </div>
-  <p class="text-xs text-gray-500 mt-2">Stone Botherer stores your data only on your device. No accounts, no analytics, no advertising.</p>
+  <p class="text-xs text-gray-500 mt-2">Daze Out stores your data only on your device. No accounts, no analytics, no advertising.</p>
 </div>
 
 <!-- Recreate Demo Plan -->
@@ -22591,7 +22591,7 @@ async function exportAllMapsPhotoGalleries_ToFolder(rootPick) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Stone Botherer — Photo Galleries</title>
+<title>Daze Out — Photo Galleries</title>
 <style>
   /* Home page hero banner */
 .home-hero {
@@ -22677,7 +22677,7 @@ async function exportAllMapsPhotoGalleries_ToFolder(rootPick) {
 
     ${masterSections.join('\n')}
 
-    <p class="muted" style="margin-top:22px;">Generated by Stone Botherer.</p>
+    <p class="muted" style="margin-top:22px;">Generated by Daze Out.</p>
   </main>
 </body>
 </html>`.trim();
@@ -22991,7 +22991,7 @@ function buildMapReportHtml({explorerName, mapName, generatedStr, appVersionStr,
     </div>
 
     <div class="footer">
-        Generated by Stone Botherer – Exploreing App
+        Generated by Daze Out – Exploreing App
     </div>
 </body>
 </html>`;
@@ -23386,7 +23386,7 @@ async function actuallyShareMapAsZip() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(mapName)} — Stone Botherer Map Export</title>
+<title>${escapeHtml(mapName)} — Daze Out Map Export</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
          margin: 0; background: #f5f5f5; color: #222; }
@@ -23403,12 +23403,12 @@ async function actuallyShareMapAsZip() {
 <body>
 <div class="card">
   <h1>${escapeHtml(mapName)}</h1>
-  <p>Stone Botherer plan export — ${new Date().toLocaleDateString('en-GB')}</p>
+  <p>Daze Out plan export — ${new Date().toLocaleDateString('en-GB')}</p>
   <a download="${escapeHtml(zipFilename)}"
      href="data:application/zip;base64,${base64}">
     ⬇ Download Plan ZIP
   </a>
-  <div class="footer">Generated by Stone Botherer</div>
+  <div class="footer">Generated by Daze Out</div>
 </div>
 </body>
 </html>`;
@@ -23421,7 +23421,7 @@ async function actuallyShareMapAsZip() {
             try {
                 await navigator.share({
                     title: mapName,
-                    text: `Stone Botherer plan export: ${mapName}`,
+                    text: `Daze Out plan export: ${mapName}`,
                     files: [file]
                 });
                 return;
@@ -24623,7 +24623,7 @@ async function sharePlaceAsHtml(placeId, mapId) {
 
     const html = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
         + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        + '<title>' + (place.description || 'Place') + ' — Stone Botherer</title>'
+        + '<title>' + (place.description || 'Place') + ' — Daze Out</title>'
         + '<style>body{font-family:sans-serif;max-width:600px;margin:0 auto;padding:16px;color:#1f2937}'
         + 'h1{font-size:1.4rem;font-weight:700;color:#16a34a;margin-bottom:4px}'
         + '.meta{font-size:0.8rem;color:#6b7280;margin-bottom:16px}'
@@ -24641,7 +24641,7 @@ async function sharePlaceAsHtml(placeId, mapId) {
         + (stars ? '<tr><td>Rating</td><td>' + stars + '</td></tr>' : '')
         + '<tr><td>Coordinates</td><td>' + coordsText + '</td></tr>'
         + '</table>'
-        + '<div class="footer">Shared from Stone Botherer – Map Your World</div>'
+        + '<div class="footer">Shared from Daze Out – Map Your World</div>'
         + '</body></html>';
 
     const blob = new Blob([html], { type: 'text/html' });
@@ -25585,7 +25585,7 @@ async function handleQuickPhotoPlaceSelected(event) {
             img.src = blobUrl;
         });
 
-        // Apply Stone Botherer stamp
+        // Apply Daze Out stamp
         const now      = new Date();
         const dt       = now.toLocaleDateString('en-GB', { day:'2-digit', month:'2-digit', year:'2-digit' })
                        + '  ' + now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
@@ -25982,14 +25982,14 @@ try { localStorage.removeItem('stonebotherer_app_limits_v1'); localStorage.remov
             </div>
 
             <p style="font-size:0.875rem; color:#374151; margin-bottom:1rem;">
-                Please read the following important information before using Stone Botherer.
+                Please read the following important information before using Daze Out.
             </p>
 
             <!-- Intended Use -->
             <div style="background:#f0fdf4; border-left:4px solid #16a34a; border-radius:0.5rem; padding:0.75rem 1rem; margin-bottom:0.75rem;">
                 <p style="font-size:0.8rem; font-weight:700; color:#15803d; margin:0 0 0.35rem 0;"><i class="fas fa-check-circle mr-1"></i> Intended Use</p>
                 <p style="font-size:0.8rem; color:#374151; margin:0;">
-                    Stone Botherer is for visiting England’s Scheduled Monuments and recording walks, rides and journeys, and the places you find along the way. Stay on public rights of way, open-access land and paths where you are allowed to be, or get the landowner's permission. Follow the Countryside Code and any local rules.
+                    Daze Out is for visiting England’s monuments, castles, abbeys, cathedrals and trig points and recording walks, rides and journeys, and the places you find along the way. Stay on public rights of way, open-access land and paths where you are allowed to be, or get the landowner's permission. Follow the Countryside Code and any local rules.
                 </p>
             </div>
 
@@ -26011,7 +26011,7 @@ try { localStorage.removeItem('stonebotherer_app_limits_v1'); localStorage.remov
             <div style="background:#f0fdf4; border-left:4px solid #2563eb; border-radius:0.5rem; padding:0.75rem 1rem; margin-bottom:1rem;">
                 <p style="font-size:0.8rem; font-weight:700; color:#16a34a; margin:0 0 0.35rem 0;"><i class="fas fa-camera mr-1"></i> Photos, Sharing &amp; Your Privacy</p>
                 <p style="font-size:0.8rem; color:#374151; margin:0 0 0.35rem 0;">
-                    Every photo you take in Stone Botherer is automatically stamped with your <strong>name</strong>, <strong>device</strong>, <strong>date &amp; time</strong>, and <strong>GPS coordinates</strong>.
+                    Every photo you take in Daze Out is automatically stamped with your <strong>name</strong>, <strong>device</strong>, <strong>date &amp; time</strong>, and <strong>GPS coordinates</strong>.
                 </p>
                 <p style="font-size:0.8rem; color:#374151; margin:0;">
                     <strong>Sharing a place report or exporting a plan will share this personal information</strong> with whoever receives it. Only share with people you trust, and be aware that GPS coordinates show exactly where you have been.
@@ -26019,7 +26019,7 @@ try { localStorage.removeItem('stonebotherer_app_limits_v1'); localStorage.remov
             </div>
 
             <p style="font-size:0.75rem; color:#6b7280; margin-bottom:1rem;">
-                Stone Botherer stores all your data locally on your device. Map pictures are downloaded from a map service when you view the map; your places, routes, journeys and photos are never sent anywhere. The developers accept no liability for how the app is used. By tapping <strong>I Understand</strong> you confirm you have read this notice and agree to use the app responsibly and within the law.
+                Daze Out stores all your data locally on your device. Map pictures are downloaded from a map service when you view the map; your places, routes, journeys and photos are never sent anywhere. The developers accept no liability for how the app is used. By tapping <strong>I Understand</strong> you confirm you have read this notice and agree to use the app responsibly and within the law.
             </p>
 
             <button id="first-use-dismiss-btn"
@@ -26511,9 +26511,9 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
 
 <script>
-/* Stone Botherer V1.2 — Trekta copy adapted; Home is Trekta My Plans. Stones/Trigs switch in engine. */
+/* Daze Out V1.2 — Trekta copy adapted; Home is Trekta My Plans. Stones/Trigs switch in engine. */
 const SB_MODES={
- stones:{offered:true,listFile:'monuments.json',placeWord:'Monuments',placeOne:'monument',doneWord:'visited',doneCap:'Visited',undoneWord:'unvisited',marker:'circle',redAreas:true,appName:'Stone Botherer'},
+ stones:{offered:true,listFile:'monuments.json',placeWord:'Monuments',placeOne:'monument',doneWord:'visited',doneCap:'Visited',undoneWord:'unvisited',marker:'circle',redAreas:true,appName:'Daze Out'},
  trigs:{offered:false,listFile:'trig-points.json',placeWord:'Trig Points',placeOne:'trig point',doneWord:'bagged',doneCap:'Bagged',undoneWord:'unbagged',marker:'triangle',redAreas:false,appName:'Trig Bagger'}
 };
 let SB_MODE='stones'; const SB=()=>SB_MODES[SB_MODE];
@@ -26536,13 +26536,16 @@ const sbChecks={visited:false,favourites:false,intended:false};
    place twice, so be it (Laurence). The listed data itself was built
    without the 302 already-scheduled places, so those show once, as
    Scheduled Monuments; that data is kept as it is. */
-const sbCats={scheduled:true,castle:true,abbey:true,cathedral:true};
+const sbCats={scheduled:true,castle:true,abbey:true,cathedral:true,trig:true};
 try{Object.assign(sbCats,JSON.parse(localStorage.getItem('sb_cats')||'{}'))}catch(e){}
-const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys & Priories'],['cathedral','Cathedrals']];
+const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys & Priories'],['cathedral','Cathedrals'],['trig','Trig Points']];
 function sbCatOn(m){return !m||sbCats[m.cat||'scheduled']!==false}
 function sbCatLabel(m){if(!m||!m.cat||m.cat==='scheduled')return 'Scheduled Monument';
+ if(m.cat==='trig')return 'Trig Point'+(m.height?' · '+m.height+' m':'');
  const kind=m.cat==='castle'?'Castle':m.cat==='abbey'?'Abbey / Priory':'Cathedral';
  return kind+' · Grade '+(m.grade||'')+' Listed Building'}
+function sbDoneWord(m){return m&&m.cat==='trig'?'bagged':SB().doneWord}
+function sbDoneCap(m){return m&&m.cat==='trig'?'Bagged':SB().doneCap}
 function sbLayerButtonsHtml(where){
  return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;box-sizing:border-box">'
   +SB_CATS.map(([k,label])=>'<button type="button" data-sb-cat-btn="'+k+'" aria-pressed="'+(!!sbCats[k])+'" '
@@ -26598,7 +26601,7 @@ function sbCheckToggle(key,on){sbChecks[key]=!!on;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
 function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='all';
  sbChecks.visited=sbChecks.favourites=sbChecks.intended=false;
- sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
+ sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
 function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}render()}
 function sbToggleCard(id){if(sbExpanded.has(id))sbExpanded.delete(id);else sbExpanded.add(id);render()}
@@ -26641,9 +26644,10 @@ function sbPos(){/* V1.39/V1.42.1 (Laurence screenshots): distances showed
  if(typeof currentUserAccuracy!=='undefined'&&currentUserAccuracy!=null&&isFinite(currentUserAccuracy)&&currentUserAccuracy>200)return null;
  const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;
  return u&&isFinite(u.lat)&&isFinite(u.lon!=null?u.lon:u.lng)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
-async function sbLoad(){if(sbLoaded)return;try{const [r,r2]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];
+async function sbLoad(){if(sbLoaded)return;try{const [r,r2,r3]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null),fetch('trigs.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];const trigs=r3&&r3.ok?await r3.json().catch(()=>[]):[];
  sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:'scheduled',nameLower:String(x[1]).toLowerCase()}))
-  .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbByKey=new Map(sbList.map(m=>[(m.cat||'scheduled')+':'+m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
+  .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})))
+  .concat((Array.isArray(trigs)?trigs:[]).map(x=>({id:'trig:'+x[0],name:x[1],lat:x[2],lon:x[3],cat:'trig',height:x[4],nameLower:String(x[1]).toLowerCase()})));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbByKey=new Map(sbList.map(m=>[(m.cat||'scheduled')+':'+m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
 /* Nearest via expanding grid rings — never scans all 20,007 per render. */
 function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(lat/SB_CELL),cj=Math.floor(lon/SB_CELL);let found=[];
  for(let ring=0;ring<40;ring++){for(let i=ci-ring;i<=ci+ring;i++)for(let j=cj-ring;j<=cj+ring;j++){if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==ring)continue;const cell=sbCells.get(i+'/'+j);if(!cell)continue;for(const m of cell){if(filterFn&&!filterFn(m))continue;found.push({m,d:sbDist(lat,lon,m.lat,m.lon)})}}
@@ -26654,7 +26658,7 @@ function sbInBounds(w,s,e,n,cap){const out=[];const i0=Math.floor(s/SB_CELL),i1=
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cell=sbCells.get(i+'/'+j);if(!cell)continue;for(const m of cell){if(m.lon>=w&&m.lon<=e&&m.lat>=s&&m.lat<=n){out.push(m);if(out.length>=(cap||400))return out}}}return out}
 function sbEnsureOpenMap(force){try{if(!Array.isArray(maps))return null;let m=maps.find(x=>x&&x.status==='Open');if(m)return m;
  if(maps.length){if(!force)return null;maps[0].status='Open';if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();return maps[0]}
- m={id:'sb-main',name:'Stone Botherer',status:'Open',targets:[],tracks:[],finds:[],photos:[],photoData:'',dateCreated:new Date().toISOString()};
+ m={id:'sb-main',name:'Daze Out',status:'Open',targets:[],tracks:[],finds:[],photos:[],photoData:'',dateCreated:new Date().toISOString()};
  maps.unshift(m);if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();return m}catch(e){return null}}
 
 /* V1.41 (Laurence): “Get rid of full details, it adds almost nothing.
@@ -26669,19 +26673,20 @@ function sbPanelNotesEl(btn){const p=btn&&btn.closest?btn.closest('[data-sb-pane
 function sbParkingHtml(id){return `<button type="button" data-sb-parking-btn aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;width:100%;" onclick="sbToggleParking('${id}',this)"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i data-sb-parking-chev class="fas fa-chevron-down ml-1"></i></button></div>
  <div data-sb-parking-slot style="display:none;"></div>`}
 function sbMonumentBodyHtml(m,photoSlotHtml){const v=sbVisits()[m.id]||{};const fav=!!sbFavs()[m.id];
- return `${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
+ return `${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${sbDoneCap(m)} ${escapeHtml(v.date)}</p>`:''}
  ${sbIntendedPlans(m.id).length?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${sbIntendedPlans(m.id).map(x=>escapeHtml(x.name||'Unnamed plan')).join(', ')}</p>`:''}
  ${photoSlotHtml}
  <label class="block text-sm font-bold mt-3">Notes<textarea class="sb-notes-input w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2" onchange="sbSaveMonumentNotes('${m.id}',this)">${escapeHtml(v.notes||'')}</textarea></label>
  <div class="grid grid-cols-2 gap-2 mt-3">
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}',this)"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}',this)"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+sbDoneWord(m)}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleFav('${m.id}')">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0284c7;" onclick="sbShowOnMap('${m.id}')">Centre Map</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
  ${sbPlanButtonHtml(m)}
  ${sbParkingHtml(m.id)}
- <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
- ${m.cat&&m.cat!=='scheduled'?`<p class="text-xs text-gray-500 mt-2">${escapeHtml(sbCatLabel(m))} — not a Scheduled Monument, so it has no red boundary. Check opening times and access before you go; some are private homes.</p>`:`<p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p>`}`}
+ ${m.cat==='trig'?`<p class="text-xs text-gray-500 mt-2">Ordnance Survey trig pillar${m.height?', '+m.height+' m':''}. The OS archive is no longer maintained, so a pillar may have been destroyed since it was recorded, and many stand on private land with no public access. Check access, paths and signs.</p>`
+ :`<p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>`}
+ ${m.cat&&m.cat!=='scheduled'&&m.cat!=='trig'?`<p class="text-xs text-gray-500 mt-2">${escapeHtml(sbCatLabel(m))} — a Listed Building entry in its own right. The same place may also appear as a Scheduled Monument, with its red boundary, when that layer is on. Check opening times and access before you go; some are private homes.</p>`:m.cat==='scheduled'?`<p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p>`:''}`}
 function sbUserBodyHtml(u,photoSlotHtml){const visited=u.status==='Visited';const fav=!!u.favourite;
  return `${visited?`<p class="mt-2 font-bold text-green-700">✓ Visited</p>`:''}
  ${u.intended?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${escapeHtml(u.planName||'Unnamed plan')}</p>`:''}
@@ -26705,14 +26710,14 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
  return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${m.id}">
   <div class="flex items-center justify-between p-4 cursor-pointer select-none" onclick="sbToggleCard('${m.id}')">
    <div class="flex items-center space-x-2 min-w-0 flex-1">
-    <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas ${m.cat==='castle'?'fa-chess-rook':(m.cat==='abbey'||m.cat==='cathedral')?'fa-church':'fa-landmark'} text-lg"></i></span>
+    <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas ${m.cat==='castle'?'fa-chess-rook':(m.cat==='abbey'||m.cat==='cathedral')?'fa-church':m.cat==='trig'?'fa-caret-up':'fa-landmark'} text-lg"></i></span>
     <div class="min-w-0">
      <h3 class="text-lg font-bold text-gray-800 truncate">${sbIntendedPlans(m.id).length?'<span class="text-amber-500 mr-1" title="Intended destination">★</span>':''}${fav?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(sbShort(m.name))}</span></h3>
-     <p class="text-xs text-gray-500">${escapeHtml(sbCatLabel(m))} · ${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}${v&&v.date?' · '+SB().doneWord+' '+escapeHtml(v.date):''}</p>
+     <p class="text-xs text-gray-500">${escapeHtml(sbCatLabel(m))} · ${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}${v&&v.date?' · '+sbDoneWord(m)+' '+escapeHtml(v.date):''}</p>
     </div>
    </div>
    <div class="flex items-center gap-2 ml-2 flex-shrink-0">
-    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${(v&&v.date)?SB().doneCap:'Not '+SB().doneWord}</span></span>
+    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${(v&&v.date)?sbDoneCap(m):'Not '+sbDoneWord(m)}</span></span>
     ${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${(Array.isArray(v.photos)&&v.photos[0])||m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
@@ -26809,7 +26814,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
  if(pos&&sbSort==='nearest')items.sort((a,b)=>sbDist(pos.lat,pos.lon,a.lat,a.lon)-sbDist(pos.lat,pos.lon,b.lat,b.lon));
  else items.sort((a,b)=>a.name.localeCompare(b.name));
  items=items.slice(0,100);
- const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||sbChecks.intended||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral);
+ const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||sbChecks.intended||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig);
  const listHeading=SB().placeWord+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
  const emptyMsg=active?'No '+SB().placeWord.toLowerCase()+' match the current filter.':'Loading the '+SB().placeWord.toLowerCase()+' list…';
  const filterBarHtml=`
@@ -26840,9 +26845,9 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
-                    ${[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys &amp; Priories'],['cathedral','Cathedrals']].map(([k,label])=>`<label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>${label}</span></label>`).join('')}
+                    ${[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys &amp; Priories'],['cathedral','Cathedrals'],['trig','Trig Points']].map(([k,label])=>`<label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>${label}</span></label>`).join('')}
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. Ones already Scheduled Monuments show once, as Scheduled Monuments. These tick boxes are the same switches as the buttons under the Map and Explore maps: untick a kind to hide it in this list and on the map. Intended destinations in the open plan still show their star.</p>
+                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: untick a kind to hide it in this list and on the map. Intended destinations in the open plan still show their star.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
@@ -26928,15 +26933,15 @@ function sbPopupAnchor(mp,lngLat){/* V1.42.1: clamp the popup inside the
   return vert||horiz||'bottom';
  }catch(e){return 'bottom'}}
 function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
- const badge=(v&&v.date)?SB().doneCap:'Not '+SB().doneWord;
+ const badge=(v&&v.date)?sbDoneCap(m):'Not '+sbDoneWord(m);
  const badgeBg=(v&&v.date)?'#1f2937':'#22c55e',badgeFg=v?'#fff':'#111';const intended=sbIntendedPlansForOpen().indexOf(String(m.id))>=0;
  const div=document.createElement('div');
  div.style.cssText='font-family:system-ui,sans-serif;width:min(200px,68vw);max-width:200px;box-sizing:border-box;';
  div.innerHTML=
   '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;padding-right:14px;">'+
   '<div style="width:24px;height:24px;border-radius:50%;background:'+((v&&v.date)?'#15803d':'#7c3aed')+';border:2px solid '+badgeBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+
-  '<i class="fas fa-landmark" style="font-size:10px;color:#fff;"></i></div>'+
-  '<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;overflow-wrap:break-word;">'+escapeHtml(sbPopupName(m.name,m.id))+'</div></div>'+
+  '<i class="fas '+(m.cat==='trig'?'fa-caret-up':'fa-landmark')+'" style="font-size:10px;color:#fff;"></i></div>'+
+  '<div class="sb-popup-name" style="font-size:14px;font-weight:700;color:#111;line-height:1.2;overflow-wrap:break-word;">'+escapeHtml(m.cat==='trig'?m.name:sbPopupName(m.name,m.id))+'</div></div>'+
   '<div style="font-size:12px;color:#222;margin-bottom:4px;line-height:1.3;overflow-wrap:break-word;">'+escapeHtml(m.name)+'</div>'+
   '<div style="font-size:11px;color:#555;margin-bottom:4px;line-height:1.35;">'+escapeHtml(sbCatLabel(m))+
   (typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'')+
@@ -27269,7 +27274,7 @@ function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),
  description:sbShort(m.name),category:'',rating:'',type:'Historic Site',status:'Not visited',
  time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
  accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
- notes:sbCatLabel(m)+' list entry '+m.id,deleted:false}}
+ notes:sbCatLabel(m)+(m.cat==='trig'?' station '+m.id.slice(5):' list entry '+m.id),deleted:false}}
 /* V1.25: toggling intention updates everything at once — detail panel,
    Monuments list card star, popup, map marker and plan counts — without
    reload, preserving search, focus, scroll and typed notes. The list
@@ -27309,7 +27314,7 @@ function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isA
  const others=(map.targets||[]).filter(x=>x!==t&&sbIsIntended(x)&&String(x.monumentId)===String(id)).length;
  if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'Monument')+' is no longer an intended destination in your plan '+(map.name||'')+'. It still shows on the map.'+(others?' '+others+' other place'+(others===1?'':'s')+' for this monument in the plan '+(others===1?'is':'are')+' still intended.':''),'info');
  sbRefreshIntention(id);return true}
-/* Small Stone Botherer header above Trekta's Home: total + nearest unvisited.
+/* Small Daze Out header above Trekta's Home: total + nearest unvisited.
    Trekta's layout below it is unchanged. */
 function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.values(visits).filter(v=>v&&v.date).length;
  const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>sbCatOn(m)&&!(visits[m.id]&&visits[m.id].date),1)[0]:null;
@@ -27439,7 +27444,7 @@ function sbPlanRouteTo(destName,destLat,destLon){sbCloseDetail();sbEnsureOpenMap
    if(typeof showMessage==='function')showMessage(plannedRouteFirstPositionPrompt()+' The start is never inherited.','info')}}}catch(e){}},700)}
 /* V1.38 (Laurence): “If you add more than one photo to a place it only
    shows the latest one. I thought this was based in Trekta?” Trekta
-   places keep a photos list and show them all. Stone Botherer's
+   places keep a photos list and show them all. Daze Out's
    monument panel was new code storing ONE photo under the monument id,
    overwriting the last; user places appended correctly but the panel
    showed only the latest. Now: adding appends under a fresh key, every
@@ -27747,7 +27752,9 @@ function sbDrawDots(mp,kind){try{
  for(const f of feats){const c=f.geometry.coordinates;const pt=mp.project(c);
   if(pt.x<-20||pt.y<-20||pt.x>w+20||pt.y>h+20)continue;
   const pr=f.properties||{};const r=pr.intended?rInt:rOrd;
-  ctx.beginPath();ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
+  ctx.beginPath();
+  if(pr.cat==='trig'){const tr=r+2.5;ctx.moveTo(pt.x,pt.y-tr);ctx.lineTo(pt.x-tr,pt.y+tr*0.8);ctx.lineTo(pt.x+tr,pt.y+tr*0.8);ctx.closePath()}
+  else ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
   ctx.fillStyle=(pr.intended&&pr.visited)?'#16a34a':pr.intended?'#f59e0b':pr.visited?'#16a34a':'#374151';
   ctx.fill();ctx.lineWidth=pr.intended?2:1;
   ctx.strokeStyle=(pr.intended&&pr.visited)?'#f59e0b':pr.intended?'#92400e':'#ffffff';ctx.stroke();
@@ -27815,7 +27822,7 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
 }
 /* V1.7: tap a red area for its information, as in Detekta. Detekta uses a
    document-level tap handler because overlays sit above the map canvas and a
-   canvas-only click can be swallowed; Stone Botherer relied on mp.on('click')
+   canvas-only click can be swallowed; Daze Out relied on mp.on('click')
    alone, so taps on the red area could do nothing on the phone. This handler
    covers both Map and Explore, nearer things (pins, buttons) win, route
    design and pocket lock are left alone, and a drag does not open the card. */
@@ -27983,17 +27990,17 @@ function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='un
  if(sig===sbExploreSig)return;sbExploreSig=sig;
  const extra=document.getElementById('sb-explore-extra');if(extra)extra.remove();
  updateExploreReadout()}catch(e){}}
-/* Backup of visits alongside Stone Botherer backup: export/import buttons in More are
-   Stone Botherer's; visits ride in localStorage sb_visits and are included here. */
+/* Backup of visits alongside Daze Out backup: export/import buttons in More are
+   Daze Out's; visits ride in localStorage sb_visits and are included here. */
 async function sbExportVisits(){const visits=sbVisits();const monumentPhotos={};
  try{const db=await sbPhotoDb();
   for(const [id,entry] of Object.entries(visits)){for(const key of sbPhotoKeys(id,entry)){
    const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
    if(f)monumentPhotos[key]=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(f)})}}
  }catch(e){}
- const blob=new Blob([JSON.stringify({app:'Stone Botherer',visits:visits,monumentPhotos:monumentPhotos},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'Daze Out',visits:visits,monumentPhotos:monumentPhotos},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stone-botherer-visits.json';a.click()}
-/* Overrides: Home and Places pages become Stone Botherer pages. */
+/* Overrides: Home and Places pages become Daze Out pages. */
 const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 renderPlacesPage=function(){return sbMonumentsHtml()};
