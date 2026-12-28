@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.37.2';         // change whenever you publish; header follows this
+const APP_VERSION = '1.38.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6226,7 +6226,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
         <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too. Your places have the same buttons as monuments — Mark visited, Plan route to here, Photo, Nearest parking, Favourite, Notes and the full-width Add/Remove button for the open plan — except the official Historic England record, which only a Scheduled Monument has.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Monuments list, marked “Your place”, so you can find them there too. Your places have the same buttons as monuments — Mark visited, Plan route to here, Photo, Nearest parking, Favourite, Notes and the full-width Add/Remove button for the open plan — except the official Historic England record, which only a Scheduled Monument has. You can add as many photos as you like to a monument or a place: every photo is kept and shown, tap one to see it larger, and Delete removes only that one photo.</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -26554,7 +26554,7 @@ function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const
    </div>
    <div class="flex items-center gap-2 ml-2 flex-shrink-0">
     <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${v?SB().doneCap:'Not '+SB().doneWord}</span></span>
-    ${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}
+    ${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${(Array.isArray(v.photos)&&v.photos[0])||m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
   </div>
@@ -26939,13 +26939,12 @@ async function sbUserPhoto(planId,placeId,input){
   sbRenderUserDetail(false)}}
 async function sbShowUserPhoto(planId,placeId){const slot=document.getElementById('sb-photo-slot');
  const u=sbFindUserPlace(planId,placeId);if(!slot||!u)return;
- const refs=(Array.isArray(u.t.photos)&&u.t.photos.length)?u.t.photos
+ const refs=(Array.isArray(u.t.photos)&&u.t.photos.length)?u.t.photos.slice()
   :(u.t.placePhotoRef?[u.t.placePhotoRef]:(u.t.placePhotoData?[u.t.placePhotoData]:[]));
- if(!refs.length)return;
- try{const ref=refs[refs.length-1];
-  const url=(typeof getPhotoUrlFromRef==='function'&&String(ref).startsWith('idb:'))
-   ?await getPhotoUrlFromRef(ref):ref;
-  if(url&&slot.isConnected)slot.innerHTML=`<img alt="Your photo" class="w-full rounded-xl mt-3" src="${url}">`}catch(e){}}
+ if(!refs.length){slot.innerHTML='';return}
+ const urls=[];
+ for(const ref of refs){try{urls.push((typeof getPhotoUrlFromRef==='function'&&String(ref).startsWith('idb:'))?await getPhotoUrlFromRef(ref):ref)}catch(e){urls.push('')}}
+ if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'user',planId:String(planId),placeId:String(placeId)})}
 function sbUserPlanButtonHtml(u){
  const open=sbOpenPlan();
  const base='grid-column:span 2;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;';
@@ -27287,16 +27286,71 @@ function sbPlanRouteTo(destName,destLat,destLon){sbCloseDetail();sbEnsureOpenMap
    if(typeof plannedRouteDesignChanged==='function')plannedRouteDesignChanged();
    if(typeof _mlMap!=='undefined'&&_mlMap)_mlMap.jumpTo({center:[destLon,destLat],zoom:14});
    if(typeof showMessage==='function')showMessage(plannedRouteFirstPositionPrompt()+' The start is never inherited.','info')}}}catch(e){}},700)}
-/* Photos in IndexedDB; never delete older photos. */
+/* V1.38 (Laurence): “If you add more than one photo to a place it only
+   shows the latest one. I thought this was based in Trekta?” Trekta
+   places keep a photos list and show them all. Stone Botherer's
+   monument panel was new code storing ONE photo under the monument id,
+   overwriting the last; user places appended correctly but the panel
+   showed only the latest. Now: adding appends under a fresh key, every
+   photo shows as a thumbnail, tap to view larger, delete removes only
+   that one photo after confirmation. The old single photo (key = the
+   monument id) is kept as the first photo, never overwritten. */
 function sbPhotoDb(){return new Promise((res,rej)=>{const r=indexedDB.open('stone-botherer-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function sbPhoto(id,input){const f=input.files&&input.files[0];if(!f)return;
- try{const db=await sbPhotoDb();await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
-  const v=sbVisits();v[id]=Object.assign({},v[id],{photo:true});sbSaveVisits(v);sbShowPhoto(id);
-  if(typeof showMessage==='function')showMessage('Photo saved.','success')}
+function sbPhotoKeys(id,entry){const keys=(entry&&Array.isArray(entry.photos))?entry.photos.filter(Boolean).map(String):[];
+ if(entry&&entry.photo&&!keys.includes(String(id)))keys.unshift(String(id));return keys}
+let sbCurrentPhotos=null;
+function sbRenderPhotoGrid(slot,urls,ctx){sbCurrentPhotos=Object.assign({},ctx,{urls:urls});
+ const shown=urls.map((u,i)=>({u:u,i:i})).filter(x=>x.u);
+ if(!shown.length){slot.innerHTML='';return}
+ slot.innerHTML=`<p class="text-sm font-bold mt-3">Photos (${shown.length})</p>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;">${shown.map(x=>`
+  <div><button type="button" class="block w-full" style="padding:0;background:none;border:none;" onclick="sbViewPhoto(${x.i})" title="Tap to see this photo larger">
+   <img alt="Your photo ${x.i+1} of ${urls.length}" class="w-full rounded-xl" style="height:96px;object-fit:cover;" src="${x.u}"></button>
+  <button type="button" class="w-full mt-1 py-2 rounded-xl text-white font-bold" style="background:#b91c1c;font-size:13px;" onclick="sbDeletePhotoAt(${x.i})"><i class="fas fa-trash mr-1"></i>Delete</button></div>`).join('')}</div>`}
+function sbViewPhoto(i){if(!sbCurrentPhotos||!sbCurrentPhotos.urls[i])return;
+ sbCurrentPhotos.index=i;let el=document.getElementById('sb-photo-viewer');
+ if(!el){el=document.createElement('div');el.id='sb-photo-viewer';document.body.appendChild(el)}
+ const n=sbCurrentPhotos.urls.filter(Boolean).length;
+ el.setAttribute('style','position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;');
+ el.innerHTML=`<img alt="Your photo" src="${sbCurrentPhotos.urls[i]}" style="max-width:100%;max-height:72vh;border-radius:12px;">
+ <p style="color:#fff;font-weight:700;margin:12px 0;">Photo ${i+1} of ${sbCurrentPhotos.urls.length}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+ ${n>1?`<button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#374151;" onclick="sbViewPhotoStep(-1)">Previous</button>
+ <button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#374151;" onclick="sbViewPhotoStep(1)">Next</button>`:''}
+ <button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#b91c1c;" onclick="sbDeletePhotoAt(${i})"><i class="fas fa-trash mr-1"></i>Delete this photo</button>
+ <button type="button" class="py-3 px-4 rounded-xl text-white font-bold" style="background:#15803d;" onclick="sbClosePhotoViewer()">Close</button></div>`}
+function sbViewPhotoStep(d){if(!sbCurrentPhotos)return;const urls=sbCurrentPhotos.urls;
+ let i=sbCurrentPhotos.index||0;for(let k=0;k<urls.length;k++){i=(i+d+urls.length)%urls.length;if(urls[i])break}
+ sbViewPhoto(i)}
+function sbClosePhotoViewer(){const el=document.getElementById('sb-photo-viewer');if(el)el.remove()}
+async function sbDeletePhotoAt(i){const ctx=sbCurrentPhotos;if(!ctx)return;
+ if(!confirm('Delete this one photo? Your other photos will not be touched.'))return;
+ sbClosePhotoViewer();
+ try{
+  if(ctx.kind==='monument'){const v=sbVisits();const entry=v[ctx.id]||{};const keys=sbPhotoKeys(ctx.id,entry);
+   const key=keys[i];if(!key)return;keys.splice(i,1);
+   v[ctx.id]=Object.assign({},entry,{photos:keys,photo:keys.length>0});sbSaveVisits(v);
+   const db=await sbPhotoDb();await new Promise(res=>{const tx=db.transaction('photos','readwrite');
+    tx.objectStore('photos').delete(key);tx.oncomplete=res;tx.onerror=res});
+   if(typeof showMessage==='function')showMessage('Photo deleted. Your other photos are untouched.','success');
+   sbShowPhoto(ctx.id)}
+  else if(ctx.kind==='user'&&typeof deletePlacePhoto==='function'){
+   await deletePlacePhoto(ctx.placeId,ctx.planId,i);
+   sbUserDetail={planId:ctx.planId,placeId:ctx.placeId};sbRenderUserDetail(false)}
+ }catch(e){if(typeof showMessage==='function')showMessage('That photo could not be deleted. Nothing else was touched.','error')}}
+async function sbPhoto(id,input){const f=input.files&&input.files[0];input.value='';if(!f)return;
+ try{const key=String(id)+':'+Date.now()+':'+Math.random().toString(36).slice(2,9);
+  const db=await sbPhotoDb();await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+  const v=sbVisits();const entry=v[id]||{};const keys=sbPhotoKeys(id,entry);keys.push(key);
+  v[id]=Object.assign({},entry,{photo:true,photos:keys});sbSaveVisits(v);sbShowPhoto(id);
+  if(typeof showMessage==='function')showMessage('Photo saved. You now have '+keys.length+' photo'+(keys.length===1?'':'s')+' here.','success')}
  catch(e){if(typeof showMessage==='function')showMessage('That photo could not be saved. Your older photos are untouched.','error')}}
 async function sbShowPhoto(id){const slot=document.getElementById('sb-photo-slot');if(!slot)return;
- try{const db=await sbPhotoDb();const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(id);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
-  if(f)slot.innerHTML=`<img alt="Your photo" class="w-full rounded-xl mt-3" src="${URL.createObjectURL(f)}">`}catch(e){}}
+ try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){slot.innerHTML='';return}
+  const db=await sbPhotoDb();const urls=[];
+  for(const key of keys){const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
+   urls.push(f?URL.createObjectURL(f):'')}
+  if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'monument',id:String(id)})}catch(e){}}
 /* V1.9: nearest parking from OpenStreetMap (Overpass), only when asked.
    Nodes, ways and relations tagged amenity=parking; name or operator shown
    only when tagged, never invented; access/fee/capacity shown when tagged
@@ -27552,7 +27606,13 @@ function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='un
  updateExploreReadout()}catch(e){}}
 /* Backup of visits alongside Stone Botherer backup: export/import buttons in More are
    Stone Botherer's; visits ride in localStorage sb_visits and are included here. */
-function sbExportVisits(){const blob=new Blob([JSON.stringify({app:'Stone Botherer',visits:sbVisits()},null,2)],{type:'application/json'});
+async function sbExportVisits(){const visits=sbVisits();const monumentPhotos={};
+ try{const db=await sbPhotoDb();
+  for(const [id,entry] of Object.entries(visits)){for(const key of sbPhotoKeys(id,entry)){
+   const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
+   if(f)monumentPhotos[key]=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(f)})}}
+ }catch(e){}
+ const blob=new Blob([JSON.stringify({app:'Stone Botherer',visits:visits,monumentPhotos:monumentPhotos},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stone-botherer-visits.json';a.click()}
 /* Overrides: Home and Places pages become Stone Botherer pages. */
 const sbTrektaHomePage=renderHomePage;
