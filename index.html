@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.58.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.58.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27483,11 +27483,14 @@ function sbTripPlaces(plan,n){const visits=sbVisits();
 function sbTripsPanelHtml(plan){
  sbMigrateIntended();const nums=sbTripNumbers(plan);const shown=sbShownTrip();const pid=escapeHtml(String(plan.id));
  const cards=nums.map(n=>{const list=sbTripPlaces(plan,n);const done=list.filter(p=>p.visited).length;const open=sbTripExpanded.has(n);
-  return `<div class="border-b border-gray-100 last:border-b-0" data-sb-trip="${n}">
-   <button type="button" class="w-full flex items-center justify-between py-3 text-left" onclick="sbTripToggle(${n})" aria-expanded="${open}">
-    <span><span class="font-bold text-gray-800">★ Trip ${n}</span><span class="block text-xs text-gray-500">${list.length} place${list.length===1?'':'s'} · ${done} visited${shown===n?' · shown on the map':''}</span></span>
-    <i class="fas ${open?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i></button>
-   ${open?`<div class="pb-3">${list.map(p=>`<button type="button" class="block w-full text-left py-2 text-sm text-gray-800 border-t border-gray-100" onclick="${p.m?`sbShowOnMap('${p.m.id}')`:`sbShowUserPlaceOnMap('${pid}','${escapeHtml(String(p.t.id))}')`}">${p.visited?'<span class="font-bold text-green-700">✓</span> ':''}${escapeHtml(p.name)}</button>`).join('')}
+  return `<div class="route-card border-b border-gray-100 last:border-b-0" data-sb-trip="${n}">
+   <div class="route-card-head select-none">
+    <div class="route-card-text route-card-toggle" onclick="sbTripToggle(${n})" role="button" aria-expanded="${open}">
+     <span class="route-card-title text-gray-700">★ Trip ${n}</span><span class="route-card-meta text-gray-500">${list.length} place${list.length===1?'':'s'} · ${done} visited${shown===n?' · shown on the map':''}</span>
+    </div>
+    <button type="button" class="route-card-chevron" onclick="sbTripToggle(${n})" aria-label="${open?'Collapse':'Expand'} Trip ${n}"><i class="fas ${open?'fa-chevron-up':'fa-chevron-down'}"></i></button>
+   </div>
+   ${open?`<div class="route-card-details">${list.map(p=>`<div role="button" class="route-card-toggle py-2 border-t border-gray-100" onclick="${p.m?`sbShowOnMap('${p.m.id}')`:`sbShowUserPlaceOnMap('${pid}','${escapeHtml(String(p.t.id))}')`}">${p.visited?'<span class="font-bold text-green-700">✓</span> ':''}${escapeHtml(p.name)}</div>`).join('')}
     <button type="button" class="mt-2 w-full py-3 rounded-xl text-white font-bold" style="background:#0f766e;" onclick="sbShowTrip(${shown===n?0:n})">${shown===n?'Show all trips':'Show only this trip on the map'}</button></div>`:''}
   </div>`}).join('');
  return `<div id="trips-panel-details" class="bg-white rounded-xl shadow-sm border border-gray-200 mb-3 overflow-hidden">
