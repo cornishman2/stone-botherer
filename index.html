@@ -448,10 +448,19 @@ return maplibregl$1;
      Plain/Satellite/Outdoor row. Pressed = coloured and ticked; several
      can be on at once. Whole labels, never squeezed: two to a row. */
   .sb-layer-btn { min-height:52px; padding:8px 10px; border-radius:12px;
-      border:2px solid #6b7280; background:#f3f4f6; color:#111827;
+      border:2px solid var(--sb-col,#6b7280); background:var(--sb-tint,#f3f4f6); color:#111827;
       font-size:16px; font-weight:700; line-height:1.2; text-align:center;
-      overflow-wrap:break-word; }
-  .sb-layer-btn.sb-layer-on { background:rgb(var(--color-primary)); color:#fff; border-color:#14532d; }
+      overflow-wrap:break-word; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .sb-layer-btn svg { width:24px; height:24px; flex:0 0 auto; color:var(--sb-col,#374151); }
+  .sb-layer-btn.sb-layer-on { background:var(--sb-col,#14532d); color:#fff; border-color:var(--sb-col,#14532d); }
+  .sb-layer-btn.sb-layer-on svg { color:#fff; }
+  .sb-layer-btn.sb-layer-wide { grid-column:1 / -1; }
+  .sb-layer-scheduled { --sb-col:#b91c1c; --sb-tint:#fef2f2; }
+  .sb-layer-castle { --sb-col:#1d4ed8; --sb-tint:#eff6ff; }
+  .sb-layer-abbey { --sb-col:#15803d; --sb-tint:#f0fdf4; }
+  .sb-layer-cathedral { --sb-col:#b45309; --sb-tint:#fffbeb; }
+  .sb-layer-trig { --sb-col:#0f766e; --sb-tint:#f0fdfa; }
+  html.hc .sb-layer-btn svg, html.hc .sb-layer-btn.sb-layer-on svg { color:inherit; }
   html.hc .sb-layer-btn { background:#fff !important; color:#000 !important; border:2px solid #000 !important; }
   html.hc .sb-layer-btn.sb-layer-on { background:#000 !important; color:#fff !important; }
   html.hc .copy-chip { background: #fff !important; border: 2px solid #000 !important; color: #000 !important; }
@@ -1471,7 +1480,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.44.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.45.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26546,11 +26555,20 @@ function sbCatLabel(m){if(!m||!m.cat||m.cat==='scheduled')return 'Scheduled Monu
  return kind+' · Grade '+(m.grade||'')+' Listed Building'}
 function sbDoneWord(m){return m&&m.cat==='trig'?'bagged':SB().doneWord}
 function sbDoneCap(m){return m&&m.cat==='trig'?'Bagged':SB().doneCap}
+const SB_CAT_ICONS={
+ scheduled:'<path d="M9 21 L10 5 Q12 2.5 14 5 L15 21"/><path d="M4 21 H20"/>',
+ castle:'<path d="M5 21 V8 M5 8 V5 h3 v3 h3 V5 h2 v3 h3 V5 h3 v3 M19 8 V21 M5 21 H19 M10 21 v-5 a2 2 0 0 1 4 0 v5"/>',
+ abbey:'<path d="M5 21 V12 a7 7 0 0 1 14 0 V21 M9 21 v-7 a3 3 0 0 1 6 0 v7 M3 21 H21"/>',
+ cathedral:'<path d="M12 2 v4 M10 4 h4 M12 6 L7 12 V21 M12 6 L17 12 V21 M7 21 H17 M10 21 v-4 a2 2 0 0 1 4 0 v4"/>',
+ trig:'<path d="M12 4 L21 20 H3 Z"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/>'};
+function sbLayerBtnInner(k,label,on){
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SB_CAT_ICONS[k]||'')+'</svg>'
+  +'<span>'+(on?'✓ ':'')+escapeHtml(label)+'</span>'}
 function sbLayerButtonsHtml(where){
  return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;box-sizing:border-box">'
   +SB_CATS.map(([k,label])=>'<button type="button" data-sb-cat-btn="'+k+'" aria-pressed="'+(!!sbCats[k])+'" '
-   +'onclick="sbCatButtonToggle(\''+k+'\')" class="sb-layer-btn'+(sbCats[k]?' sb-layer-on':'')+'">'
-   +(sbCats[k]?'✓ ':'')+escapeHtml(label)+'</button>').join('')
+   +'onclick="sbCatButtonToggle(\''+k+'\')" class="sb-layer-btn sb-layer-'+k+(k==='trig'?' sb-layer-wide':'')+(sbCats[k]?' sb-layer-on':'')+'">'
+   +sbLayerBtnInner(k,label,!!sbCats[k])+'</button>').join('')
   +'</div>'}
 function sbCatButtonToggle(key){sbCatToggle(key,!sbCats[key])}
 function sbFindMonument(id,cat){return (cat&&sbByKey.get(cat+':'+String(id)))||sbById.get(String(id))||null}
@@ -26561,7 +26579,7 @@ function sbSyncCatControls(){
   const k=b.getAttribute('data-sb-cat-btn'),on=!!sbCats[k];
   const label=(SB_CATS.find(c=>c[0]===k)||[])[1]||k;
   b.classList.toggle('sb-layer-on',on);b.setAttribute('aria-pressed',String(on));
-  b.textContent=(on?'✓ ':'')+label});
+  b.innerHTML=sbLayerBtnInner(k,label,on)});
  document.querySelectorAll('[data-sb-cat-check]').forEach(c=>{
   c.checked=!!sbCats[c.getAttribute('data-sb-cat-check')]})}
 function sbCatToggle(key,on){sbCats[key]=!!on;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
