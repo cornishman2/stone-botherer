@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.55.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.56.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26586,6 +26586,12 @@ let sbSort='nearest',sbAlpha=null;const sbExpanded=new Set();
    anywhere in England; clearing it returns to the map area. */
 let sbMapArea=null;
 const sbChecks={visited:false,favourites:false};
+/* V1.56 (Laurence): All plans (the list follows the map area) or one plan
+   (all that plan's places, wherever the map is). */
+let sbScopePlanId='all';
+function sbScopePlan(){if(sbScopePlanId==='all')return null;
+ const p=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));if(!p)sbScopePlanId='all';return p||null}
+function sbScopeChange(v){sbScopePlanId=v;render()}
 const sbCats={scheduled:true,castle:true,abbey:true,cathedral:true,trig:true};
 try{Object.assign(sbCats,JSON.parse(localStorage.getItem('sb_cats')||'{}'))}catch(e){}
 const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys & Priories'],['cathedral','Cathedrals'],['trig','Trig Points']];
@@ -26704,7 +26710,7 @@ function sbMonumentFilterFn(visits,favs){
   return !!((sbChecks.visited&&visits[m.id]&&visits[m.id].date)||(sbChecks.favourites&&favs[m.id]))}}
 function sbCheckToggle(key,on){sbChecks[key]=!!on;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
-function sbClearMonumentFilters(){sbSearch='';
+function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='all';
  sbChecks.visited=sbChecks.favourites=false;
  sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
@@ -26870,10 +26876,11 @@ function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Obje
    Monument, with no list entry id and no red boundary. Map area and the
    Visited / Favourites OR boxes apply to them honestly. */
 function sbUserPlacesForList(){
- const plans=sbMapList();
+ const scope=sbSearch.trim()?null:sbScopePlan();
+ const plans=scope?[scope]:sbMapList();
  const anyBox=sbChecks.visited||sbChecks.favourites;
  const q=sbSearch.trim().toLowerCase();
- const area=q?null:sbInitialMapArea();
+ const area=(q||scope)?null:sbInitialMapArea();
  const out=[];
  plans.forEach(pl=>(pl.targets||[]).forEach(t=>{
   if(!t||t.deleted||t.monumentId)return;
@@ -26923,6 +26930,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
  const area=sbInitialMapArea();
  const centre={lat:area.centreLat,lon:area.centreLon};
  const q=sbSearch.trim().toLowerCase();
+ const scope=q?null:sbScopePlan();
  if(sbLoaded){
   const gridLike=/^[a-z]{1,2}\s*\d/.test(q);const qq=q.replace(/\s/g,'');
   const searchFn=m=>!q||(m.nameLower||m.name.toLowerCase()).includes(q)||(gridLike&&typeof latLonToGridRef==='function'&&latLonToGridRef(m.lat,m.lon,8).toLowerCase().replace(/\s/g,'').includes(qq));
@@ -26930,19 +26938,22 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
    if(sbSort==='nearest')rows.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
    else rows.sort((a,b)=>a.name.localeCompare(b.name));
    rows=rows.slice(0,100)}
-  else{rows=sbPlacesInMapArea(filterFn);total=rows.length;
+  else{if(scope){const ids=new Set((scope.targets||[]).filter(t=>sbIsIntended(t)&&t.monumentId).map(t=>String(t.monumentId)));
+    rows=[...ids].map(id=>sbById.get(id)).filter(m=>m&&filterFn(m))}
+   else rows=sbPlacesInMapArea(filterFn);
+   total=rows.length;
    if(sbSort==='nearest')rows.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
    else rows.sort((a,b)=>a.name.localeCompare(b.name));
-   rows=rows.slice(0,100)}}
+   if(!scope)rows=rows.slice(0,100)}}
  const userRows=sbUserPlacesForList();
  const userTotal=userRows.length;
  let items=rows.map(m=>({kind:'monument',m:m,name:m.name,lat:m.lat,lon:m.lon}))
    .concat(userRows.map(u=>({kind:'user',u:u,name:u.name,lat:u.lat,lon:u.lon})));
  if(sbSort==='nearest')items.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
  else items.sort((a,b)=>a.name.localeCompare(b.name));
- items=items.slice(0,100);
- const active=!!(sbSearch||sbChecks.visited||sbChecks.favourites||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig);
- const listHeading=(q?SB().placeWord:SB().placeWord+' in the map area')+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
+ if(!scope)items=items.slice(0,100);
+ const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig);
+ const listHeading=(q?SB().placeWord:scope?SB().placeWord+' in '+(scope.name||'Unnamed plan'):SB().placeWord+' in the map area')+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
  const emptyMsg=active?'No '+SB().placeWord.toLowerCase()+' match the current filter.':'Loading the '+SB().placeWord.toLowerCase()+' list…';
  const filterBarHtml=`
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden">
@@ -26962,7 +26973,14 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                        class="w-full border border-gray-300 rounded-md p-2 text-sm">
                 <p id="sb-search-note" class="text-xs font-semibold mt-1" style="color:#15803d;${sbSearchNoteText()?'':'display:none'}">${escapeHtml(sbSearchNoteText())}</p>
             </div>
-            <p class="text-xs text-gray-500">This list shows the places in the map area, for the layers turned on. Move or zoom the Map or Explore map and the list follows that area. Searching by name or grid reference looks anywhere in England.</p>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1" for="sb-scope-select">Plan</label>
+                <select id="sb-scope-select" onchange="sbScopeChange(this.value)" class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    <option value="all" ${sbScopePlanId==='all'?'selected':''}>All plans</option>
+                    ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
+                </select>
+            </div>
+            <p class="text-xs text-gray-500">With All plans, this list shows the places in the map area, for the layers turned on, and follows the Map or Explore map as you move it. Choose one plan to see all of its places, wherever the map is. Searching by name or grid reference looks anywhere in England.</p>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
@@ -26995,7 +27013,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
   <h2 class="text-3xl font-bold text-primary mb-2">${SB().placeWord}</h2>
   ${filterBarHtml}
   <h3 id="sb-list-heading" class="text-2xl font-bold text-gray-700 mb-3 mt-4">${listHeading}</h3>
-  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?(total+userTotal).toLocaleString('en-GB')+' '+((total+userTotal)===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(q?' in England':' in the map area')+(userTotal?' (including '+userTotal.toLocaleString('en-GB')+' of your '+(userTotal===1?'place':'places')+')':'')+'. Showing '+items.length+(sbSort==='nearest'?', nearest the map centre first':'')+'.':'Loading…'}</p>
+  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?(total+userTotal).toLocaleString('en-GB')+' '+((total+userTotal)===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(q?' in England':scope?' in this plan':' in the map area')+(userTotal?' (including '+userTotal.toLocaleString('en-GB')+' of your '+(userTotal===1?'place':'places')+')':'')+'. Showing '+items.length+(sbSort==='nearest'?', nearest the map centre first':'')+'.':'Loading…'}</p>
   <div id="places-list" class="space-y-4">
    ${items.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):items.map(it=>it.kind==='user'?sbUserPlaceCard(it.u,pos):sbCard(it.m,pos)).join('')}
   </div>
