@@ -479,6 +479,23 @@ return maplibregl$1;
   html.hc .sb-layer-btn svg { color:var(--sb-col,#000) !important; }
   html.hc .sb-layer-btn.sb-layer-on { background:var(--sb-col,#14532d) !important; color:#fff !important; border:3px solid #000 !important; }
   html.hc .sb-layer-btn.sb-layer-on svg { color:#fff !important; }
+  /* V1.48 (Laurence): the Search & Filter tick rows carry the same
+     colour and icon as the map layer buttons. On is filled with its
+     colour and white text/icon; off is its pale tint, coloured border
+     and icon, dark text. Whole line, readable. */
+  .sb-cat-row { display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box;
+      min-height:52px; padding:12px 14px; font-size:16px; line-height:1.25; font-weight:600;
+      border:2px solid var(--sb-col,#6b7280); border-radius:10px;
+      background:var(--sb-tint,#f3f4f6); color:#111827; cursor:pointer; }
+  .sb-cat-row svg { width:27px; height:27px; flex:0 0 auto; color:var(--sb-col,#374151); }
+  .sb-cat-row input[type="checkbox"] { width:24px; height:24px; flex:0 0 auto; accent-color:var(--sb-col,#374151); }
+  .sb-cat-row.sb-cat-on { background:var(--sb-col,#14532d); border-color:var(--sb-col,#14532d); color:#fff; }
+  .sb-cat-row.sb-cat-on svg { color:#fff; }
+  html.hc .sb-cat-row { background:var(--sb-tint,#f3f4f6) !important; color:#000 !important; border:3px solid var(--sb-col,#000) !important; }
+  html.hc .sb-cat-row svg { color:var(--sb-col,#000) !important; }
+  html.hc .sb-cat-row input[type="checkbox"] { accent-color:var(--sb-col,#000) !important; }
+  html.hc .sb-cat-row.sb-cat-on { background:var(--sb-col,#14532d) !important; color:#fff !important; border:3px solid #000 !important; }
+  html.hc .sb-cat-row.sb-cat-on svg { color:#fff !important; }
   html.hc .copy-chip { background: #fff !important; border: 2px solid #000 !important; color: #000 !important; }
 
   /* Planned-route design toolbar (V2.035): attached to the map, not fixed
@@ -1496,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.47.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.48.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26584,6 +26601,8 @@ function sbLayerBtnInner(k,label,on){
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SB_CAT_ICONS[k]||'')+'</svg>'
   +(on?'<span class="sb-layer-tick" aria-hidden="true">✓</span>':'')
   +'<span class="sb-layer-tip" aria-hidden="true">'+escapeHtml(label)+'</span>'}
+function sbCatIconSvg(k){
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SB_CAT_ICONS[k]||'')+'</svg>'}
 function sbLayerButtonsHtml(where){
  return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers. Tap to turn a layer on or off. Long press for its name." style="display:flex;gap:10px;justify-content:center;width:100%;box-sizing:border-box">'
  +SB_CATS.map(([k,label])=>'<button type="button" data-sb-cat-btn="'+k+'" aria-pressed="'+(!!sbCats[k])+'" aria-label="'+escapeHtml(label)+'" title="'+escapeHtml(label)+'" '
@@ -26612,7 +26631,9 @@ function sbSyncCatControls(){
   b.classList.toggle('sb-layer-on',on);b.setAttribute('aria-pressed',String(on));
   b.innerHTML=sbLayerBtnInner(k,label,on)});
  document.querySelectorAll('[data-sb-cat-check]').forEach(c=>{
-  c.checked=!!sbCats[c.getAttribute('data-sb-cat-check')]})}
+  const k=c.getAttribute('data-sb-cat-check'),on=!!sbCats[k];
+  c.checked=on;
+  const row=c.closest('[data-sb-cat-row]');if(row)row.classList.toggle('sb-cat-on',on)})}
 function sbCatToggle(key,on){sbCats[key]=!!on;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
  try{sbMarkerSig.clear()}catch(e){}
  sbSyncCatControls();
@@ -26894,7 +26915,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
-                    ${[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys &amp; Priories'],['cathedral','Cathedrals'],['trig','Trig Points']].map(([k,label])=>`<label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>${label}</span></label>`).join('')}
+                    ${SB_CATS.map(([k,label])=>`<label data-sb-cat-row="${k}" class="sb-cat-row sb-layer-${k}${sbCats[k]?' sb-cat-on':''}"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)">${sbCatIconSvg(k)}<span>${escapeHtml(label)}</span></label>`).join('')}
                 </div>
                 <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: untick a kind to hide it in this list and on the map. Intended destinations in the open plan still show their star.</p>
             </div>
