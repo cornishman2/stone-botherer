@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.38.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.38.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -9420,6 +9420,15 @@ function bkPhotoOwners() {
     });
     (favourites || []).forEach(f => { if (!f || f.deleted) return; const d = (maps || []).find(s => String(s.id) === String(f.mapId));
         [...collectIndexedDbPhotoIdsFromFavourite(f)].forEach((id, i) => m.set(String(id), { dig: d, what: (f.description || f.type || 'Find') + ' - ' + (i + 1), when: f.dateCreated || f.dateLogged })); });
+    /* V1.38.1: monument photos live in their own store (stone-botherer-photos)
+       and were outside the backup folder. They now copy to
+       Downloads/StoneBotherer/Photos like every other photo, under an
+       sbm: id so Repair can tell them apart. Nothing is moved or deleted. */
+    try { const visits = (typeof sbVisits === 'function') ? sbVisits() : {};
+        Object.entries(visits).forEach(([mid, entry]) => {
+            const keys = (typeof sbPhotoKeys === 'function') ? sbPhotoKeys(mid, entry) : [];
+            keys.forEach((key, i) => m.set('sbm:' + key, { dig: null, what: 'Monument ' + mid + ' - ' + (i + 1), when: entry && entry.date, monumentKey: key }));
+        }); } catch (e) {}
     return m;
 }
 function bkCountPending() {
@@ -9449,7 +9458,9 @@ async function bkCopyPending(opts = {}) {
     for (const [id, o] of owners) {
         if (done.has(id)) continue;
         try {
-            const blob = await loadPhotoBlob(isNaN(Number(id)) ? id : Number(id));
+            const blob = o.monumentKey
+                ? await (async () => { const db = await sbPhotoDb(); return new Promise(res => { const rq = db.transaction('photos').objectStore('photos').get(o.monumentKey); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }); })()
+                : await loadPhotoBlob(isNaN(Number(id)) ? id : Number(id));
             if (!blob) continue;   // already missing from the phone: nothing to copy
             const day = new Date(o.when || Date.now()); const ds = isNaN(day) ? '' : day.toISOString().slice(0, 10) + ' ';
             const ext = /png/.test(blob.type) ? 'png' : 'jpg';
@@ -9612,6 +9623,7 @@ function bkSettingsHtml() {
             ? `<button type="button" onclick="bkAllow()" class="w-full py-3 rounded-xl bg-amber-600 text-white font-bold shadow mb-2"><i class="fas fa-check mr-1"></i>Allow backup folder</button>`
             : `<button type="button" onclick="bkChooseFolder()" class="w-full py-3 rounded-xl ${bkState === 'ok' ? 'bg-gray-200 text-gray-800' : 'bg-emerald-600 text-white'} font-bold shadow mb-2"><i class="fas fa-folder-open mr-1"></i>${bkState === 'ok' ? 'Choose a different folder' : 'Choose backup folder'}</button>`}
         ${bkState === 'ok' || bkState === 'prompt' ? `<button type="button" onclick="currentPage='SavedFiles';render();" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold shadow"><i class="fas fa-list mr-1"></i>Saved files</button>` : ''}
+        ${bkState === 'ok' || bkState === 'prompt' ? `<button type="button" onclick="sbRepairMonumentPhotos()" class="w-full py-3 rounded-xl bg-red-600 text-white font-bold shadow mb-2"><i class="fas fa-tools mr-1"></i>Repair monument photos</button>` : ''}
         <button type="button" onclick="lgShareLog()" class="w-full py-3 rounded-xl bg-slate-600 text-white font-bold shadow"><i class="fas fa-paper-plane mr-1"></i>Send log to Stone Botherer support</button>
         <p class="text-xs text-gray-500">The log records every change to plans, places, routes, journeys and photos, plus exports, backups and errors. If something goes wrong, sending it helps find out why. Send it to <strong></strong>: tap the button, choose your email app, and put that address in To. It stays on your phone unless you send it.</p>
         <div class="text-sm text-gray-700 mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
@@ -27342,9 +27354,26 @@ async function sbPhoto(id,input){const f=input.files&&input.files[0];input.value
  try{const key=String(id)+':'+Date.now()+':'+Math.random().toString(36).slice(2,9);
   const db=await sbPhotoDb();await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
   const v=sbVisits();const entry=v[id]||{};const keys=sbPhotoKeys(id,entry);keys.push(key);
-  v[id]=Object.assign({},entry,{photo:true,photos:keys});sbSaveVisits(v);sbShowPhoto(id);
+  v[id]=Object.assign({},entry,{photo:true,photos:keys});sbSaveVisits(v);sbShowPhoto(id);try{if(typeof bkCopySoon==='function')bkCopySoon()}catch(e){}
   if(typeof showMessage==='function')showMessage('Photo saved. You now have '+keys.length+' photo'+(keys.length===1?'':'s')+' here.','success')}
  catch(e){if(typeof showMessage==='function')showMessage('That photo could not be saved. Your older photos are untouched.','error')}}
+async function sbRepairMonumentPhotos(){
+ if(typeof bkEnsureAllowed==='function')await bkEnsureAllowed();
+ if(typeof bkState==='undefined'||bkState!=='ok'){if(typeof showMessage==='function')showMessage('Repair needs the backup folder. Set it up or allow it in More → Settings first.','error');return}
+ let restored=0,notFound=0,present=0;
+ try{const db=await sbPhotoDb();const visits=sbVisits();const missing=[];
+  for(const [mid,entry] of Object.entries(visits)){for(const key of sbPhotoKeys(mid,entry)){
+   const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
+   if(f)present++;else missing.push(key)}}
+  if(!missing.length){if(typeof showMessage==='function')showMessage('No monument photos are lost ('+present+' present).','success');return}
+  const copies=(typeof bkFindCopies==='function')?await bkFindCopies(missing.map(k=>'sbm:'+k)):new Map();
+  for(const key of missing){const c=copies.get('sbm:'+key);if(!c){notFound++;continue}
+   const f=await c.h.getFile();
+   await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+   restored++}
+  if(typeof showMessage==='function')showMessage('Repair monument photos: '+restored+' put back'+(notFound?', '+notFound+' not found in Downloads/StoneBotherer/Photos':'')+'.','success');
+  if(sbDetailId)sbShowPhoto(sbDetailId);
+ }catch(e){if(typeof showMessage==='function')showMessage('Repair stopped: '+(e.message||e.name)+'. Nothing was deleted.','error')}}
 async function sbShowPhoto(id){const slot=document.getElementById('sb-photo-slot');if(!slot)return;
  try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){slot.innerHTML='';return}
   const db=await sbPhotoDb();const urls=[];
