@@ -18,3 +18,4 @@ V1.33: Add a place anywhere — Explore crosshair or Map crosshair saves your ow
 
 - V1.40: Photos are on the first panel — the expanded Monuments card carries the Trekta Photos section (large photo, Add Photo, trash asks first, tap for gallery) for monuments and user places, without opening Full details. Full details replaces the card in the list, so only one Photos section shows and no duplicate entry appears; Map/Explore detail panels keep Photos as their first panel.
 - V1.40.1: Add Photo is an orange filled full-width button with white text in every Photos section.
+- V1.40.2: Photos appear only in the first view — the expanded card in Monuments/Home; Full details there no longer repeats them. Map/Explore detail panels keep Photos, as that panel is the first view.

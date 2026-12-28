@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.40.1';         // change whenever you publish; header follows this
+const APP_VERSION = '1.40.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26883,6 +26883,11 @@ function sbPlaceDetailPanel(el,scroll){
  if(app){app.appendChild(el);
   if(scroll)setTimeout(()=>{try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},80);return true}
  return false}
+/* V1.40.2 (Laurence): Photos only in the first view. In Monuments
+   and Home the expanded card is the first view and carries Photos,
+   so Full details does not repeat them. On Map/Explore the detail
+   panel under the map is the first view, so Photos stay there. */
+function sbDetailShowsPhotos(){return currentPage==='Compass'||currentPage==='Explore'}
 function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailId);if(!m)return;const v=sbVisits()[m.id]||{};const pos=sbPos();
  /* V1.37.2 (Laurence): Nearest parking is the last button in the panel,
    with its expanded list directly underneath it; Add/Remove sits above
@@ -26899,7 +26904,7 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <div id="sb-detail-body">
  ${v.date?`<p class="mt-2 font-bold text-green-700">✓ ${SB().doneCap} ${escapeHtml(v.date)}</p>`:''}
  ${sbIntendedPlans(m.id).length?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${sbIntendedPlans(m.id).map(x=>escapeHtml(x.name||'Unnamed plan')).join(', ')}</p>`:''}
- <div id="sb-photo-slot"></div>
+ ${sbDetailShowsPhotos()?'<div id="sb-photo-slot"></div>':''}
  <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2">${escapeHtml(v.notes||'')}</textarea></label>
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
@@ -26909,7 +26914,7 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <div id="sb-parking" style="display:none;"></div>
  <p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>
  <p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p></div></div>`;
- if(!sbPlaceDetailPanel(el,scroll))return;sbShowPhoto(m.id);
+ if(!sbPlaceDetailPanel(el,scroll))return;if(sbDetailShowsPhotos())sbShowPhoto(m.id);
  if(leftFs)setTimeout(()=>{if(sbDetailId===m.id&&!document.getElementById('sb-detail'))sbRenderDetail(true)},550)}
 
 /* V1.36 (Laurence): “Places should have the same buttons as the
@@ -27022,7 +27027,7 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  <div id="sb-detail-body">
  ${visited?`<p class="mt-2 font-bold text-green-700">✓ Visited</p>`:''}
  ${sbIsIntended(t)?`<p class="mt-2 font-bold" style="color:#b45309;">★ Intended destination in: ${escapeHtml(u.plan.name||'Unnamed plan')}</p>`:''}
- <div id="sb-photo-slot"></div>
+ ${sbDetailShowsPhotos()?'<div id="sb-photo-slot"></div>':''}
  <label class="block text-sm font-bold mt-3">Notes<textarea id="sb-notes" class="w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2" onchange="sbUserSaveNotes('${u.plan.id}','${t.id}',this)">${escapeHtml(t.notes||'')}</textarea></label>
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbToggleUserVisited('${u.plan.id}','${t.id}')"><i class="fas fa-check mr-1"></i>${visited?'Mark not visited':'Mark visited'}</button>
@@ -27032,7 +27037,7 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${u.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
  <div id="sb-parking" style="display:none;"></div>
  <p class="text-xs text-gray-500 mt-2">Your place — not a Scheduled Monument, so it has no list entry id and no red boundary.</p></div></div>`;
- if(!sbPlaceDetailPanel(el,scroll))return;sbShowUserPhoto(u.plan.id,t.id);
+ if(!sbPlaceDetailPanel(el,scroll))return;if(sbDetailShowsPhotos())sbShowUserPhoto(u.plan.id,t.id);
  if(leftFs)setTimeout(()=>{if(sbUserDetail&&!document.getElementById('sb-detail'))sbRenderUserDetail(true)},550)}
 function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e.remove()}
 function sbMarkVisited(id){const v=sbVisits();const notes=(document.getElementById('sb-notes')||{}).value||'';
