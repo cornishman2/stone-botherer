@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.65.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.66.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6439,7 +6439,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-star"></i> Trips</h3>
         <div class="text-sm text-gray-700 space-y-2">
-          <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
+          <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. If it is on that trip’s route, the app asks whether to take it off the route too. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
           <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card, tap Edit, then Edit route points on map. Tap a place on the line to take it off (bends either side of it go too). Tap a place that is not on the line to add it to the nearest section, or tap that section’s + first to choose. Undo reverses a change. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
         </div>
@@ -27639,24 +27639,47 @@ function sbTripSelectHtml(plan,cur,onchange){
  <option value="-1" ${cur<0?'selected':''}>★ Want to visit</option>
  ${nums.map(n=>`<option value="${n}" ${n===cur?'selected':''}>${n===cur?'★ ':''}Trip ${n}</option>`).join('')}
  <option value="${next}">New trip: Trip ${next}</option></select></label>`}
+/* V1.66 (Laurence): a place is on one trip, so when it leaves a trip
+   offer to take it off that trip's saved route as well. */
+function sbRouteHasPlace(plan,r,key,c){return (r.points||[]).some(p=>p.place===key||sbDist(p.lat,p.lon,c.lat,c.lon)<3)}
+function sbDropFromRoute(plan,r,key,c){const pts=r.points.slice();
+ const is=p=>p.place===key||sbDist(p.lat,p.lon,c.lat,c.lon)<3, stop=p=>!!(p.place||sbStopAt(plan,p,3));
+ for(let i=pts.length-1;i>=0;i--){if(i>=pts.length||!is(pts[i]))continue;
+  let a=i,z=i;while(a-1>0&&!stop(pts[a-1]))a--;while(z+1<pts.length-1&&!stop(pts[z+1]))z++;
+  pts.splice(a,z-a+1);i=a}
+ if(pts.length<2)return false;r.points=pts;sbSyncRouteEnds(plan,r);return true}
+function sbAskDropFromTrip(plan,oldTrip,newTrip,key,c,name){
+ if(!plan||!c||!(oldTrip>0)||oldTrip===newTrip)return;
+ const routes=(plan.tracks||[]).filter(r=>r&&r.planned&&!r.deleted&&r.trip===oldTrip&&sbRouteHasPlace(plan,r,key,c));
+ if(!routes.length||typeof showConfirmationModal!=='function')return;
+ showConfirmationModal('Take it off the Trip '+oldTrip+' route too?',
+  escapeHtml(name)+' is still on '+routes.map(r=>'“'+escapeHtml(r.name||'Route')+'”').join(' and ')+'. Yes takes it off and joins up the places either side. Cancel leaves the route as it is.',
+  ()=>{const done=routes.filter(r=>sbDropFromRoute(plan,r,key,c)).length;
+   plan.dateLastChanged=Date.now();if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
+   showMessage(done?'Taken off the route.':'The route would have fewer than two points, so it was left. Delete it if you no longer need it.',done?'success':'info');
+   try{if(currentPage==='Compass')refreshCompassPanels()}catch(e){}try{refreshExploreRoutes()}catch(e){}sbRedrawDots()})}
 function sbSetTrip(id,n,el){n=Number(n)||0;const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return}
  const ta=sbPanelNotesEl(el);if(ta)sbSaveMonumentNotes(id,ta);
  const m=sbById.get(id);if(!m)return;
- if(!n){sbRemoveIntention(id,open.id);return}
+ const oldTrip=sbTripOf((open.targets||[]).find(x=>sbPlaceAtMonument(x,m)));
+ const ask=()=>sbAskDropFromTrip(open,oldTrip,n,'m:'+m.id,{lat:m.lat,lon:m.lon},sbShort(m.name));
+ if(!n){sbRemoveIntention(id,open.id);ask();return}
  if(!Array.isArray(open.targets))open.targets=[];
  let t=open.targets.find(x=>sbPlaceAtMonument(x,m));
  if(!t){t=sbMonumentPlace(m);open.targets.unshift(t)}
  t.intendedDestination=true;t.trip=n;open.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage(sbShort(m.name)+(n<0?' is marked Want to visit.':' is on Trip '+n+'.'),'success');
- sbRefreshIntention(id)}
+ sbRefreshIntention(id);ask()}
 function sbSetUserTrip(planId,placeId,n,el){n=Number(n)||0;const u=sbFindUserPlace(planId,placeId);if(!u)return;
  sbUserSaveNotes(planId,placeId,el);
+ const oldTrip=sbTripOf(u.t);
  u.t.intendedDestination=!!n;if(n)u.t.trip=n;else delete u.t.trip;
  u.t.dateLastChanged=Date.now();u.plan.dateLastChanged=Date.now();
  if(typeof saveMapsToLocalStorage==='function')saveMapsToLocalStorage();
  if(typeof showMessage==='function')showMessage(n?u.name+(n<0?' is marked Want to visit.':' is on Trip '+n+'.'):u.name+' is no longer planned.','success');
- sbUserRefresh();sbTripsRefresh()}
+ sbUserRefresh();sbTripsRefresh();
+ sbAskDropFromTrip(u.plan,oldTrip,n,'u:'+u.t.id,{lat:u.lat,lon:u.lon},u.name)}
 /* ---- Trips panel on the Map page, above Routes and Journeys ---- */
 function sbTripPlaces(plan,n){const visits=sbVisits();
  return (plan.targets||[]).filter(t=>sbTripOf(t)===n).map(t=>{
