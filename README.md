@@ -30,4 +30,4 @@ V1.33: Add a place anywhere — Explore crosshair or Map crosshair saves your ow
 
 - V1.44: renamed Daze Out. Trig Points layer (3,283 Ordnance Survey pillars in England, not marked destroyed; triangle markers, Mark bagged, same panel/buttons). Listed castles/abbeys/cathedrals that are also Scheduled Monuments are restored as their own layer entries (362 added back; 460 castles, 566 abbeys/priories, 63 cathedrals in total), so the Castles layer includes St Mawes Castle; with both layers on the same place shows twice, each entry with its own panel, visits and photos.
 
-V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, Help and tours); Scheduled Monuments layer name unchanged. No storage change.
+V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, Help and tours); Scheduled Monuments layer name unchanged. Layer buttons keep their colours in high contrast. No storage change.

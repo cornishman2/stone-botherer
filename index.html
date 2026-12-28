@@ -460,9 +460,14 @@ return maplibregl$1;
   .sb-layer-abbey { --sb-col:#15803d; --sb-tint:#f0fdf4; }
   .sb-layer-cathedral { --sb-col:#b45309; --sb-tint:#fffbeb; }
   .sb-layer-trig { --sb-col:#0f766e; --sb-tint:#f0fdfa; }
-  html.hc .sb-layer-btn svg, html.hc .sb-layer-btn.sb-layer-on svg { color:inherit; }
-  html.hc .sb-layer-btn { background:#fff !important; color:#000 !important; border:2px solid #000 !important; }
-  html.hc .sb-layer-btn.sb-layer-on { background:#000 !important; color:#fff !important; }
+  /* V1.46 (Laurence): layer buttons keep their colours in high contrast
+     too — on is filled with its colour and white text/icon/tick, off is
+     its pale tint with a thick coloured border, dark text, coloured icon.
+     Never all black. Same shared buttons on Map and Explore. */
+  html.hc .sb-layer-btn { background:var(--sb-tint,#f3f4f6) !important; color:#000 !important; border:3px solid var(--sb-col,#000) !important; }
+  html.hc .sb-layer-btn svg { color:var(--sb-col,#000) !important; }
+  html.hc .sb-layer-btn.sb-layer-on { background:var(--sb-col,#14532d) !important; color:#fff !important; border:3px solid #000 !important; }
+  html.hc .sb-layer-btn.sb-layer-on svg { color:#fff !important; }
   html.hc .copy-chip { background: #fff !important; border: 2px solid #000 !important; color: #000 !important; }
 
   /* Planned-route design toolbar (V2.035): attached to the map, not fixed
