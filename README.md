@@ -61,3 +61,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.65: while editing a route, tap a place to remove it or add it; tap a + first to choose the section; arrows redraw on every change.
 
 - V1.66: moving a place off a trip offers to take it off that trip's route.
+
+- V1.67: additions to a saved route go between its start and finish; taking off the start or finish lets the next tap replace it.

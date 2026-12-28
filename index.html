@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.66.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.67.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6441,7 +6441,7 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. If it is on that trip’s route, the app asks whether to take it off the route too. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
-          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card, tap Edit, then Edit route points on map. Tap a place on the line to take it off (bends either side of it go too). Tap a place that is not on the line to add it to the nearest section, or tap that section’s + first to choose. Undo reverses a change. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card, tap Edit, then Edit route points on map. Tap a place on the line to take it off (bends either side of it go too). Tap a place that is not on the line to add it to the nearest section, between the start and finish, or tap that section’s + first to choose. To change the start or finish, take it off and tap the new one, or drag it. Undo reverses a change. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -20609,6 +20609,7 @@ function addPlannedRoutePoint(lat, lon, place) {
 function undoPlannedRouteDesign() {
     if (!plannedRouteDesign || !plannedRouteDesign.undo.length) return;
     plannedRouteDesign.chosen = null;
+    plannedRouteDesign.openStart = plannedRouteDesign.openEnd = false;
     const _snap = plannedRouteDesign.undo.pop();
     if (Array.isArray(_snap)) { plannedRouteDesign.points = _snap; }
     else { plannedRouteDesign.points = _snap.points || []; plannedRouteDesign.destination = _snap.destination || null; }
@@ -20622,6 +20623,7 @@ function undoPlannedRouteDesign() {
 function removeLastPlannedRoutePoint() {
     if (!plannedRouteDesign || !plannedRouteDesign.points.length) return;
     plannedRouteSnapshot();
+    plannedRouteDesign.openEnd = true;
     plannedRouteDesign.points.pop();
     plannedRouteDesign.selected = plannedRouteDesign.points.length - 1;
     plannedRouteDesign.selectedSplitter = -1;
@@ -20647,6 +20649,8 @@ function removeSelectedPlannedRoutePoint() {
     }
     if (i < 0 || i >= plannedRouteDesign.points.length) { showMessage('Tap a point to select it first, then remove it.', 'info'); return; }
     plannedRouteSnapshot();
+    plannedRouteDesign.openStart = i === 0;
+    plannedRouteDesign.openEnd = i > 0 && i === plannedRouteDesign.points.length - 1;
     plannedRouteDesign.points.splice(i, 1);
     plannedRouteDesign.selected = Math.min(i, plannedRouteDesign.points.length - 1);
     plannedRouteDesign.selectedSplitter = -1;
@@ -27583,26 +27587,30 @@ function sbOnRoute(c){return plannedRouteDesignAllPoints().some(p=>sbDist(p.lat,
 function sbRemoveStop(i){const d=plannedRouteDesign;if(!d)return;
  plannedRouteSnapshot();d.chosen=null;d.selectedSplitter=-1;
  const pts=plannedRouteDesignAllPoints();let a=i,z=i;
+ const wasStart=i===0,wasEnd=i===pts.length-1;d.openStart=d.openEnd=false;
  while(a-1>0&&!sbIsStop(pts[a-1]))a--;
  while(z+1<pts.length-1&&!sbIsStop(pts[z+1]))z++;
  if(d.destination&&z>=d.points.length){d.destination=null;d.destinationName='';z=d.points.length-1}
  d.points.splice(a,Math.max(0,z-a+1));
- d.selected=-1;d.selectionStatus='Place taken off. Undo puts it back.';
+ d.openStart=wasStart;d.openEnd=wasEnd&&!wasStart;
+ d.selected=-1;d.selectionStatus=wasEnd&&!wasStart?'Finish taken off. Tap the new finish.':wasStart?'Start taken off. Tap the new start.':'Place taken off. Undo puts it back.';
  plannedRouteDesignChanged()}
 /* where a new place belongs: the chosen section, else the nearest one */
 function sbInsertIndex(c){const d=plannedRouteDesign;const pts=plannedRouteDesignAllPoints();
  if(d.chosen!=null&&d.chosen<pts.length-1)return d.chosen+1;
- if(!d.routeId||pts.length<2||!_mlMap)return d.points.length;
- const P=_mlMap.project([c.lon,c.lat]);let best=d.points.length,bd=Infinity;
+ if(!d.routeId||pts.length<2||!_mlMap||d.openEnd)return d.points.length;
+ if(d.openStart)return 0;
+ /* V1.67: in a saved route, additions go between its start and end */
+ const P=_mlMap.project([c.lon,c.lat]);let best=1,bd=Infinity;
  for(let i=1;i<pts.length;i++){const A=_mlMap.project([pts[i-1].lon,pts[i-1].lat]),B=_mlMap.project([pts[i].lon,pts[i].lat]);
-  const dx=B.x-A.x,dy=B.y-A.y,raw=((P.x-A.x)*dx+(P.y-A.y)*dy)/((dx*dx+dy*dy)||1),t=Math.max(0,Math.min(1,raw));
+  const dx=B.x-A.x,dy=B.y-A.y,t=Math.max(0,Math.min(1,((P.x-A.x)*dx+(P.y-A.y)*dy)/((dx*dx+dy*dy)||1)));
   const dist=Math.hypot(P.x-A.x-t*dx,P.y-A.y-t*dy);
-  if(dist<bd){bd=dist;best=(i===pts.length-1&&raw>=1)?d.points.length:i}}
+  if(dist<bd){bd=dist;best=i}}
  return best}
 function sbInsertPlace(c,key){const d=plannedRouteDesign;if(!d)return;
  const i=Math.min(sbInsertIndex(c),d.points.length);
  plannedRouteSnapshot();d.points.splice(i,0,key?{lat:c.lat,lon:c.lon,place:key}:{lat:c.lat,lon:c.lon});
- d.chosen=null;d.selectedSplitter=-1;d.selected=i;d.selectionStatus='Place added. Undo takes it off.';
+ d.chosen=null;d.openStart=d.openEnd=false;d.selectedSplitter=-1;d.selected=i;d.selectionStatus='Added. Undo takes it off.';
  plannedRouteDesignChanged()}
 /* the place under a screen point, for a tap on the map or on a + handle */
 function sbDesignHit(mp,point){const trip=sbTripPlaceAt(mp,point);
@@ -27611,7 +27619,12 @@ function sbDesignHit(mp,point){const trip=sbTripPlaceAt(mp,point);
 function sbDesignTap(mp,e){const d=plannedRouteDesign;if(!d)return;
  const hit=e.point?sbDesignHit(mp,e.point):null;
  const c=hit?hit.c:{lat:e.lngLat.lat,lon:e.lngLat.lng};
- if((d.chosen!=null&&d.chosen<plannedRouteDesignAllPoints().length-1)||(hit&&d.routeId&&!sbOnRoute(c))){sbInsertPlace(c,hit&&hit.key);return}
+ const n=plannedRouteDesignAllPoints().length;
+ const chosen=d.chosen!=null&&d.chosen<n-1;
+ if(d.routeId&&n>=2){
+  if(chosen||d.openStart||d.openEnd||(hit&&!sbOnRoute(c))){sbInsertPlace(c,hit&&hit.key);return}
+  d.selectionStatus=hit?'That place is already on the route.':'Tap a place to add it, or a + first to choose a section.';syncPlannedRouteDesignToolbar();return}
+ if(chosen){sbInsertPlace(c,hit&&hit.key);return}
  addPlannedRoutePoint(c.lat,c.lon,hit&&hit.key)}
 /* a tap (not a drag) on a point or + handle; true if it changed the route */
 function sbMarkerTap(meta){const d=plannedRouteDesign;if(!d)return false;
@@ -27622,7 +27635,7 @@ function sbMarkerTap(meta){const d=plannedRouteDesign;if(!d)return false;
  d.chosen=null;
  const pts=plannedRouteDesignAllPoints(),p=pts[meta.index],a=pts[0],z=pts[pts.length-1];
  if(!sbIsStop(p))return false;
- if((d.trip||!d.routeId)&&meta.index===0&&pts.length>2&&sbDist(a.lat,a.lon,z.lat,z.lon)>=3){addPlannedRoutePoint(a.lat,a.lon,a.place);d.selectionStatus='Back to the start.';syncPlannedRouteDesignToolbar();return true}
+ if(!d.routeId&&meta.index===0&&pts.length>2&&sbDist(a.lat,a.lon,z.lat,z.lon)>=3){addPlannedRoutePoint(a.lat,a.lon,a.place);d.selectionStatus='Back to the start.';syncPlannedRouteDesignToolbar();return true}
  sbRemoveStop(meta.index);return true}
 function sbRedrawDots(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp){try{sbMarkerSig.delete(mp);sbMapMoved(mp,mp===_mlMap?'map':'explore',true)}catch(e){}}})}
 function sbShownTrip(){const open=sbOpenPlan();
