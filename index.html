@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.42.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.42.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -4918,6 +4918,13 @@ function startExploreGps() {
         exploreWatchId = navigator.geolocation.watchPosition(p => {
             if (currentPage !== 'Explore') { stopExploreGps(); return; }   // left Explore another way
             showExploreUser(p.coords.latitude, p.coords.longitude);
+            /* V1.42.1: Explore fixes are real fixes — share them, with the
+               fix's own timestamp, so popup distances in Explore are from
+               where the user is now, not a stale Map position. */
+            currentUserCoords = { lat: p.coords.latitude, lon: p.coords.longitude };
+            smoothedUserCoords = currentUserCoords;
+            currentUserAccuracy = p.coords.accuracy;
+            lastGpsTimestamp = (p.timestamp && isFinite(p.timestamp)) ? p.timestamp : Date.now();
             try { if (p.coords.accuracy < 200) offlineAutoAroundMe(p.coords.latitude, p.coords.longitude); } catch (e) {}   // V1.919
             try { journeyFeedFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.speed, p.timestamp, p.coords.altitude); } catch (e) {}   // V1.920
             if (isAnyRouteRecording() && Date.now() - (window._exRoutesAt || 0) > 4000) { window._exRoutesAt = Date.now(); setTimeout(refreshExploreRoutes, 300); }
@@ -12554,7 +12561,10 @@ function processLiveGpsPosition(position) {
     try { if (accuracy < 200) offlineAutoAroundMe(position.coords.latitude, position.coords.longitude); } catch (e) {}   // V1.919
     try { journeyFeedFix(position.coords.latitude, position.coords.longitude, position.coords.accuracy, position.coords.speed, position.timestamp, position.coords.altitude); } catch (e) {}   // V1.920
 
-    lastGpsTimestamp          = Date.now();
+    /* V1.42.1: the fix's own timestamp, not the callback time. A cached
+       fix delivered now is still an old fix, and distances from it are
+       wrong (Laurence's popup: 300.9 miles from a stale position). */
+    lastGpsTimestamp          = (position.timestamp && isFinite(position.timestamp)) ? position.timestamp : Date.now();
     gpsWatchdogGraceTimestamp = Date.now();
 
     if (gpsLostWarning) {
@@ -15830,7 +15840,7 @@ case 'edit': {
 
     if (_mlMap && _mlMapReady) {
         if (_mlPopup) _mlPopup.remove();
-        _mlPopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: '240px' })
+        _mlPopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: '240px', anchor: (typeof sbPopupAnchor==='function'?sbPopupAnchor(_mlMap,[lon,lat]):'bottom'), offset: 10 })
             .setLngLat([lon, lat])
             .setDOMContent(div)
             .addTo(_mlMap);
@@ -26574,17 +26584,19 @@ function sbCleanPlaceNotes(place){let notes=String((place&&place.notes)||'');
 function sbDist(a,b,c,d){const R=6371000,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.cos((a+c)/2*p);return R*Math.hypot(x,y)}
 function sbDir(a,b,c,d){const y=Math.sin((d-b)*Math.PI/180)*Math.cos(c*Math.PI/180),x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos((d-b)*Math.PI/180);const br=(Math.atan2(y,x)*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(br/45)%8]}
 function sbFmtDist(m){return m<1000?Math.round(m)+' m':(m/1609.34).toFixed(1)+' miles'}
-function sbPos(){/* V1.39 (Laurence screenshot): Helen's in Redruth showed
-   "289.6 miles south-west" with no origin. sbPos trusted any stored
-   coords however old or coarse, including the tour's pretend position.
-   Distance is only honest from a fresh, reasonably accurate GPS fix:
-   a fix in the last two minutes, GPS not lost, accuracy 1 km or better
-   when known. Otherwise no distance is shown at all. */
+function sbPos(){/* V1.39/V1.42.1 (Laurence screenshots): distances showed
+   289.6 and 300.9 miles from a stale position. Distance is only honest
+   from a fresh, reasonably accurate GPS fix: the fix itself (its own
+   timestamp, not when the callback ran) within the last minute, GPS not
+   lost, accuracy 200 m or better when known. Otherwise no distance is
+   shown at all — in the popup, the panel, the list and Home alike. */
  if(typeof gpsLostWarning!=='undefined'&&gpsLostWarning)return null;
- if(typeof lastGpsTimestamp==='undefined'||!lastGpsTimestamp||Date.now()-lastGpsTimestamp>120000)return null;
- if(typeof currentUserAccuracy!=='undefined'&&currentUserAccuracy!=null&&isFinite(currentUserAccuracy)&&currentUserAccuracy>1000)return null;
+ if(typeof lastGpsTimestamp==='undefined'||!lastGpsTimestamp)return null;
+ const age=Date.now()-lastGpsTimestamp;
+ if(age>60000||age<-60000)return null;
+ if(typeof currentUserAccuracy!=='undefined'&&currentUserAccuracy!=null&&isFinite(currentUserAccuracy)&&currentUserAccuracy>200)return null;
  const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;
- return u&&isFinite(u.lat)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
+ return u&&isFinite(u.lat)&&isFinite(u.lon!=null?u.lon:u.lng)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
 async function sbLoad(){if(sbLoaded)return;try{const [r,r2]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];
  sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:'scheduled',nameLower:String(x[1]).toLowerCase()}))
   .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
@@ -26854,11 +26866,20 @@ function sbPopupName(name,id){return id?String(id):String(name||'')}
 /* Anchor the popup so it stays inside the map and clear of the right-hand
    control stack: near the right edge it opens to the left of the point,
    near the bottom it opens above the point (Details never cut off). */
-function sbPopupAnchor(mp,lngLat){
+function sbPopupAnchor(mp,lngLat){/* V1.42.1: clamp the popup inside the
+   map. The old thresholds (150px top) were smaller than the popup itself
+   (~210px tall with a long name, more at large system fonts), so a dot
+   near the top edge opened a popup whose title was clipped off the map.
+   Choose the side with room for the whole popup; if neither side has
+   room (short map), choose the side with more room. */
  try{const c=mp.getCanvas();const pt=mp.project(lngLat);
   const w=c.clientWidth||360,h=c.clientHeight||500;
-  const horiz=pt.x>w-120?'right':(pt.x<110?'left':'');
-  const vert=pt.y>h-210?'bottom':(pt.y<150?'top':'');
+  const PW=240,PH=240; /* popup max width 230 + offset; height with long name */
+  const horiz=pt.x>w-PW/2-6?'right':(pt.x<PW/2+6?'left':'');
+  let vert;
+  if(pt.y>=PH+12)vert='bottom';            /* room above: popup over the dot */
+  else if(h-pt.y>=PH+12)vert='top';        /* room below */
+  else vert=(pt.y>=h-pt.y)?'bottom':'top'; /* neither: more room wins */
   if(vert&&horiz)return vert+'-'+horiz;
   return vert||horiz||'bottom';
  }catch(e){return 'bottom'}}
