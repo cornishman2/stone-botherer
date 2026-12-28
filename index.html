@@ -1513,7 +1513,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.50.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.51.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5532,7 +5532,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Places tab, Search and Filter finds a place by name or grid reference, and first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
+      text: "On the Places tab, the list shows the places in the map area, for the layers turned on. The layer buttons under the map and the tick boxes in Search and Filter are the same switches, always in sync. Search finds a place by name or grid reference anywhere in England. Visited and Favourites ticked boxes work as OR." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. Navigate, Centre Map and Favourite are there straight away. Everything else is in sections underneath - Details, Notes, Coordinates and More actions - so the card stays short. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -5699,7 +5699,7 @@ TOURS.places = { title: 'Places in depth', mins: 4, icon: 'fa-map-marker-alt', s
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "In that form you can add a type, notes and a photo, and tick Intended destination. Tap Save place and it is saved into your open plan at the crosshair. Handy when you only have a moment." },
     { page: 'Places', setup: () => { placesFilterExpanded = true; }, target: () => { const b = document.querySelector('[onclick="placeSortMode=\'date\';render()"]'); return b ? b.parentElement : null; },
-      text: "On the Places tab, open Search and Filter to find a place by name or grid reference, first choose All Plans or one selected plan, then tick Visited, Favourites or Intended. Ticked boxes work as OR, and no box ticked shows everything in the chosen scope." },
+      text: "On the Places tab, the list shows the places in the map area, for the layers turned on. Open Search and Filter to find a place by name or grid reference anywhere in England. The layer tick boxes there are the same switches as the buttons under the map." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); }, target: () => TOUR_PC('__tp1'),
       text: "Tap a place to open it. The coloured stripe down its side shows its type at a glance. Navigate, Centre Map and Favourite are there straight away, and the rest is in sections underneath - Photos, Details, Notes, Coordinates and More actions. Tap a section to open it." },
     { page: 'Places', setup: () => { expandedPlaceIds.add('__tp1'); placeCardOpenSections.add('__tp1:details'); }, target: () => { const b = TOUR_PC('__tp1') && TOUR_PC('__tp1').querySelector('[onclick^="setInlinePlaceStatus"]'); return b ? b.parentElement.parentElement : null; },
@@ -6246,7 +6246,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Daze Out and Scheduled Monuments</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: Search &amp; Filter by name or grid reference: first choose All Plans (every place in England) or one selected plan (the places in that plan), then tick Visited, Favourites or Intended. Ticked boxes work as OR — Visited and Intended together show visited plus intended, each place once — and no box ticked shows everything in the chosen scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: The Places list shows the places in the map area, for the layers turned on: move or zoom the Map or Explore map and the list follows that area. The layer buttons under the maps and the tick boxes in Search &amp; Filter are the same switches, always in sync. Search by name or grid reference looks anywhere in England; clear the search to return to the map area. Visited and Favourites ticked boxes work as OR, and no box ticked shows everything in the map area for the layers turned on. An intended destination is only marked with an amber star; it does not decide whether a place is shown. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
@@ -26564,30 +26564,17 @@ const SB_MODES={
 let SB_MODE='stones'; const SB=()=>SB_MODES[SB_MODE];
 let sbList=[],sbById=new Map(),sbByKey=new Map(),sbCells=new Map(),sbLoaded=false,sbSearch='',sbDetailId=null,sbSmDetail=null,sbUserDetail=null,sbParking={};
 let sbSort='nearest',sbAlpha=null;const sbExpanded=new Set();
-/* V1.29 (Laurence): Monuments Search & Filter — first the scope (All Plans
-   or one selected plan), then Visited / Favourites / Intended tick boxes
-   with OR logic. No box ticked shows everything in the chosen scope. */
-/* V1.50 (Laurence): Places starts with All Plans, never the open plan.
-   He simply turned Trig Points on and expected trig points in the list,
-   as monuments show; a plan scope left set to Redruth hid every trig
-   not in that plan. A plan scope applies only when he chooses a plan
-   here himself. Turning any layer ON switches the list back to All
-   Plans, so that kind of place shows in the list (nearest first)
-   without searching. Scope is not stored, so a fresh start is All. */
-let sbScopePlanId='all';
-const sbChecks={visited:false,favourites:false,intended:false};
-/* V1.42: castles, abbeys/priories and cathedrals from Historic England
-   Listed Buildings join the list. V1.43 (Laurence): implement it a bit
-   like Detekta has Plain, Outside etc — a series of buttons under the
-   map. Pressing a button turns that layer on or off; multiple layers
-   can be on at the same time. The Search & Filter tick boxes are the
-   same switches, so list and map always agree. Choices are remembered.
-   Intended destinations in the open plan still show their star even
-   when their layer is off, so a plan never loses its destinations.
-   No duplicate scanning in display: if two layers ever show the same
-   place twice, so be it (Laurence). The listed data itself was built
-   without the 302 already-scheduled places, so those show once, as
-   Scheduled Monuments; that data is kept as it is. */
+/* V1.51 (Laurence): the map defines what is shown in the filtered
+   list. The Places list is the places in the current/last Map or
+   Explore viewport, for the layers turned on, nearest the map centre
+   first. The layer buttons under the maps and the Search & Filter
+   tick boxes are the same switches, always in sync. Intended
+   destination is only an amber star: it never decides inclusion.
+   There is no plan scope in Places filtering; plans remain for
+   Add/Remove intended destination. Search by name/grid still looks
+   anywhere in England; clearing it returns to the map area. */
+let sbMapArea=null;
+const sbChecks={visited:false,favourites:false};
 const sbCats={scheduled:true,castle:true,abbey:true,cathedral:true,trig:true};
 try{Object.assign(sbCats,JSON.parse(localStorage.getItem('sb_cats')||'{}'))}catch(e){}
 const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys & Priories'],['cathedral','Cathedrals'],['trig','Trig Points']];
@@ -26637,12 +26624,11 @@ function sbSyncCatControls(){
   const label=(SB_CATS.find(c=>c[0]===k)||[])[1]||k;
   b.classList.toggle('sb-layer-on',on);b.setAttribute('aria-pressed',String(on));
   b.innerHTML=sbLayerBtnInner(k,label,on)});
- const scopeSel=document.getElementById('sb-scope-select');if(scopeSel)scopeSel.value=sbScopePlanId;
  document.querySelectorAll('[data-sb-cat-check]').forEach(c=>{
   const k=c.getAttribute('data-sb-cat-check'),on=!!sbCats[k];
   c.checked=on;
   const row=c.closest('[data-sb-cat-row]');if(row)row.classList.toggle('sb-cat-on',on)})}
-function sbCatToggle(key,on){sbCats[key]=!!on;if(on)sbScopePlanId='all';try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
+function sbCatToggle(key,on){sbCats[key]=!!on;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
  try{sbMarkerSig.clear()}catch(e){}
  sbSyncCatControls();
  /* On Map/Explore do not render(): that would rebuild the map under
@@ -26652,42 +26638,63 @@ function sbCatToggle(key,on){sbCats[key]=!!on;if(on)sbScopePlanId='all';try{loca
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbSmVisibility(_mlMap);sbMapMoved(_mlMap,'map',true)}}catch(e){}
  try{if(typeof exploreMap!=='undefined'&&exploreMap){sbSmVisibility(exploreMap);sbMapMoved(exploreMap,'explore',true)}}catch(e){}
  try{sbExploreSig='';sbExploreTick()}catch(e){}}
-function sbSelectedPlan(){if(sbScopePlanId==='all')return null;
- const plan=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));
- if(!plan)sbScopePlanId='all';
- return plan||null}
-/* V1.49 (Laurence): the Carn Marth trig point did not come up in
-   search because the Plan choice was set to his Redruth plan and the
-   trig is not in that plan. Typing a search now searches every place
-   in England (and your own places in every plan), whatever plan is
-   chosen, still respecting the layer tick boxes. The chosen plan is
-   not changed: clear the search and its list comes back. */
-function sbScopePlan(){if(sbSearch.trim())return null;return sbSelectedPlan()}
-function sbSearchNoteText(){const plan=sbSelectedPlan();
- return (sbSearch.trim()&&plan)?'Searching all plans in England. Clear the search to return to '+(plan.name||'the selected plan')+'.':''}
-function sbPlanMonumentIds(plan){const out=new Set();
- (plan&&plan.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId)out.add(String(t.monumentId))});
- return out}
-function sbIntendedIdsForScope(plan){sbMigrateIntended();const out=new Set();
- const plans=plan?[plan]:sbMapList();
- plans.forEach(pl=>(pl.targets||[]).forEach(t=>{if(sbIsIntended(t)&&t.monumentId)out.add(String(t.monumentId))}));
+function sbSearchNoteText(){
+ return sbSearch.trim()?'Searching all England. Clear the search to return to the map area.':''}
+function sbAreaFromBounds(b,centre,zoom,kind){
+ if(!b)return null;
+ const w=b.getWest(),so=b.getSouth(),e=b.getEast(),n=b.getNorth();
+ if(![w,so,e,n].every(isFinite)||e<=w||n<=so)return null;
+ return{w:w,s:so,e:e,n:n,centreLat:centre&&isFinite(centre.lat)?centre.lat:(so+n)/2,
+  centreLon:centre&&isFinite(centre.lng)?centre.lng:(centre&&isFinite(centre.lon)?centre.lon:(w+e)/2),
+  zoom:zoom,kind:kind||'map'}}
+function sbRememberMapArea(mp,kind){
+ try{if(!mp||kind==='pocket'||!mp.getBounds)return;
+  const a=sbAreaFromBounds(mp.getBounds(),mp.getCenter?mp.getCenter():null,mp.getZoom?mp.getZoom():null,kind);
+  if(a)sbMapArea=a}catch(e){}}
+function sbInitialMapArea(){
+ if(sbMapArea)return sbMapArea;
+ try{if(typeof _mlMap!=='undefined'&&_mlMap){sbRememberMapArea(_mlMap,'map');if(sbMapArea)return sbMapArea}}catch(e){}
+ try{if(typeof exploreMap!=='undefined'&&exploreMap){sbRememberMapArea(exploreMap,'explore');if(sbMapArea)return sbMapArea}}catch(e){}
+ /* Before any map has been looked at: frame the open plan if it has
+    places, else a fresh GPS position, else England. */
+ try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
+  const pts=[];
+  (open&&open.targets||[]).forEach(t=>{if(!t||t.deleted)return;
+   const c=(typeof parseLatLonStr==='function')?parseLatLonStr(t.coordinates):null;
+   if(c&&isFinite(c.lat)&&isFinite(c.lon))pts.push(c)});
+  if(pts.length){let w=Math.min(...pts.map(c=>c.lon)),e=Math.max(...pts.map(c=>c.lon));
+   let so=Math.min(...pts.map(c=>c.lat)),n=Math.max(...pts.map(c=>c.lat));
+   const padLon=Math.max(0.06,(e-w)*0.25),padLat=Math.max(0.04,(n-so)*0.25);
+   sbMapArea={w:w-padLon,s:so-padLat,e:e+padLon,n:n+padLat,
+    centreLat:(so+n)/2,centreLon:(w+e)/2,zoom:null,kind:'plan'};return sbMapArea}}catch(e){}
+ const pos=sbPos();
+ if(pos){sbMapArea={w:pos.lon-0.09,s:pos.lat-0.06,e:pos.lon+0.09,n:pos.lat+0.06,
+   centreLat:pos.lat,centreLon:pos.lon,zoom:null,kind:'gps'};return sbMapArea}
+ sbMapArea={w:-5.72,s:49.96,e:1.76,n:55.81,centreLat:52.6,centreLon:-1.5,zoom:null,kind:'default'};
+ return sbMapArea}
+function sbInMapArea(lat,lon,area){const a=area||sbInitialMapArea();
+ return lon>=a.w&&lon<=a.e&&lat>=a.s&&lat<=a.n}
+function sbPlacesInMapArea(filterFn){
+ const a=sbInitialMapArea();const out=[];
+ const i0=Math.floor(a.s/SB_CELL),i1=Math.floor(a.n/SB_CELL);
+ const j0=Math.floor(a.w/SB_CELL),j1=Math.floor(a.e/SB_CELL);
+ if((i1-i0+1)*(j1-j0+1)>2500){
+  for(const m of sbList)if(sbInMapArea(m.lat,m.lon,a)&&filterFn(m))out.push(m);
+  return out}
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
+  const cell=sbCells.get(i+'/'+j);if(!cell)continue;
+  for(const m of cell)if(sbInMapArea(m.lat,m.lon,a)&&filterFn(m))out.push(m)}
  return out}
 function sbMonumentFilterFn(visits,favs){
- const plan=sbScopePlan();
- const scopeIds=plan?sbPlanMonumentIds(plan):null;
- const intendedIds=sbChecks.intended?sbIntendedIdsForScope(plan):null;
- const anyBox=sbChecks.visited||sbChecks.favourites||sbChecks.intended;
+ const anyBox=sbChecks.visited||sbChecks.favourites;
  return m=>{
   if(!sbCatOn(m))return false;
-  if(scopeIds&&!scopeIds.has(String(m.id)))return false;
   if(!anyBox)return true;
-  return !!((sbChecks.visited&&visits[m.id]&&visits[m.id].date)||(sbChecks.favourites&&favs[m.id])||(sbChecks.intended&&intendedIds.has(String(m.id))))}}
-function sbScopeChange(v){sbScopePlanId=v;
- if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
+  return !!((sbChecks.visited&&visits[m.id]&&visits[m.id].date)||(sbChecks.favourites&&favs[m.id]))}}
 function sbCheckToggle(key,on){sbChecks[key]=!!on;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
-function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='all';
- sbChecks.visited=sbChecks.favourites=sbChecks.intended=false;
+function sbClearMonumentFilters(){sbSearch='';
+ sbChecks.visited=sbChecks.favourites=false;
  sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
 function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}render()}
@@ -26830,25 +26837,26 @@ function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Obje
 
 /* V1.34 (Laurence): places the user added themselves are shown in the
    Monuments list too, clearly marked "Your place" — never as a Scheduled
-   Monument, with no list entry id and no red boundary. Scope and the
-   Visited / Favourites / Intended OR boxes apply to them honestly. */
+   Monument, with no list entry id and no red boundary. Map area and the
+   Visited / Favourites OR boxes apply to them honestly. */
 function sbUserPlacesForList(){
- const plan=sbScopePlan();
- const plans=plan?[plan]:sbMapList();
- const anyBox=sbChecks.visited||sbChecks.favourites||sbChecks.intended;
+ const plans=sbMapList();
+ const anyBox=sbChecks.visited||sbChecks.favourites;
  const q=sbSearch.trim().toLowerCase();
+ const area=q?null:sbInitialMapArea();
  const out=[];
  plans.forEach(pl=>(pl.targets||[]).forEach(t=>{
   if(!t||t.deleted||t.monumentId)return;
   const c=(typeof parseLatLonStr==='function')?parseLatLonStr(t.coordinates):null;
   if(!c)return;
+  if(area&&!sbInMapArea(c.lat,c.lon,area))return;
   const u={kind:'user',id:'user:'+pl.id+':'+t.id,placeId:t.id,planId:pl.id,
    planName:pl.name||'Unnamed plan',name:t.description||'Unnamed place',
    type:t.type||'Something else',status:t.status||'Not visited',
    favourite:!!t.favourite,intended:sbIsIntended(t),notes:t.notes||'',
    lat:c.lat,lon:c.lon,coordinates:t.coordinates};
   if(q&&!(u.name.toLowerCase().includes(q)||u.type.toLowerCase().includes(q)||u.planName.toLowerCase().includes(q)))return;
-  if(anyBox&&!((sbChecks.visited&&u.status==='Visited')||(sbChecks.favourites&&u.favourite)||(sbChecks.intended&&u.intended)))return;
+  if(anyBox&&!((sbChecks.visited&&u.status==='Visited')||(sbChecks.favourites&&u.favourite)))return;
   out.push(u)}));
  return out}
 function sbToggleUserCard(id){const k='user:'+id;if(sbExpanded.has(k))sbExpanded.delete(k);else sbExpanded.add(k);render()}
@@ -26880,29 +26888,31 @@ function sbUserPlaceCard(u,pos){
    ${sbUserBodyHtml(u,'<div data-sb-card-photo="user" data-sb-plan-id="'+escapeHtml(String(u.planId))+'" data-sb-place-id="'+escapeHtml(String(u.placeId))+'"></div>')}
   </div>`:''}
  </div>`}
-function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=sbFavs();let rows=[];let total=sbLoaded?sbList.length:0;
+function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=sbFavs();let rows=[];let total=0;
  const filterFn=sbMonumentFilterFn(visits,favs);
- if(sbLoaded){const q=sbSearch.trim().toLowerCase();
+ const area=sbInitialMapArea();
+ const centre={lat:area.centreLat,lon:area.centreLon};
+ const q=sbSearch.trim().toLowerCase();
+ if(sbLoaded){
   const gridLike=/^[a-z]{1,2}\s*\d/.test(q);const qq=q.replace(/\s/g,'');
   const searchFn=m=>!q||(m.nameLower||m.name.toLowerCase()).includes(q)||(gridLike&&typeof latLonToGridRef==='function'&&latLonToGridRef(m.lat,m.lon,8).toLowerCase().replace(/\s/g,'').includes(qq));
-  if(q){rows=sbList.filter(m=>filterFn(m)&&searchFn(m));
-   total=rows.length;
-   if(pos&&sbSort==='nearest')rows.sort((a,b)=>sbDist(pos.lat,pos.lon,a.lat,a.lon)-sbDist(pos.lat,pos.lon,b.lat,b.lon));
+  if(q){rows=sbList.filter(m=>filterFn(m)&&searchFn(m));total=rows.length;
+   if(sbSort==='nearest')rows.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
    else rows.sort((a,b)=>a.name.localeCompare(b.name));
    rows=rows.slice(0,100)}
-  else if(pos&&sbSort==='nearest'){rows=sbNearest(pos.lat,pos.lon,filterFn,100).map(x=>x.m);
-   total=sbList.reduce((n,m)=>n+(filterFn(m)?1:0),0)}
-  else{if(!sbAlpha)sbAlpha=sbList.slice().sort((a,b)=>a.name.localeCompare(b.name));
-   rows=sbAlpha.filter(filterFn);total=rows.length;rows=rows.slice(0,100)}}
+  else{rows=sbPlacesInMapArea(filterFn);total=rows.length;
+   if(sbSort==='nearest')rows.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
+   else rows.sort((a,b)=>a.name.localeCompare(b.name));
+   rows=rows.slice(0,100)}}
  const userRows=sbUserPlacesForList();
  const userTotal=userRows.length;
  let items=rows.map(m=>({kind:'monument',m:m,name:m.name,lat:m.lat,lon:m.lon}))
    .concat(userRows.map(u=>({kind:'user',u:u,name:u.name,lat:u.lat,lon:u.lon})));
- if(pos&&sbSort==='nearest')items.sort((a,b)=>sbDist(pos.lat,pos.lon,a.lat,a.lon)-sbDist(pos.lat,pos.lon,b.lat,b.lon));
+ if(sbSort==='nearest')items.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
  else items.sort((a,b)=>a.name.localeCompare(b.name));
  items=items.slice(0,100);
- const active=!!(sbSearch||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||sbChecks.intended||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig);
- const listHeading=SB().placeWord+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
+ const active=!!(sbSearch||sbChecks.visited||sbChecks.favourites||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig);
+ const listHeading=(q?SB().placeWord:SB().placeWord+' in the map area')+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
  const emptyMsg=active?'No '+SB().placeWord.toLowerCase()+' match the current filter.':'Loading the '+SB().placeWord.toLowerCase()+' list…';
  const filterBarHtml=`
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden">
@@ -26922,29 +26932,21 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                        class="w-full border border-gray-300 rounded-md p-2 text-sm">
                 <p id="sb-search-note" class="text-xs font-semibold mt-1" style="color:#15803d;${sbSearchNoteText()?'':'display:none'}">${escapeHtml(sbSearchNoteText())}</p>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1" for="sb-scope-select">Plan</label>
-                <select id="sb-scope-select" onchange="sbScopeChange(this.value)" class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    <option value="all" ${sbScopePlanId==='all'?'selected':''}>All Plans</option>
-                    ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
-                </select>
-                <p class="text-xs text-gray-500 mt-1">Places starts with All Plans: every place in England, plus your own places in any plan. Choose a plan here only if you want just that plan's places. Turning a layer on below switches back to All Plans, so that kind of place shows in the list. Typing a search above also searches all plans in England.</p>
-            </div>
+            <p class="text-xs text-gray-500">This list shows the places in the map area, for the layers turned on. Move or zoom the Map or Explore map and the list follows that area. Searching by name or grid reference looks anywhere in England.</p>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
                     ${SB_CATS.map(([k,label])=>`<label data-sb-cat-row="${k}" class="sb-cat-row sb-layer-${k}${sbCats[k]?' sb-cat-on':''}"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)">${sbCatIconSvg(k)}<span>${escapeHtml(label)}</span></label>`).join('')}
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. Intended destinations in the open plan still show their star.</p>
+                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. An intended destination is only marked with an amber star; it does not decide whether a place is shown.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
                     <label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" ${sbChecks.visited?'checked':''} onchange="sbCheckToggle('visited',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>${SB().doneCap}</span></label>
                     <label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" ${sbChecks.favourites?'checked':''} onchange="sbCheckToggle('favourites',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>♥ Favourites</span></label>
-                    <label class="flex items-center gap-2 border border-gray-300 rounded-md font-semibold cursor-pointer" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;font-size:16px;line-height:1.25"><input type="checkbox" ${sbChecks.intended?'checked':''} onchange="sbCheckToggle('intended',this.checked)" class="w-5 h-5 flex-shrink-0" style="width:24px;height:24px;flex:0 0 auto"><span>★ Intended</span></label>
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Ticked boxes work as OR: Visited and Intended together show visited plus intended, each place once. No box ticked shows everything in the chosen plan scope. Intended means intended in the selected plan, or in any plan when All Plans is chosen.</p>
+                <p class="text-xs text-gray-500 mt-1">Ticked boxes work as OR: Visited and Favourites together show visited plus favourites, each place once. No box ticked shows everything in the map area for the layers turned on.</p>
             </div>
             <button onclick="sbClearMonumentFilters()" class="mt-3 w-full py-2 text-sm font-semibold bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
                 <i class="fas fa-times mr-1"></i> Clear filters
@@ -26963,7 +26965,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
   <h2 class="text-3xl font-bold text-primary mb-2">${SB().placeWord}</h2>
   ${filterBarHtml}
   <h3 id="sb-list-heading" class="text-2xl font-bold text-gray-700 mb-3 mt-4">${listHeading}</h3>
-  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?total.toLocaleString('en-GB')+' '+(total===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(sbScopePlan()?' in '+escapeHtml(sbScopePlan().name||'the selected plan'):' in England')+(userTotal?' and '+userTotal.toLocaleString('en-GB')+' of your '+(userTotal===1?'place':'places'):'')+'. Showing '+(pos&&sbSort==='nearest'&&!sbSearch?'nearest ':'')+items.length+'.':'Loading…'}</p>
+  <p id="sb-list-count" class="text-xs text-gray-500 mb-2">${sbLoaded?(total+userTotal).toLocaleString('en-GB')+' '+((total+userTotal)===1?SB().placeOne+' matches':SB().placeWord.toLowerCase()+' match')+(q?' in England':' in the map area')+(userTotal?' (including '+userTotal.toLocaleString('en-GB')+' of your '+(userTotal===1?'place':'places')+')':'')+'. Showing '+items.length+(sbSort==='nearest'?', nearest the map centre first':'')+'.':'Loading…'}</p>
   <div id="places-list" class="space-y-4">
    ${items.length===0?buildEmptyStateHtml('fa-landmark','No '+SB().placeWord.toLowerCase()+' yet',emptyMsg):items.map(it=>it.kind==='user'?sbUserPlaceCard(it.u,pos):sbCard(it.m,pos)).join('')}
   </div>
@@ -27060,7 +27062,7 @@ function sbSmCardFromPopup(){const d=sbPopup&&sbPopup._sbSm;sbClosePopup();if(d)
 function sbOpenDetailFromPopup(id){sbClosePopup();sbOpenDetail(id)}
 function sbOpenDetail(id){if(currentPage==='Places'||currentPage==='Home'){sbCloseDetail();sbExpanded.add(String(id));render();
   setTimeout(()=>{let card=document.querySelector('[data-sb-card-id="'+id+'"]');
-   if(!card){const m=sbById.get(String(id));sbSearch=m?m.name:'';sbScopePlanId='all';sbChecks.visited=sbChecks.favourites=sbChecks.intended=false;currentPage='Places';render();
+   if(!card){const m=sbById.get(String(id));sbSearch=m?m.name:'';sbChecks.visited=sbChecks.favourites=false;currentPage='Places';render();
     setTimeout(()=>{card=document.querySelector('[data-sb-card-id="'+id+'"]');if(card)card.scrollIntoView({block:'start',behavior:'smooth'})},80);return}
    card.scrollIntoView({block:'start',behavior:'smooth'})},80);return}
  sbDetailId=id;sbSmDetail=null;sbUserDetail=null;sbRenderDetail(true)}
@@ -27974,8 +27976,10 @@ function sbSmCard(name,link,scroll){sbCloseDetailKeep();sbDetailId=null;sbUserDe
  if(leftFs)setTimeout(()=>{if(sbSmDetail&&!document.getElementById('sb-detail'))sbSmCard(sbSmDetail.name,sbSmDetail.link,true)},550)}
 const sbMarkerSig=new WeakMap();
 function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
- add(sbDetailId);try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
- (open&&open.targets||[]).forEach(t=>{if(t&&!t.deleted&&t.monumentId&&t.intendedDestination)add(t.monumentId)})}catch(e){}return out}
+ /* V1.51: intended destination only changes appearance (amber star).
+    It must not force a marker when its layer is off or outside the
+    map area. Only the place whose details are open is forced. */
+ add(sbDetailId);return out}
 function sbMarkerFeature(m,visits,intendedIds,label){
  return{type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},
   properties:{id:m.id,cat:m.cat||'scheduled',visited:!!(visits[m.id]&&visits[m.id].date),intended:intendedIds.has(m.id),
@@ -28049,11 +28053,11 @@ function sbMarkerRows(w,s,e,n,zoom,visits,intendedIds,favs,forcedIds){
    for(let q=0;q<out.length;q++)if(score(out[q])<score(m)&&!forcedIds.has(out[q].id)){worst=q;break}
    if(worst<0)break;out[worst]=m}}
  return out.slice(0,cap)}
-function sbMapMoved(mp,kind,force){try{if(kind!=='pocket'&&mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
+function sbMapMoved(mp,kind,force){try{sbRememberMapArea(mp,kind);if(kind!=='pocket'&&mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
  if(sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
   const forced=sbForcedMonuments();
   let vh=0;Object.keys(visits).forEach(k=>{for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
-  const sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
+  const sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',')+'|'+SB_CATS.map(c=>sbCats[c[0]]?1:0).join('');
   if(!force&&sbMarkerSig.get(mp)===sig){sbDrawDots(mp,kind);return}
   const intendedIds=new Set(sbIntendedPlansForOpen());
   const centre=mp.getCenter?mp.getCenter():{lat:(b.getSouth()+b.getNorth())/2,lng:(b.getWest()+b.getEast())/2};
