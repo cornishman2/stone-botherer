@@ -45,3 +45,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.58: numbered trips in each plan. 'Plan to visit' on every place picks a trip (one per place); the map star shows the number; Places can list one trip; Trips panel above Routes and Journeys on the Map. Earlier intended destinations become Trip 1. 'Plan route to here' is now 'Route to here'.
 
 - V1.58.1: entries in the Trips panel styled like Routes and Journeys (no square boxes).
+
+- V1.59: 'Want to visit' (no trip yet), marked with a star on the map and listed below the numbered trips.
