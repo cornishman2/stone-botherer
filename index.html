@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.40.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.40.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -17491,7 +17491,7 @@ function renderPlaceCard(place, mapId) {
                            onchange="handleInlinePlacePhoto(event, &quot;${place.id}&quot;, &quot;${mapId}&quot;)">
                     <button type="button"
                             onclick="(function(){var el=document.getElementById('inline-photo-input-${place.id}');el.value='';el.click();})()"
-                            class="pc-outline w-full py-2 rounded-lg text-sm font-semibold">
+                            class="w-full py-3 rounded-lg text-sm font-bold text-white" style="background:#d97706;border:2px solid #d97706;">
                         <i class="fas fa-camera mr-1"></i> Add Photo
                     </button>
                 </div>
@@ -27353,7 +27353,7 @@ let sbCurrentPhotos=null;
 let sbPhotoSectionOpen=true;
 function sbPhotoAddHtml(ctx){
  const on=ctx.kind==='monument'?"sbPhoto('"+ctx.id+"',this)":"sbUserPhoto('"+ctx.planId+"','"+ctx.placeId+"',this)";
- return '<label class="block w-full text-center cursor-pointer" style="margin-top:8px;padding:10px;border:2px solid #9ca3af;border-radius:10px;background:#fff;color:#374151;font-weight:700;font-size:14px;">'
+ return '<label class="block w-full text-center cursor-pointer" style="margin-top:8px;padding:12px;border:2px solid #d97706;border-radius:10px;background:#d97706;color:#fff;font-weight:700;font-size:14px;">'
   +'<i class="fas fa-camera mr-1"></i>Add Photo'
   +'<input type="file" accept="image/*" capture="environment" class="hidden" onchange="'+on+'"></label>'}
 function sbRenderPhotoGrid(slot,urls,ctx){
@@ -27363,7 +27363,7 @@ function sbRenderPhotoGrid(slot,urls,ctx){
     width; several stay large, one at a time with swipe and
     "1 of N" (Trekta's card uses a 3-across grid for several; Laurence
     wants them kept large); small dark trash circle on the photo, no
-    row of red Delete buttons; Add Photo full-width outline button
+    row of red Delete buttons; Add Photo orange filled full-width button (V1.40.1, Laurence)
     underneath, as in Trekta. Tap the photo for Trekta's gallery.
     Delete asks first and removes only that photo. */
  const prev=sbCurrentPhotos;
