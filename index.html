@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.39.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.39.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27349,7 +27349,7 @@ function sbRenderPhotoGrid(slot,urls,ctx){
  /* V1.39 (Laurence: "Still rubbish", then his Trekta screenshot): match
     Trekta's place-card Photos section. Expandable section headed
     "Photos" with "1 photo" / "2 photos"; one photo large and full
-    width; several stay large, one at a time with swipe, dots and
+    width; several stay large, one at a time with swipe and
     "1 of N" (Trekta's card uses a 3-across grid for several; Laurence
     wants them kept large); small dark trash circle on the photo, no
     row of red Delete buttons; Add Photo full-width outline button
@@ -27384,11 +27384,6 @@ function sbRenderPhotoGrid(slot,urls,ctx){
     +'<i class="fas fa-chevron-right"></i></button>';
   }
   body+='</div>';
-  if(shown.length>1){
-   body+='<div style="text-align:center;margin-top:6px;">'+shown.map((x,k)=>
-    '<button type="button" aria-label="Photo '+(k+1)+'" onclick="sbPhotoGo('+k+')" style="width:26px;height:26px;border:none;background:none;padding:0;">'
-    +'<span style="display:inline-block;width:9px;height:9px;border-radius:9999px;background:'+(k===sbCurrentPhotos.index?'#15803d':'#d1d5db')+';"></span></button>').join('')+'</div>';
-  }
  }
  body+=sbPhotoAddHtml(ctx);
  slot.innerHTML='<details '+(sbPhotoSectionOpen?'open ':'')+'ontoggle="sbPhotoSectionOpen=this.open"'
