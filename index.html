@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.41.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.41.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27643,9 +27643,13 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
   if(!mp.getSource('sb-monuments')){mp.addSource('sb-monuments',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    const sbVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces)?'none':'visible';
    const sbLabVis=(kind==='map'&&typeof showMapPlaces!=='undefined'&&(!showMapPlaces||(typeof showMapPlaceLabels!=='undefined'&&!showMapPlaceLabels)))?'none':'visible';
-   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:10,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],11,7],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['all',['get','intended'],['get','visited']],4,['get','intended'],3,2]}});
-   mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:10,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':13,'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
-   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:10,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':12,'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
+   /* V1.41.1 (Laurence screenshots): markers used to vanish just below
+      zoom 10, so zooming out a little from Redruth lost every monument.
+      They now stay visible to regional/county view (zoom 6), shrinking
+      as the map zooms out. Red areas keep their own 11.5 gate. */
+   mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:6,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],['interpolate',['linear'],['zoom'],6,5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],6,2.5,8,3.5,10,5.5,12,7,15,8]],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],['interpolate',['linear'],['zoom'],6,2,10,3,12,4],['interpolate',['linear'],['zoom'],6,0.7,10,1.4,12,2]]}});
+   mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:6,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':'★','text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],6,7,8,9,10,11,12,13],'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
+   mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:9,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})}
   sbMapMoved(mp,kind,true)}catch(e){}};
  mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
@@ -27735,15 +27739,70 @@ function sbMonumentFeatures(list,forced,visits,intendedIds,centre){
  intended.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
  const labelled=new Set(intended.slice(0,40).map(m=>m.id));
  return rows.map(m=>sbMarkerFeature(m,visits,intendedIds,labelled.has(m.id)?sbPopupName(m.name,m.id):''))}
+/* V1.41.1: choose markers for the visible map without scanning all
+   20,007 on every render. Candidates come only from the indexed grid
+   cells under the viewport, and sbMapMoved's signature means the
+   one-second tick does not repeat this while the view is unchanged.
+   Zoomed out there can be far more monuments than readable dots, so
+   the cap rises as dots shrink and selection is spatially thinned:
+   the viewport is divided into buckets and the best monument in each
+   bucket wins — intended first, then visited, then favourite — so
+   what remains is spread over the whole view instead of being the
+   first few hundred in the south-west corner (the old cap's bias). */
+function sbMarkerCap(zoom){return zoom>=12?500:zoom>=11?600:zoom>=10?750:zoom>=9?900:1100}
+function sbMarkerRows(w,s,e,n,zoom,visits,intendedIds,favs,forcedIds){
+ if(zoom<6)return[];
+ const cap=sbMarkerCap(zoom);
+ const i0=Math.floor(s/SB_CELL),i1=Math.floor(n/SB_CELL),j0=Math.floor(w/SB_CELL),j1=Math.floor(e/SB_CELL);
+ const cand=[];
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cell=sbCells.get(i+'/'+j);if(!cell)continue;
+  for(const m of cell)if(m.lon>=w&&m.lon<=e&&m.lat>=s&&m.lat<=n)cand.push(m)}
+ if(cand.length<=cap)return cand;
+ cand.forEach(m=>{m._sbMarkerScore=forcedIds.has(m.id)?5:intendedIds.has(m.id)?4:(visits[m.id]&&visits[m.id].date)?3:favs[m.id]?2:1});
+ const score=m=>m._sbMarkerScore;
+ const spanLon=Math.max(1e-9,e-w),spanLat=Math.max(1e-9,n-s);
+ const aspect=Math.max(0.25,Math.min(4,(spanLon*Math.cos((s+n)/2*Math.PI/180))/spanLat));
+ const cols=Math.max(1,Math.round(Math.sqrt(cap*aspect))),rows=Math.max(1,Math.floor(cap/cols));
+ const bucketKey=(m,c,r)=>Math.min(c-1,Math.max(0,Math.floor((m.lon-w)/spanLon*c)))+'/'+
+  Math.min(r-1,Math.max(0,Math.floor((m.lat-s)/spanLat*r)));
+ const best=new Map();
+ for(const m of cand){
+  const k=bucketKey(m,cols,rows),old=best.get(k);
+  if(!old||score(m)>score(old)||(score(m)===score(old)&&String(m.id)<String(old.id)))best.set(k,m)}
+ const out=Array.from(best.values());
+ /* Buckets over sea or empty land leave room under the cap: fill it
+    from finer and finer buckets, so the extra dots stay spread out
+    and intended/visited/favourite monuments are not thinned away
+    while ordinary dots elsewhere were kept. */
+ for(let scale=2;out.length<cap&&scale<=16;scale*=2){
+  const chosen=new Set(out.map(m=>m.id)),fine=new Map();
+  for(const m of cand){if(chosen.has(m.id))continue;
+   const k=bucketKey(m,cols*scale,rows*scale),old=fine.get(k);
+   if(!old||score(m)>score(old)||(score(m)===score(old)&&String(m.id)<String(old.id)))fine.set(k,m)}
+  const extra=Array.from(fine.values()).sort((a,b)=>score(b)-score(a)||String(a.id).localeCompare(String(b.id)));
+  for(const m of extra){if(out.length>=cap)break;out.push(m)}}
+ /* Intended/visited/favourite monuments that lost their bucket to a
+    higher priority neighbour still matter more than ordinary dots in
+    empty buckets: swap them in for the lowest-priority rows. */
+ if(out.length>=cap){
+  const chosen=new Set(out.map(m=>m.id));
+  const spare=cand.filter(m=>!chosen.has(m.id)&&score(m)>1)
+   .sort((a,b)=>score(b)-score(a)||String(a.id).localeCompare(String(b.id)));
+  for(const m of spare){
+   let worst=-1;
+   for(let q=0;q<out.length;q++)if(score(out[q])<score(m)&&!forcedIds.has(out[q].id)){worst=q;break}
+   if(worst<0)break;out[worst]=m}}
+ return out.slice(0,cap)}
 function sbMapMoved(mp,kind,force){try{if(kind!=='pocket'&&mp.getZoom()>=SB_SM_MIN_ZOOM){const b=mp.getBounds();sbSmEnsure(b.getWest(),b.getSouth(),b.getEast(),b.getNorth())}
  if(sbLoaded&&mp.getSource&&mp.getSource('sb-monuments')){const b=mp.getBounds();const visits=sbVisits();
   const forced=sbForcedMonuments();
   let vh=0;Object.keys(visits).forEach(k=>{for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
-  const sig=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
+  const sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+sbIntendedPlansForOpen().join(',');
   if(!force&&sbMarkerSig.get(mp)===sig)return;sbMarkerSig.set(mp,sig);
   const intendedIds=new Set(sbIntendedPlansForOpen());
   const centre=mp.getCenter?mp.getCenter():{lat:(b.getSouth()+b.getNorth())/2,lng:(b.getWest()+b.getEast())/2};
-  const feats=sbMonumentFeatures(sbInBounds(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),400),forced,visits,intendedIds,{lat:centre.lat,lon:centre.lng});
+  const rows=sbMarkerRows(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),mp.getZoom(),visits,intendedIds,sbFavs(),new Set(forced.map(m=>m.id)));
+  const feats=sbMonumentFeatures(rows,forced,visits,intendedIds,{lat:centre.lat,lon:centre.lng});
   mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats})}}catch(e){}}
 /* Explore readout, Detekta style: coordinates, grid reference and Google Maps
    each on one line; short red warning with a gap when the crosshair is inside
