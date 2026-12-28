@@ -1461,7 +1461,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Stone Botherer';
-const APP_VERSION = '1.38.2';         // change whenever you publish; header follows this
+const APP_VERSION = '1.39.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26557,7 +26557,17 @@ function sbCleanPlaceNotes(place){let notes=String((place&&place.notes)||'');
 function sbDist(a,b,c,d){const R=6371000,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.cos((a+c)/2*p);return R*Math.hypot(x,y)}
 function sbDir(a,b,c,d){const y=Math.sin((d-b)*Math.PI/180)*Math.cos(c*Math.PI/180),x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos((d-b)*Math.PI/180);const br=(Math.atan2(y,x)*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(br/45)%8]}
 function sbFmtDist(m){return m<1000?Math.round(m)+' m':(m/1609.34).toFixed(1)+' miles'}
-function sbPos(){const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;return u&&isFinite(u.lat)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
+function sbPos(){/* V1.39 (Laurence screenshot): Helen's in Redruth showed
+   "289.6 miles south-west" with no origin. sbPos trusted any stored
+   coords however old or coarse, including the tour's pretend position.
+   Distance is only honest from a fresh, reasonably accurate GPS fix:
+   a fix in the last two minutes, GPS not lost, accuracy 1 km or better
+   when known. Otherwise no distance is shown at all. */
+ if(typeof gpsLostWarning!=='undefined'&&gpsLostWarning)return null;
+ if(typeof lastGpsTimestamp==='undefined'||!lastGpsTimestamp||Date.now()-lastGpsTimestamp>120000)return null;
+ if(typeof currentUserAccuracy!=='undefined'&&currentUserAccuracy!=null&&isFinite(currentUserAccuracy)&&currentUserAccuracy>1000)return null;
+ const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;
+ return u&&isFinite(u.lat)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
 async function sbLoad(){if(sbLoaded)return;try{const r=await fetch(SB().listFile);const a=await r.json();sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],nameLower:String(x[1]).toLowerCase()}));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
 /* Nearest via expanding grid rings — never scans all 20,007 per render. */
 function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(lat/SB_CELL),cj=Math.floor(lon/SB_CELL);let found=[];
@@ -26814,7 +26824,7 @@ function sbPopupDiv(m){const v=sbVisits()[m.id];const pos=sbPos();
   '<div style="font-size:12px;color:#222;margin-bottom:4px;line-height:1.3;overflow-wrap:break-word;">'+escapeHtml(m.name)+'</div>'+
   '<div style="font-size:11px;color:#555;margin-bottom:4px;line-height:1.35;">Scheduled Monument'+
   (typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'')+
-  (pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):'')+'</div>'+
+  (pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,m.lat,m.lon))+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon)+' from you':'')+'</div>'+
   '<div style="display:inline-block;font-size:10px;font-weight:600;padding:2px 6px;border-radius:9px;background:'+badgeBg+';color:'+badgeFg+';margin-bottom:6px;">'+badge+'</div>'+(intended?'<div style="display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:9px;background:#f59e0b;color:#111;margin:0 0 6px 4px;">★ Intended destination</div>':'')+
   '<button type="button" onclick="sbOpenDetailFromPopup(\''+m.id+'\')" style="display:block;width:100%;padding:8px 10px;border:none;border-radius:9px;background:#0f766e;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Details</button>';
  return div}
@@ -26886,7 +26896,6 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <div class="grid grid-cols-2 gap-2 mt-3">
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}')"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+SB().doneWord}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
- <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;grid-column:span 2;width:100%;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbPhoto('${m.id}',this)"></label>
  ${sbPlanButtonHtml(m)}
  <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${m.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
  <div id="sb-parking" style="display:none;"></div>
@@ -26973,7 +26982,7 @@ async function sbShowUserPhoto(planId,placeId){const slot=document.getElementByI
  const u=sbFindUserPlace(planId,placeId);if(!slot||!u)return;
  const refs=(Array.isArray(u.t.photos)&&u.t.photos.length)?u.t.photos.slice()
   :(u.t.placePhotoRef?[u.t.placePhotoRef]:(u.t.placePhotoData?[u.t.placePhotoData]:[]));
- if(!refs.length){slot.innerHTML='';return}
+ if(!refs.length){sbRenderPhotoGrid(slot,[],{kind:'user',planId:String(planId),placeId:String(placeId)});return}
  const urls=[];
  for(const ref of refs){try{urls.push((typeof getPhotoUrlFromRef==='function'&&String(ref).startsWith('idb:'))?await getPhotoUrlFromRef(ref):ref)}catch(e){urls.push('')}}
  if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'user',planId:String(planId),placeId:String(placeId)})}
@@ -26997,7 +27006,7 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  el.innerHTML=`<div class="rounded-2xl shadow p-4" style="background:#f5efe3;border:1px solid #e7dcc8;border-left:6px solid ${pc};">
  <div class="flex items-start gap-2 cursor-pointer select-none" onclick="sbToggleDetail()" title="Tap to expand or collapse"><div class="flex-1 min-w-0"><p class="text-lg font-extrabold text-gray-900">${escapeHtml(u.name)}</p>
  <p class="text-xs font-semibold uppercase mt-1" style="color:#15803d;">Your place · ${escapeHtml(t.type||'Something else')} · in ${escapeHtml(u.plan.name||'Unnamed plan')}</p>
- <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(u.lat,u.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,u.lat,u.lon))+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon):''}</p></div>
+ <p class="text-xs text-gray-600 mt-1">${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(u.lat,u.lon,10)):''}${pos?' · '+sbFmtDist(sbDist(pos.lat,pos.lon,u.lat,u.lon))+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon)+' from you':''}</p></div>
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${pc};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
  <div id="sb-detail-body">
  ${visited?`<p class="mt-2 font-bold text-green-700">✓ Visited</p>`:''}
@@ -27008,7 +27017,6 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbToggleUserVisited('${u.plan.id}','${t.id}')"><i class="fas fa-check mr-1"></i>${visited?'Mark not visited':'Mark visited'}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleUserFavourite('${u.plan.id}','${t.id}')">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;grid-column:span 2;width:100%;" onclick="sbUserPlanRoute('${u.plan.id}','${t.id}')"><i class="fas fa-route mr-1"></i>Plan route to here</button>
- <label class="py-3 rounded-xl text-white font-bold text-center cursor-pointer" style="background:#d97706;grid-column:span 2;width:100%;"><i class="fas fa-camera mr-1"></i>Photo<input type="file" accept="image/*" capture="environment" class="hidden" onchange="sbUserPhoto('${u.plan.id}','${t.id}',this)"></label>
  ${sbUserPlanButtonHtml(u)}
  <button type="button" id="sb-parking-btn" aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;" onclick="sbToggleParking('${u.id}')"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i id="sb-parking-chev" class="fas fa-chevron-down ml-1"></i></button></div>
  <div id="sb-parking" style="display:none;"></div>
@@ -27331,14 +27339,84 @@ function sbPhotoDb(){return new Promise((res,rej)=>{const r=indexedDB.open('ston
 function sbPhotoKeys(id,entry){const keys=(entry&&Array.isArray(entry.photos))?entry.photos.filter(Boolean).map(String):[];
  if(entry&&entry.photo&&!keys.includes(String(id)))keys.unshift(String(id));return keys}
 let sbCurrentPhotos=null;
-function sbRenderPhotoGrid(slot,urls,ctx){sbCurrentPhotos=Object.assign({},ctx,{urls:urls});
+let sbPhotoSectionOpen=true;
+function sbPhotoAddHtml(ctx){
+ const on=ctx.kind==='monument'?"sbPhoto('"+ctx.id+"',this)":"sbUserPhoto('"+ctx.planId+"','"+ctx.placeId+"',this)";
+ return '<label class="block w-full text-center cursor-pointer" style="margin-top:8px;padding:10px;border:2px solid #9ca3af;border-radius:10px;background:#fff;color:#374151;font-weight:700;font-size:14px;">'
+  +'<i class="fas fa-camera mr-1"></i>Add Photo'
+  +'<input type="file" accept="image/*" capture="environment" class="hidden" onchange="'+on+'"></label>'}
+function sbRenderPhotoGrid(slot,urls,ctx){
+ /* V1.39 (Laurence: "Still rubbish", then his Trekta screenshot): match
+    Trekta's place-card Photos section. Expandable section headed
+    "Photos" with "1 photo" / "2 photos"; one photo large and full
+    width; several stay large, one at a time with swipe, dots and
+    "1 of N" (Trekta's card uses a 3-across grid for several; Laurence
+    wants them kept large); small dark trash circle on the photo, no
+    row of red Delete buttons; Add Photo full-width outline button
+    underneath, as in Trekta. Tap the photo for Trekta's gallery.
+    Delete asks first and removes only that photo. */
+ const prev=sbCurrentPhotos;
+ const sameCtx=prev&&prev.kind===ctx.kind&&String(prev.id||'')===String(ctx.id||'')
+  &&String(prev.planId||'')===String(ctx.planId||'')&&String(prev.placeId||'')===String(ctx.placeId||'');
+ sbCurrentPhotos=Object.assign({},ctx,{urls:urls,index:sameCtx?(prev.index||0):0});
  const shown=urls.map((u,i)=>({u:u,i:i})).filter(x=>x.u);
- if(!shown.length){slot.innerHTML='';return}
- slot.innerHTML=`<p class="text-sm font-bold mt-3">Photos (${shown.length})</p>
- <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;">${shown.map(x=>`
-  <div><button type="button" class="block w-full" style="padding:0;background:none;border:none;" onclick="sbViewPhoto(${x.i})" title="Tap to see this photo larger">
-   <img alt="Your photo ${x.i+1} of ${urls.length}" class="w-full rounded-xl" style="height:96px;object-fit:cover;" src="${x.u}"></button>
-  <button type="button" class="w-full mt-1 py-2 rounded-xl text-white font-bold" style="background:#b91c1c;font-size:13px;" onclick="sbDeletePhotoAt(${x.i})"><i class="fas fa-trash mr-1"></i>Delete</button></div>`).join('')}</div>`}
+ if(sbCurrentPhotos.index>=shown.length)sbCurrentPhotos.index=Math.max(0,shown.length-1);
+ const cur=shown[sbCurrentPhotos.index];
+ const note=shown.length?(shown.length===1?'1 photo':shown.length+' photos'):'No photos yet';
+ let body='';
+ if(cur){
+  body+='<div style="position:relative;margin-top:4px;" id="sb-photo-stage">'
+   +'<img alt="Your photo '+(sbCurrentPhotos.index+1)+' of '+shown.length+'" class="w-full cursor-pointer"'
+   +' style="max-height:240px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;display:block;" src="'+cur.u+'"'
+   +' onclick="sbViewPhoto('+cur.i+')" title="Tap to see this photo full size">'
+   +'<button type="button" aria-label="Delete this photo" title="Delete photo"'
+   +' onclick="event.stopPropagation();sbDeletePhotoAt('+cur.i+')"'
+   +' style="position:absolute;bottom:8px;right:8px;width:32px;height:32px;border:none;border-radius:9999px;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;">'
+   +'<i class="fas fa-trash-alt"></i></button>';
+  if(shown.length>1){
+   body+='<span style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:9999px;padding:2px 10px;font-size:13px;font-weight:700;">'
+    +(sbCurrentPhotos.index+1)+' of '+shown.length+'</span>'
+    +'<button type="button" aria-label="Previous photo" onclick="event.stopPropagation();sbPhotoStep(-1)"'
+    +' style="position:absolute;left:8px;top:50%;margin-top:-18px;width:36px;height:36px;border:none;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;">'
+    +'<i class="fas fa-chevron-left"></i></button>'
+    +'<button type="button" aria-label="Next photo" onclick="event.stopPropagation();sbPhotoStep(1)"'
+    +' style="position:absolute;right:8px;top:50%;margin-top:-18px;width:36px;height:36px;border:none;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;">'
+    +'<i class="fas fa-chevron-right"></i></button>';
+  }
+  body+='</div>';
+  if(shown.length>1){
+   body+='<div style="text-align:center;margin-top:6px;">'+shown.map((x,k)=>
+    '<button type="button" aria-label="Photo '+(k+1)+'" onclick="sbPhotoGo('+k+')" style="width:26px;height:26px;border:none;background:none;padding:0;">'
+    +'<span style="display:inline-block;width:9px;height:9px;border-radius:9999px;background:'+(k===sbCurrentPhotos.index?'#15803d':'#d1d5db')+';"></span></button>').join('')+'</div>';
+  }
+ }
+ body+=sbPhotoAddHtml(ctx);
+ slot.innerHTML='<details '+(sbPhotoSectionOpen?'open ':'')+'ontoggle="sbPhotoSectionOpen=this.open"'
+  +' style="border:1px solid #e7dcc8;border-radius:10px;margin-top:12px;background:#fff;">'
+  +'<summary style="display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;list-style:none;font-weight:700;color:#374151;user-select:none;">'
+  +'<i class="fas fa-camera" style="color:#15803d;width:1.1rem;text-align:center;flex-shrink:0;"></i><span>Photos</span>'
+  +'<span style="font-weight:500;font-size:12px;color:#6b7280;">'+note+'</span>'
+  +'<i class="fas fa-chevron-down" style="margin-left:auto;color:#9ca3af;flex-shrink:0;"></i></summary>'
+  +'<div style="padding:0 12px 12px;">'+body+'</div></details>';
+ const stage=slot.querySelector('#sb-photo-stage');
+ if(stage&&shown.length>1){
+  let x0=null;
+  stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  stage.addEventListener('touchend',e=>{
+   if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;
+   if(Math.abs(dx)>40)sbPhotoStep(dx<0?1:-1);
+  },{passive:true});
+ }
+}
+function sbPhotoStep(d){if(!sbCurrentPhotos)return;
+ const slot=document.getElementById('sb-photo-slot');if(!slot)return;
+ const n=sbCurrentPhotos.urls.filter(Boolean).length;if(n<2)return;
+ sbCurrentPhotos.index=((sbCurrentPhotos.index||0)+d+n)%n;
+ sbRenderPhotoGrid(slot,sbCurrentPhotos.urls,sbCurrentPhotos)}
+function sbPhotoGo(k){if(!sbCurrentPhotos)return;
+ const slot=document.getElementById('sb-photo-slot');if(!slot)return;
+ sbCurrentPhotos.index=k;
+ sbRenderPhotoGrid(slot,sbCurrentPhotos.urls,sbCurrentPhotos)}
 function sbViewPhoto(i){if(!sbCurrentPhotos||!sbCurrentPhotos.urls[i])return;
  /* V1.38.2 (Laurence: check the Trekta gallery — does it match?): it did not.
     Monument/place photos now open in Trekta's own gallery, exactly as a
@@ -27393,7 +27471,7 @@ async function sbRepairMonumentPhotos(){
   if(sbDetailId)sbShowPhoto(sbDetailId);
  }catch(e){if(typeof showMessage==='function')showMessage('Repair stopped: '+(e.message||e.name)+'. Nothing was deleted.','error')}}
 async function sbShowPhoto(id){const slot=document.getElementById('sb-photo-slot');if(!slot)return;
- try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){slot.innerHTML='';return}
+ try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){sbRenderPhotoGrid(slot,[],{kind:'monument',id:String(id)});return}
   const db=await sbPhotoDb();const urls=[];
   for(const key of keys){const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
    urls.push(f?URL.createObjectURL(f):'')}
