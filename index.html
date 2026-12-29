@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.88.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.89.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -13351,6 +13351,10 @@ async function handleNewMapSubmit(event) {
         return;
     }
 
+    // V1.89: optional folder, a typed new name wins over the list
+    const folder = ((form.querySelector('#new-map-folder-new') || {}).value || '').trim()
+        || ((form.querySelector('#new-map-folder-sel') || {}).value || '');
+
     // LIMITS: block creating new plans if over limit / expired
     const r = canCreate('maps');
     if (!r.ok) {
@@ -13494,6 +13498,8 @@ const permissionNotes = (document.getElementById('map-permission-notes')?.value 
         mapPhotoRef: primaryRef,
         mapPhotoData: photoRefs.length > 0 ? '' : primaryDataUrl
     };
+
+    if (folder) { newMap.folder = folder; mapFolderSaveList(mapFolderNames().concat([folder])); }
 
     // 3. Add the new plan to the start of the list
     maps.unshift(newMap);
@@ -16586,6 +16592,14 @@ function renderHomePage() {
                     <label for="map-description" class="block text-sm font-medium text-gray-700">Description / Location</label>
                     <textarea id="map-description" name="mapDescription" rows="3"
                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-primary focus:border-primary"></textarea>
+                </div>
+
+                <div class="mb-4">
+                    <label for="new-map-folder-sel" class="block text-sm font-medium text-gray-700">Folder</label>
+                    <select id="new-map-folder-sel" class="mt-1 block w-full border border-gray-300 rounded-md p-2 bg-white">
+                        <option value="">No folder</option>
+                        ${mapFolderNames().map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('')}</select>
+                    <input type="text" id="new-map-folder-new" placeholder="…or type a new folder name" class="mt-2 block w-full border border-gray-300 rounded-md p-2 text-sm">
                 </div>
 
                 <!-- Plan photo (optional) -->
