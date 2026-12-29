@@ -71,3 +71,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.70: New trip button; tap places on or off; Edit trip, Plan route and Delete trip on each trip's card.
 
 - V1.71: Places opens on the open plan; Map area replaces All plans.
+
+- V1.72: map marks show the type icon when zoomed in; trip number in a corner badge.

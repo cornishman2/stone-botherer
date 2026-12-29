@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.71.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.72.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6284,7 +6284,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Days out around England</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: The Places list shows the places in the map area, for the layers turned on: move or zoom the Map or Explore map and the list follows that area. The layer buttons under the maps and the tick boxes in Search &amp; Filter are the same switches, always in sync. Search by name or grid reference looks anywhere in England; clear the search to return to the map area. Visited and Favourites ticked boxes work as OR, and no box ticked shows everything in the map area for the layers turned on. A place planned for a trip is marked with its trip number. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: The Places list shows the places in the map area, for the layers turned on: move or zoom the Map or Explore map and the list follows that area. The layer buttons under the maps and the tick boxes in Search &amp; Filter are the same switches, always in sync. Search by name or grid reference looks anywhere in England; clear the search to return to the map area. Visited and Favourites ticked boxes work as OR, and no box ticked shows everything in the map area for the layers turned on. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
@@ -27107,7 +27107,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
                     ${SB_CATS.map(([k,label])=>`<label data-sb-cat-row="${k}" class="sb-cat-row sb-layer-${k}${sbCats[k]?' sb-cat-on':''}"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)">${sbCatIconSvg(k)}<span>${escapeHtml(label)}</span></label>`).join('')}
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. A place planned for a trip is marked with its trip number.</p>
+                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
@@ -28390,6 +28390,15 @@ function sbDrawRouteArrows(ctx,mp,kind){try{
   ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-7,-9);ctx.lineTo(-3,0);ctx.lineTo(-7,9);ctx.closePath();
   ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.fillStyle=colour;ctx.fill();ctx.stroke();ctx.restore();n++}});
  return n}catch(e){return 0}}
+/* V1.72 (Laurence): close in, each mark shows its type, using the icon on
+   its layer button. Trig points stay triangles. Far out, plain dots. */
+const SB_ICON_ZOOM=11, sbMarkIcons={};
+['scheduled','castle','abbey','cathedral'].forEach(k=>{const img=new Image();
+ img.onload=()=>{try{sbRedrawDots()}catch(e){}};
+ img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+SB_CAT_ICONS[k]+'</svg>');
+ sbMarkIcons[k]=img});
+function sbTripBadge(ctx,x,y,mark){ctx.beginPath();ctx.arc(x,y,7.5,0,Math.PI*2);ctx.fillStyle='#451a03';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#ffffff';ctx.stroke();
+ ctx.fillStyle='#ffffff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(mark),x,y+0.5)}
 function sbDrawDots(mp,kind){try{
  const host=mp.getContainer&&mp.getContainer();if(!host)return;
  let cv=host.querySelector(':scope > canvas.sb-dots');
@@ -28406,20 +28415,26 @@ function sbDrawDots(mp,kind){try{
  const feats=sbDotFeats.get(mp)||[];const z=mp.getZoom();
  const rOrd=Math.max(3.5,Math.min(8,3.5+(z-8)*0.9));
  const rInt=Math.max(6.5,Math.min(12,6.5+(z-8)*1.1));
- let drawn=0;
+ let drawn=0;const badges=[];
  for(const f of feats){const c=f.geometry.coordinates;const pt=mp.project(c);
   if(pt.x<-20||pt.y<-20||pt.x>w+20||pt.y>h+20)continue;
-  const pr0=f.properties||{};const num=order.get('m:'+pr0.id);const pr=num&&!pr0.intended?Object.assign({},pr0,{intended:true}):pr0;const r=pr.intended?rInt:rOrd;
+  const pr0=f.properties||{};const num=order.get('m:'+pr0.id);const pr=num&&!pr0.intended?Object.assign({},pr0,{intended:true}):pr0;const icons=z>=SB_ICON_ZOOM;const r=icons?(pr.cat==='trig'?(pr.intended?11:8.5):(pr.intended?12:11)):(pr.intended?rInt:rOrd);
   ctx.beginPath();
   if(pr.cat==='trig'){const tr=r+2.5;ctx.moveTo(pt.x,pt.y-tr);ctx.lineTo(pt.x-tr,pt.y+tr*0.8);ctx.lineTo(pt.x+tr,pt.y+tr*0.8);ctx.closePath()}
   else ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
   ctx.fillStyle=(pr.intended&&pr.visited)?'#16a34a':pr.intended?'#f59e0b':pr.visited?'#16a34a':'#374151';
   ctx.fill();ctx.lineWidth=pr.intended?2:1;
   ctx.strokeStyle=(pr.intended&&pr.visited)?'#f59e0b':pr.intended?'#92400e':'#ffffff';ctx.stroke();
-  if(pr.intended){ctx.fillStyle=pr.visited?'#ffffff':'#451a03';
+  const icon=icons&&sbMarkIcons[pr.cat||'scheduled'];
+  if(icons&&(pr.cat==='trig'||(icon&&icon.complete&&icon.naturalWidth))){
+   if(pr.cat==='trig'){ctx.beginPath();ctx.arc(pt.x,pt.y+1.5,2.2,0,Math.PI*2);ctx.fillStyle='#ffffff';ctx.fill()}
+   else ctx.drawImage(icon,pt.x-r*0.75,pt.y-r*0.75,r*1.5,r*1.5);
+   if(pr.intended)badges.push([pt.x+r*0.85,pt.y-r*0.85,order.get('m:'+pr.id)||sbTripMark(pr.trip||1)])}
+  else if(pr.intended){ctx.fillStyle=pr.visited?'#ffffff':'#451a03';
    ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.fillText(String(order.get('m:'+pr.id)||sbTripMark(pr.trip||1)),pt.x,pt.y+1)}
   drawn++}
+ badges.forEach(b=>sbTripBadge(ctx,...b));
  /* own places on a trip get the same numbered amber dot */
  const openPlan=sbOpenPlan();const only=sbShownTrip();
  (openPlan&&openPlan.targets||[]).forEach(t=>{let n=sbTripOf(t);const num=order.get('u:'+t.id);if(sbTripDraft){if(sbTripDraft.items.has('u:'+t.id))n=sbTripDraft.n;else if(n===sbTripDraft.n)n=0}if(t.deleted||t.monumentId||(!num&&(!n||(only&&n!==only))))return;
