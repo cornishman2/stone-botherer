@@ -95,3 +95,4 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.87: new users no longer get an empty starter plan; the Master plan is ready instead.
 - V1.88: search and sort removed from the home page; Create new folder sits above Recently deleted.
 - V1.89: choose or type a folder when creating a new plan.
+- V1.90: a cleaner More for this plan list.

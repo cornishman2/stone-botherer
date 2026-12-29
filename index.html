@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.89.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.90.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -16358,9 +16358,12 @@ function mapMenuHtml(map) {
     if (!expandedMapIds.has(map.id) && map.status !== 'Open') return '';
     const mode = mapMenuOpenId === map.id ? mapMenuMode : '';
     const moreOpen = mapMoreOpen.has(map.id) || !!mode;
-    const moreHead = `<button type="button" onclick="event.stopPropagation();mapMoreToggle('${map.id}')" style="display:flex;align-items:center;width:100%;background:none;border:0;padding:0;text-align:left;">
-        <span style="flex:1;font-size:15px;font-weight:700;color:#374151;">More for this plan</span><i class="fas fa-chevron-${moreOpen ? 'up' : 'down'}" style="color:#6b7280;"></i></button>`;
-    if (!moreOpen) return `<div onclick="event.stopPropagation()" style="margin-top:12px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">${moreHead}</div>`;   // V1.951: the menu sits at the bottom of the opened card
+    // V1.90: a plain list, no boxed buttons (global button borders need !important to beat)
+    const moreHead = `<button type="button" onclick="event.stopPropagation();mapMoreToggle('${map.id}')" style="display:flex;align-items:center;gap:10px;width:100%;background:#f1f5f9;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0;padding:14px 16px;text-align:left;">
+        <i class="fas fa-sliders-h" style="color:#475569;"></i><span style="flex:1;font-size:15px;font-weight:700;color:#374151;">More for this plan</span><i class="fas fa-chevron-${moreOpen ? 'up' : 'down'}" style="color:#475569;"></i></button>`;
+    const moreBox = 'margin-top:12px;border-radius:14px;border:1px solid #cbd5e1;overflow:hidden;background:#fff;';
+    const item = (on, icon, label, col) => `<button type="button" onclick="${on}" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;background:#fff;border:0!important;border-top:1px solid #e2e8f0!important;border-radius:0!important;box-shadow:none!important;margin:0;font-weight:600;font-size:16px;text-align:left;color:${col || '#1f2937'};"><i class="fas ${icon}" style="width:22px;text-align:center;color:${col || '#15803d'};"></i>${label}</button>`;
+    if (!moreOpen) return `<div onclick="event.stopPropagation()" style="${moreBox}">${moreHead}</div>`;   // V1.951: the menu sits at the bottom of the opened card
     const isOpen = map.status === 'Open';
     const btn = (on, icon, label, col) => `<button type="button" onclick="${on}" style="display:flex;align-items:center;gap:8px;justify-content:center;padding:10px 8px;border-radius:10px;border:1px solid ${col};color:${col};background:#fff;font-weight:700;font-size:14px;"><i class="fas ${icon}"></i>${label}</button>`;
     let body = '';
@@ -16395,20 +16398,20 @@ function mapMenuHtml(map) {
             <input id="map-folder-new-${map.id}" type="text" placeholder="…or type a new folder name" class="w-full border border-gray-300 rounded-md p-2 text-sm" style="margin-top:6px;">
             <div style="display:flex;gap:8px;margin-top:8px;">${btn(`mapMenuOpenId='${map.id}';mapMenuMode='';render()`, 'fa-arrow-left', 'Back', '#6b7280')}${btn(`mapMoveToFolder('${map.id}')`, 'fa-folder', 'Move', '#b45309')}</div>`;
     } else {
-        body = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            ${btn(`mapMenuOpenId='${map.id}';mapMenuMode='rename';render()`, 'fa-pen', 'Rename', '#374151')}
-            ${btn(`mapMenuOpenId='${map.id}';mapMenuMode='duplicate';render()`, 'fa-copy', 'Duplicate', '#1d4ed8')}
-            ${btn(`mapMenuOpenId='${map.id}';mapMenuMode='folder';render()`, 'fa-folder', map.folder ? 'Change folder' : 'Move to folder', '#b45309')}
-            ${isOpen ? '' : (map.status === 'Archived' ? btn(`mapSetArchived('${map.id}', false)`, 'fa-box-open', 'Restore', '#0f766e') : btn(`mapSetArchived('${map.id}', true)`, 'fa-archive', 'Archive', '#0f766e'))}
-            ${btn(`mapSaveAsZip('${map.id}')`, 'fa-file-archive', 'Save as ZIP', '#0369a1')}
-            ${btn(`mapMenuOpenId='${map.id}';mapMenuMode='share';render()`, 'fa-share-alt', 'Share as ZIP', '#4f46e5')}
-            ${isOpen ? btn(`mapMenuOpenId='${map.id}';mapMenuMode='merge';render()`, 'fa-compress-arrows-alt', 'Merge plans into this one', '#0d9488') : ''}
-            ${isOpen ? '' : btn(`mapMenuOpenId='${map.id}';mapMenuMode='delete';render()`, 'fa-trash', 'Delete', '#dc2626')}
+        body = `<div>
+            ${item(`mapMenuOpenId='${map.id}';mapMenuMode='rename';render()`, 'fa-pen', 'Rename')}
+            ${item(`mapMenuOpenId='${map.id}';mapMenuMode='duplicate';render()`, 'fa-copy', 'Duplicate')}
+            ${item(`mapMenuOpenId='${map.id}';mapMenuMode='folder';render()`, 'fa-folder', map.folder ? 'Change folder' : 'Move to folder')}
+            ${isOpen ? '' : (map.status === 'Archived' ? item(`mapSetArchived('${map.id}', false)`, 'fa-box-open', 'Restore') : item(`mapSetArchived('${map.id}', true)`, 'fa-archive', 'Archive'))}
+            ${item(`mapSaveAsZip('${map.id}')`, 'fa-file-archive', 'Save as ZIP')}
+            ${item(`mapMenuOpenId='${map.id}';mapMenuMode='share';render()`, 'fa-share-alt', 'Share as ZIP')}
+            ${isOpen ? item(`mapMenuOpenId='${map.id}';mapMenuMode='merge';render()`, 'fa-compress-arrows-alt', 'Merge plans into this one') : ''}
+            ${isOpen ? '' : item(`mapMenuOpenId='${map.id}';mapMenuMode='delete';render()`, 'fa-trash', 'Delete', '#dc2626')}
             </div>
-            ${isOpen ? '<p style="font-size:12px;color:#6b7280;margin-top:6px;">Close the plan to archive or delete it.</p>' : ''}
-            <p style="font-size:12px;color:#6b7280;margin-top:6px;"><strong>To free up space:</strong> Save as ZIP (keep the file on a computer or cloud drive), then Delete. The ZIP can be imported again any time.</p>`;
+            ${isOpen ? '<p style="font-size:13px;color:#64748b;margin:0;padding:10px 16px;border-top:1px solid #e2e8f0;">Close the plan to archive or delete it.</p>' : ''}
+            <p style="font-size:13px;color:#64748b;margin:0;padding:10px 16px;border-top:1px solid #e2e8f0;"><strong>To free up space:</strong> Save as ZIP (keep the file on a computer or cloud drive), then Delete. The ZIP can be imported again any time.</p>`;
     }
-    return `<div onclick="event.stopPropagation()" style="margin-top:12px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">${moreHead}<div style="margin-top:10px;">${body}</div></div>`;
+    return `<div onclick="event.stopPropagation()" style="${moreBox}">${moreHead}<div style="${mode ? 'padding:12px;' : ''}">${body}</div></div>`;
 }
 /** Home: folders, archive, Create new folder and Recently deleted. Plans list last used first. */
 function renderMapLibraryHtml(activeMaps, archivedMaps, openMap) {
