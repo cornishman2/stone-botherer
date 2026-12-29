@@ -89,3 +89,4 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.81: route name and colour always show below the stop list.
 - V1.82: the chosen route colour has a thick ring and a tick.
 - V1.83: new home page picture.
+- V1.84: the visited count is at the bottom of the home page.

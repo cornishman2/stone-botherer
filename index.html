@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.83.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.84.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -28159,11 +28159,11 @@ function sbRemoveIntention(id,mapId){const m=sbById.get(id);const map=(Array.isA
  const others=(map.targets||[]).filter(x=>x!==t&&sbIsIntended(x)&&String(x.monumentId)===String(id)).length;
  if(typeof showMessage==='function')showMessage((m?sbShort(m.name):'This place')+' is no longer planned.'+(others?' Another entry for it is still planned.':''),'info');
  sbRefreshIntention(id);return true}
-/* Small Daze Out header above Trekta's Home: total + nearest unvisited.
+/* Small Daze Out panel at the foot of Home (V1.84): total + nearest unvisited.
    Trekta's layout below it is unchanged. */
 function sbHomeHeaderHtml(){const pos=sbPos();const visits=sbVisits();const total=Object.values(visits).filter(v=>v&&v.date).length;
  const near=pos&&sbLoaded?sbNearest(pos.lat,pos.lon,m=>sbCatOn(m)&&!(visits[m.id]&&visits[m.id].date),1)[0]:null;
- return `<div class="px-4 pt-4"><div class="bg-white rounded-xl shadow p-4">
+ return `<div class="px-4 pb-4"><div class="bg-white rounded-xl shadow p-4">
  <p class="text-2xl font-extrabold text-gray-900">${total} <span class="text-base font-bold text-gray-600">${SB().doneWord} of ${sbLoaded?sbList.length.toLocaleString('en-GB'):'…'}</span></p>
  ${near?`<p class="text-sm text-gray-700 mt-1">Nearest ${SB().undoneWord}: <strong>${escapeHtml(sbShort(near.m.name))}</strong>, ${sbFmtDist(near.d)} ${sbDir(pos.lat,pos.lon,near.m.lat,near.m.lon)}
  <button type="button" class="underline font-bold text-primary" onclick="sbShowOnMap('${near.m.id}')">Centre Map</button></p>`
@@ -28945,7 +28945,7 @@ async function sbCopyVisits(){try{
 setTimeout(sbCopyVisitsSoon,4000);
 /* Overrides: Home and Places pages become Daze Out pages. */
 const sbTrektaHomePage=renderHomePage;
-renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
+renderHomePage=function(){return sbTrektaHomePage()+sbHomeHeaderHtml()};
 renderPlacesPage=function(){return sbMonumentsHtml()};
 sbLoad();sbEnsureOpenMap();sbMigrateIntended();
 setInterval(()=>{try{sbCentreOpenMap()}catch(e){}try{sbPlanFrameTick()}catch(e){}
