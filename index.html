@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.75.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.76.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6352,7 +6352,7 @@ function renderHelpPage() {
       <!-- HOME PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-home"></i> Home</h3>
-        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Places tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. The <strong>Master plan</strong> at the top gathers all your plans: open it to see them on one map, each inside a square. Tap a square, place or route for details and <strong>Open plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
+        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Places tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. The <strong>Master plan</strong> at the top gathers all your plans: open it to see them on one map, each inside a square. Tap a square, place or route for details and <strong>Open plan</strong>. A place added with no plan open, or with the Master plan open, is not in any other plan; its details have <strong>Move to a plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
 
         <p class="text-sm font-bold text-gray-700 mb-1">Creating a plan</p>
         <p class="text-sm text-gray-700 mb-3">Tap <strong>Create a new plan</strong>, then enter a name and description. There is no plan type to choose. Place types are chosen later on each place card, in separate expandable category lists.</p>
@@ -21627,6 +21627,9 @@ if (!openMap) {
                         <button type="button" onclick="currentPage='Home';render();window.scrollTo(0,0);"
                                 class="w-full py-3 rounded-xl bg-gray-100 border border-gray-300 text-gray-800 font-bold">
                             <i class="fas fa-home mr-2"></i>Go to Home</button>
+                        <button type="button" onclick="sbAddWithNoPlan()"
+                                class="w-full py-3 rounded-xl bg-green-700 text-white font-bold shadow">
+                            <i class="fas fa-map-pin mr-2"></i>Add a place without a plan</button>
                         <button type="button" onclick="goCreateNewMap()"
                                 class="w-full py-3 rounded-xl bg-green-600 text-white font-bold shadow">
                             <i class="fas fa-plus mr-2"></i>Create a new plan</button>
@@ -25295,7 +25298,7 @@ function buildQuickFormHtml(openMap, p = '', panel = false) {
             <textarea id="${p}quick-form-notes" placeholder="Notes (optional)" rows="2"
                    oninput="_quickFormNotes=this.value"
                    class="w-full border border-gray-300 rounded-md p-2 text-base">${qlEsc(_quickFormNotes)}</textarea>
-            <label class="flex items-center gap-3 w-full py-2 text-base font-semibold text-gray-800" style="min-height:52px;">
+            <label class="flex items-center gap-3 w-full py-2 text-base font-semibold text-gray-800" style="min-height:52px;${sbMasterOpen() ? 'display:none;' : ''}">
                 <input type="checkbox" id="${p}quick-form-intended" ${_quickFormIntended ? 'checked' : ''}
                        onchange="_quickFormIntended=this.checked" style="width:24px;height:24px;flex:none;">
                 <span>★ Want to visit</span>
@@ -25546,9 +25549,7 @@ function _getQuickFormNameAndType() {
 // coordinates, then open the one shared form. The place saves into the open
 // plan only; it never enters the official Monuments list.
 function sbRequireOpenPlanForAdd() {
-    const open = maps.find(s => s.status === 'Open');
-    if (!open) { showMessage('Open or create a plan first (Home tab), then add the place to it.', 'error'); currentPage = 'Home'; render(); window.scrollTo(0, 0); return null; }
-    return open;
+    return maps.find(s => s.status === 'Open') || sbUseMaster();
 }
 function sbStartAddPlaceExplore() {
     if (!sbRequireOpenPlanForAdd()) return;
@@ -25632,8 +25633,8 @@ function sbAddPlaceHereMap() {
 async function quickSaveFormPlace() {
     const nameEl = qlEl('quick-form-name');
     const typed = ((nameEl && nameEl.value.trim()) || _quickFormName.trim());
-    const openMap = maps.find(s => s.status === 'Open');
-    if (!openMap) { showMessage('Open or create a plan first (Home tab), then add the place to it.', 'error'); currentPage = 'Home'; render(); return; }
+    const openMap = maps.find(s => s.status === 'Open') || sbUseMaster();
+    if (!openMap) return;
     const typeEl = qlEl('quick-form-type');
     const notesEl = qlEl('quick-form-notes');
     const intendedEl = qlEl('quick-form-intended');
@@ -25655,6 +25656,7 @@ async function quickSaveFormPlace() {
     }
     if (adding && sbAddPlaceCoords) { opts.coords = sbAddPlaceCoords; opts.fromExplore = qlP === 'ex-'; }
     else if (qlP === 'ex-' && typeof exploreMap !== 'undefined' && exploreMap) { const c = exploreMap.getCenter(); opts.coords = { lat: c.lat, lon: c.lng }; opts.fromExplore = true; }
+    if (openMap.master) { opts.intendedDestination = false; opts.trip = 0; }
     const ok = quickLogPlaceByCategory('', 'QUICK', opts);
     if (ok === false) return;
     _quickFormName = ''; _quickFormNotes = ''; _quickFormIntended = false; _quickFormType = '';
@@ -27038,7 +27040,7 @@ function sbUserPlaceCard(u,pos){
     <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas ${getPlaceTypeIcon(u.type)} text-lg"></i></span>
     <div class="min-w-0">
      <h3 class="text-lg font-bold text-gray-800 truncate">${u.intended?'<span class="text-amber-500 mr-1" title="Planned to visit">★'+(n=>n>0?n:'')(sbTripOf((sbFindUserPlace(u.planId,u.placeId)||{}).t))+'</span>':''}${u.favourite?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(u.name)}</span></h3>
-     <p class="text-xs text-gray-500"><span class="font-bold" style="color:#15803d;">Your place</span> · ${escapeHtml(u.type)} · in ${escapeHtml(u.planName)}${typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(u.lat,u.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon):''}</p>
+     <p class="text-xs text-gray-500"><span class="font-bold" style="color:#15803d;">Your place</span> · ${escapeHtml(u.type)} · ${String(u.planId)===SB_MASTER?'Not in a plan':'in '+escapeHtml(u.planName)}${typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(u.lat,u.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon):''}</p>
     </div>
    </div>
    <div class="flex items-center gap-2 ml-2 flex-shrink-0">
@@ -27401,6 +27403,7 @@ async function sbShowUserPhoto(planId,placeId,slotArg){const slot=slotArg||docum
 function sbUserPlanButtonHtml(u){
  const planId=u.planId||(u.plan&&u.plan.id),placeId=u.placeId||(u.t&&u.t.id);
  const f=sbFindUserPlace(planId,placeId);if(!f)return '';
+ if(f.plan.master)return sbMoveSelectHtml(placeId);
  return sbTripSelectHtml(f.plan,sbTripOf(f.t),`sbSetUserTrip('${planId}','${placeId}',this.value,this)`)}
 function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  if(!sbUserDetail)return;
@@ -27899,9 +27902,24 @@ document.addEventListener('click',e=>{const d=sbTripDraft;if(!d||currentPage!=='
 const SB_MASTER='sb_master';
 function sbOthers(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&!m.master&&!m.deleted&&m.status!=='Archived'&&m.id!=='__tour')}
 function sbMasterOpen(){return !!(Array.isArray(maps)&&maps.some(m=>m&&m.master&&m.status==='Open'))}
-function sbMasterEnsure(){if(!Array.isArray(maps)||!maps.length||maps.some(m=>m&&m.id===SB_MASTER)||maps.some(m=>m&&m.id==='__tour'))return;
+function sbMasterEnsure(force){if(!Array.isArray(maps)||(!force&&!maps.length)||maps.some(m=>m&&m.id===SB_MASTER)||maps.some(m=>m&&m.id==='__tour'))return;
  const now=Date.now();maps.push({id:SB_MASTER,master:true,name:'Master plan',description:'Everything from all your plans.',status:'Active',mapType:'General',creationDate:now,dateLastChanged:now,targets:[],finds:[],tracks:[],photos:[],mapPhotoRef:'',mapPhotoData:''});
  saveMapsToLocalStorage()}
+/* V1.76: with no plan open, a new place goes into Master, not in any plan */
+function sbUseMaster(){sbMasterEnsure(true);const m=maps.find(p=>p.master);if(!m)return null;
+ m.status='Open';saveMapsToLocalStorage();sbMasterSync();showMessage('Saving to the Master plan: not in any other plan.','info');return m}
+function sbAddWithNoPlan(){if(!sbUseMaster())return;render();fullRerenderCompass();setTimeout(()=>{sbStartAddPlaceMap();fullRerenderCompass()},500)}
+/* a Master place can be moved into one of your plans */
+function sbMoveSelectHtml(placeId){const plans=sbOthers();if(!plans.length)return '';
+ return `<label class="block text-sm font-bold" style="grid-column:span 2;">Move to a plan<select class="w-full rounded-xl p-3 mt-1 font-bold" style="border:2px solid #6d28d9;background:#fff;font-size:16px;" onchange="sbMovePlace('${escapeHtml(String(placeId))}',this.value,this)"><option value="">Not in a plan</option>${plans.map(p=>`<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name||'Unnamed plan')}</option>`).join('')}</select></label>`}
+function sbMovePlace(placeId,planId,el){const from=maps.find(p=>p.master),to=maps.find(p=>String(p.id)===String(planId));if(!from||!to)return;
+ const i=(from.targets||[]).findIndex(t=>String(t.id)===String(placeId));if(i<0)return;
+ try{sbUserSaveNotes(SB_MASTER,placeId,el)}catch(e){}
+ const [t]=from.targets.splice(i,1);if(!Array.isArray(to.targets))to.targets=[];to.targets.unshift(t);
+ t.dateLastChanged=from.dateLastChanged=to.dateLastChanged=Date.now();saveMapsToLocalStorage();
+ sbCloseDetail();if(typeof _mlPopup!=='undefined'&&_mlPopup){_mlPopup.remove();_mlPopup=null}
+ showMessage('Moved to '+(to.name||'Unnamed plan')+'.','success');
+ if(currentPage==='Compass')fullRerenderCompass();else render();setTimeout(sbRedrawDots,150)}
 /* the layer buttons start off in Master, and go back as they were after */
 function sbMasterSync(){try{sbMasterEnsure();const on=sbMasterOpen();let was=localStorage.getItem('sb_cats_before_master');
  if(on&&was===null){localStorage.setItem('sb_cats_before_master',JSON.stringify(sbCats));Object.keys(sbCats).forEach(k=>sbCats[k]=false)}

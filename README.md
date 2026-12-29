@@ -79,3 +79,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.74: Master plan (step 1): every plan on one map and in Places.
 
 - V1.75: places on a trip or saved route always show on the maps.
+
+- V1.76: Master plan step 2: add places with no plan; move them into a plan.
