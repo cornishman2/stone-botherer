@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.72.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.73.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26865,7 +26865,7 @@ function sbPos(){/* V1.39/V1.42.1 (Laurence screenshots): distances showed
  return u&&isFinite(u.lat)&&isFinite(u.lon!=null?u.lon:u.lng)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
 async function sbLoad(){if(sbLoaded)return;try{const [r,r2,r3]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null),fetch('trigs.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];const trigs=r3&&r3.ok?await r3.json().catch(()=>[]):[];
  sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:'scheduled',nameLower:String(x[1]).toLowerCase()}))
-  .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})))
+  .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:sbNameCase(x[1]),lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})))
   .concat((Array.isArray(trigs)?trigs:[]).map(x=>({id:'trig:'+x[0],name:x[1],lat:x[2],lon:x[3],cat:'trig',height:x[4],nameLower:String(x[1]).toLowerCase()})));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbByKey=new Map(sbList.map(m=>[(m.cat||'scheduled')+':'+m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}sbLoaded=true;try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
 /* Nearest via expanding grid rings — never scans all 20,007 per render. */
 function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(lat/SB_CELL),cj=Math.floor(lon/SB_CELL);let found=[];
@@ -27172,7 +27172,19 @@ function sbClosePopup(){try{if(sbPopup)sbPopup.remove()}catch(e){}sbPopup=null;
    Map label and popup heading use the list entry id (e.g. 1005431);
    the official Historic England name is in the list, popup body and
    Details. No invented short names anywhere. */
-function sbPopupName(name,id){return id?String(id):String(name||'')}
+/* V1.73 (Laurence): names, not list numbers. The official words, never
+   shortened by us; only a map label is cut off with … when very long. */
+function sbPopupName(name,id){return String(name||'')||String(id||'')}
+function sbLabelName(name){const n=String(name||'');if(n.length<=40)return n;
+ const cut=n.slice(0,40),sp=cut.lastIndexOf(' ');return (sp>20?cut.slice(0,sp):cut).replace(/[\s,;:.(\-]+$/,'')+'…'}
+/* Historic England publishes many names all in capitals: same words,
+   normal capital letters. Names with any small letters are left alone. */
+function sbNameCase(n){n=String(n||'');if(n!==n.toUpperCase()||n===n.toLowerCase())return n;
+ const small=new Set(['of','the','and','in','on','at','to','with','by','for','a','an','or','from','near','upon','including']);
+ return n.toLowerCase().replace(/[a-zà-ÿ]+(?:['’][a-zà-ÿ]+)*/g,(w,i,all)=>{
+  if(/^(?=[ivx])x{0,3}(ix|iv|v?i{0,3})$/.test(w))return w.toUpperCase();
+  if(i>0&&small.has(w)&&!/[(\[.:]\s*$/.test(all.slice(0,i)))return w;
+  return w.charAt(0).toUpperCase()+w.slice(1).replace(/^c(?=[a-z]{2})/,c=>w.charAt(0)==='m'?'C':c).replace(/^(['’])([a-z])(?=[a-z])/,(x,q,l)=>q+l.toUpperCase())})}
 /* Anchor the popup so it stays inside the map and clear of the right-hand
    control stack: near the right edge it opens to the left of the point,
    near the bottom it opens above the point (Details never cut off). */
@@ -28587,7 +28599,7 @@ function sbMonumentFeatures(list,forced,visits,intendedIds,centre){
  const intended=rows.filter(m=>intendedIds.has(m.id));
  intended.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
  const labelled=new Set(intended.slice(0,40).map(m=>m.id));
- return rows.map(m=>sbMarkerFeature(m,visits,intendedIds,labelled.has(m.id)?(m.cat==='trig'?m.name:sbPopupName(m.name,m.id)):''))}
+ return rows.map(m=>sbMarkerFeature(m,visits,intendedIds,labelled.has(m.id)?sbLabelName(sbPopupName(m.name,m.id)):''))}
 /* V1.41.1: choose markers for the visible map without scanning all
    20,007 on every render. Candidates come only from the indexed grid
    cells under the viewport, and sbMapMoved's signature means the
