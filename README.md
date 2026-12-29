@@ -86,3 +86,4 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.78: every mark is named from town level; places on the Master map have their own icons and names.
 - V1.79: journeys are purple unless you choose a colour; the guessed travel type is no longer shown; one Keep journeys for setting.
 - V1.80: Edit route opens straight on the map with a list of stops to move or take off; Edit trip has the same list; Undo, Cancel and Save only.
+- V1.81: route name and colour always show below the stop list.
