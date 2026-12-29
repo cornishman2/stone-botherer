@@ -92,3 +92,4 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.84: the visited count is at the bottom of the home page.
 - V1.85: a simpler home page. Master plan, photo warning and tour invitation are one line each; search, sort and new folder show only with more than five plans; the visited count is on the Places page.
 - V1.86: the demo plan is no longer created. Existing copies are left alone.
+- V1.87: new users no longer get an empty starter plan; the Master plan is ready instead.
