@@ -75,3 +75,5 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.72: map marks show the type icon when zoomed in; trip number in a corner badge.
 
 - V1.73: map labels and pop-ups show the official name, not the list number; all-capital names in normal capitals.
+
+- V1.74: Master plan (step 1): every plan on one map and in Places.

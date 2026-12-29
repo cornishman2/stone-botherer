@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.73.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.74.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6352,7 +6352,7 @@ function renderHelpPage() {
       <!-- HOME PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-home"></i> Home</h3>
-        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Places tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
+        <p class="text-sm text-gray-700 mb-3">Your plan dashboard. Shows all plans with counts. Only one plan can be <strong>Open</strong> at a time: it's marked OPEN, and it's the one the Map and Places tabs show and where new places are saved. Tap any other plan to open its card, then tap <strong>Open this plan</strong>. The <strong>Master plan</strong> at the top gathers all your plans: open it to see them on one map, each inside a square. Tap a square, place or route for details and <strong>Open plan</strong>. At the bottom of each card, <strong>More for this plan</strong> has Rename, Duplicate, Move to folder, Archive, Save as ZIP (keep a copy), Share as ZIP (send it to someone) and Delete.</p>
 
         <p class="text-sm font-bold text-gray-700 mb-1">Creating a plan</p>
         <p class="text-sm text-gray-700 mb-3">Tap <strong>Create a new plan</strong>, then enter a name and description. There is no plan type to choose. Place types are chosen later on each place card, in separate expandable category lists.</p>
@@ -11657,6 +11657,7 @@ function createDemoMapIfNeeded() {
 
         /** Renders the current page content into the main container. */
         function render() {
+            if (typeof sbMasterSync === 'function') sbMasterSync();
     try { if (!document.getElementById('tour-layer')) localStorage.setItem('stonebotherer_last_tab', getNavTabForPage(currentPage)); } catch (e) {}   // V1.950
     if (typeof exploreFullscreen !== 'undefined' && exploreFullscreen && currentPage !== 'Explore') exitExploreFullscreen(false);
             const appContent = document.getElementById('app-content');
@@ -15652,6 +15653,7 @@ async function handleMapAction(button) {
 
     const map = maps.find(s => s.id === id);
     if (!map) return;
+    if (map.master && action !== 'open' && action !== 'close') { showMessage('The Master plan cannot be changed or deleted.', 'info'); return; }
 
     const executeAction = async () => {
         const now = Date.now();
@@ -16746,11 +16748,13 @@ function renderMapLibraryHtml(activeMaps, archivedMaps, openMap) {
 }
 
 function renderHomePage() {
+    if (typeof sbMasterSync === "function") sbMasterSync();
     const totals = getAppTotals();
 
     const openMap = maps.find(s => s.status === 'Open');
-    const activeMaps = maps.filter(s => s.status === 'Active');
-    const archivedMaps = maps.filter(s => s.status === 'Archived');
+    const activeMaps = maps.filter(s => s.status === 'Active' && !s.master);
+    const archivedMaps = maps.filter(s => s.status === 'Archived' && !s.master);
+    const masterPlan = maps.find(s => s.master);
 
     // --- NEW: compute Routes + Photos totals safely (without changing getAppTotals) ---
     const allMaps = Array.isArray(maps) ? maps : [];
@@ -16831,8 +16835,10 @@ function renderHomePage() {
     ${photoSafetyBannerHtml()}
     ${tourWelcomeHtml()}
 
+    ${masterPlan ? sbMasterCard(masterPlan) : ''}
+
     <!-- Open Plan (rendered like any other card, just highlighted) -->
-    ${openMap
+    ${openMap && openMap.master ? '' : openMap
         ? `
         <div class="mb-6">
             ${renderMapCard(openMap, true)}
@@ -16947,7 +16953,7 @@ function renderMapCard(map, isOpen = false) {
     // Pre-compute merge panel HTML (must be outside template literal to avoid syntax errors)
     let _mergePanelHtml = '';
     if (mergeMapsOpen) {
-        const _otherMaps = maps.filter(function(m) { return m.id !== map.id && !m.deleted; });
+        const _otherMaps = maps.filter(function(m) { return m.id !== map.id && !m.deleted && !m.master; });
         if (_otherMaps.length === 0) {
             _mergePanelHtml = '<div style="margin-top:8px;padding:12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;font-size:0.875rem;color:#374151;">No other plans to merge.</div>';
         } else {
@@ -19150,6 +19156,7 @@ const ML_ZOOM_FACTOR = 0.5 / MAP_ZOOM_STEP;
 
 
 function resetMapView(event) {
+    if (typeof sbMasterOpen === 'function' && sbMasterOpen()) { if (event && event.preventDefault) event.preventDefault(); sbFit(SB_ENGLAND, 9); return; }
     if (event) { event.preventDefault(); event.stopPropagation(); }
 
     mapZoom = 1;
@@ -19352,11 +19359,13 @@ function renderPlacePlot(places, userCoordsOrNull = null) {
     if (hasUserGPS) { try { const now = Date.now(); if (!window._lastFixSaved || now - window._lastFixSaved > 60000) { window._lastFixSaved = now; localStorage.setItem('stonebotherer_last_fix', JSON.stringify({ lat: effectiveUserCoords.lat, lon: effectiveUserCoords.lon, t: now })); } } catch (e) {} }
     if (!allCoords.length) {
         const addBound = (la, lo) => allCoords.push({ id: 'empty-bound', lat: la, lon: lo, type: 'Bound', description: '', category: '', status: '', accuracy: 0, centerOnMap: false, isFavourite: false, isUser: false });
+        // V1.74: the Master plan opens on all of England
+        try { if (sbMasterOpen()) { addBound(SB_ENGLAND.s, SB_ENGLAND.w); addBound(SB_ENGLAND.n, SB_ENGLAND.e); } } catch (e) {}
         // 0. V1.16: a place centred with Centre Map / Show on map. The map must
         // render on that place even with no GPS fix and nothing in the open plan;
         // the waiting-for-position placeholder must never blank it.
         try {
-            const v = (typeof _mlSavedView !== 'undefined') ? _mlSavedView : null;
+            const v = (!allCoords.length && typeof _mlSavedView !== 'undefined') ? _mlSavedView : null;
             if (v && Array.isArray(v.center) && isFinite(v.center[0]) && isFinite(v.center[1])) {
                 const dLat = 400 / M_PER_DEG_LAT, dLon = 400 / (M_PER_DEG_LON_AT_EQUATOR * Math.cos(v.center[1] * Math.PI / 180));
                 addBound(v.center[1] - dLat, v.center[0] - dLon); addBound(v.center[1] + dLat, v.center[0] + dLon);
@@ -20425,6 +20434,7 @@ function scrollPlannedRouteDesignIntoView(behavior, onlyIfNeeded) {
 function startPlannedRouteDesign(routeId, forTrip) {
     const openMap = maps.find(m => m && m.status === 'Open');
     if (!openMap) { showMessage('You must have an open plan to design a route.', 'error'); return; }
+    if (openMap.master) { showMessage('Open one of your plans to plan a route.', 'info'); return; }
     if (isAnyRouteRecording()) { showMessage('Stop recording before designing a planned route.', 'warning'); return; }
     if (plannedRouteDesign) { showMessage('Finish or cancel the planned route you are designing first.', 'warning'); return; }
     if (sbTripDraft) { showMessage('Save or cancel the trip you are choosing first.', 'warning'); return; }
@@ -21246,6 +21256,7 @@ function altitudeCardHtml(points, color) {
 
 function renderRoutesPanel(openMap) {
     if (!openMap) return '';
+    if (openMap.master) return sbMasterPanelHtml();
 
     const routes = Array.isArray(openMap.tracks) ? openMap.tracks : [];
 
@@ -21599,6 +21610,7 @@ function renderRoutesPanel(openMap) {
 }
 
 function renderCompassPage(isAutoRefresh = false) {
+    if (typeof sbMasterSync === "function") sbMasterSync();
     const openMap = maps.find(s => s.status === 'Open');
 
         compassMapIdForMap = openMap ? openMap.id : null;
@@ -21741,10 +21753,11 @@ if (!openMap) {
             </div>
             ` : ''}
             ${(() => {
-                const _allPlaces = Array.isArray(openMap.targets) ? openMap.targets.filter(t => t && !t.deleted) : [];
+                const _from = openMap.master ? sbMapList() : [openMap];
+                const _allPlaces = _from.reduce((a, p) => a.concat((p.targets || []).filter(t => t && !t.deleted)), []);
                 const _totalPlaces     = _allPlaces.length;
                 const _totalFavourites = _allPlaces.filter(t => t.favourite).length;
-                const _totalRoutes     = Array.isArray(openMap.tracks) ? openMap.tracks.filter(t => t && t.deleted !== true).length : 0;
+                const _totalRoutes     = _from.reduce((n, p) => n + (p.tracks || []).filter(t => t && t.deleted !== true).length, 0);
                 const _borderCls  = mapSummaryExpanded ? 'border-b border-gray-100' : '';
                 const _chevronCls = mapSummaryExpanded ? 'fa-chevron-up' : 'fa-chevron-down';
                 const _countsHtml = mapSummaryExpanded
@@ -26695,7 +26708,9 @@ const sbChecks={visited:false,favourites:false};
 let sbScopePlanId='open';
 function sbPlanHasPlaces(p){return !!(p&&(p.targets||[]).some(t=>t&&!t.deleted&&(t.monumentId?sbIsIntended(t):!!parseLatLonStr(t.coordinates))))}
 function sbScopePlan(){if(sbScopePlanId==='all')return null;
- if(sbScopePlanId==='open'){const o=sbOpenPlan();return sbPlanHasPlaces(o)?o:null}
+ if(sbScopePlanId==='open'){const o=sbOpenPlan();
+  if(o&&o.master)return{id:o.id,name:o.name,master:true,targets:sbMapList().reduce((a,p)=>a.concat(p.targets||[]),[])};
+  return sbPlanHasPlaces(o)?o:null}
  const p=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));if(!p){sbScopePlanId='open';return sbScopePlan()}return p}
 function sbScopeChange(v){const o=sbOpenPlan();sbScopePlanId=o&&String(o.id)===String(v)?'open':v;sbScopeTrip=0;render()}
 function sbTripPlan(){return sbScopePlan()||sbOpenPlan()}
@@ -26986,7 +27001,7 @@ function sbHomeHtml(){const pos=sbPos();const visits=sbVisits();const total=Obje
 function sbUserPlacesForList(){
  const trip=sbScopeTripNow();
  const scope=sbSearch.trim()?null:(trip?sbTripPlan():sbScopePlan());
- const plans=scope?[scope]:sbMapList();
+ const plans=scope&&!scope.master?[scope]:sbMapList();
  const anyBox=sbChecks.visited||sbChecks.favourites;
  const q=sbSearch.trim().toLowerCase();
  const area=(q||scope)?null:sbInitialMapArea();
@@ -27053,6 +27068,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
     /* a plan or trip lists all its planned places, whichever layers are on */
     const anyBox=sbChecks.visited||sbChecks.favourites;
     const tripOk=m=>!anyBox||(sbChecks.visited&&!!(visits[m.id]&&visits[m.id].date))||(sbChecks.favourites&&!!favs[m.id]);
+    if(scope.master)Object.keys(visits).forEach(id=>{if(visits[id]&&visits[id].date)ids.add(String(id))});
     rows=[...ids].map(id=>sbById.get(id)).filter(m=>m&&tripOk(m))}
    else rows=sbPlacesInMapArea(filterFn);
    total=rows.length;
@@ -27693,10 +27709,12 @@ function sbShownTrip(){const open=sbOpenPlan();
  return sbTripShown&&open&&String(open.id)===String(sbTripShown.planId)&&sbTripGroups(open).includes(sbTripShown.n)?sbTripShown.n:0}
 /* monument id -> trip number, for the open plan's map stars */
 function sbTripMap(){sbMigrateIntended();const out=new Map();const open=sbOpenPlan();const only=sbShownTrip();
+ if(open&&open.master){sbOthers().forEach(p=>(p.targets||[]).forEach(t=>{if(t&&t.monumentId&&sbIsIntended(t)){const n=sbTripOf(t);if(!out.has(String(t.monumentId)))out.set(String(t.monumentId),n||-1)}}));return out}
  (open&&open.targets||[]).forEach(t=>{const n=sbTripOf(t);if(n&&t.monumentId&&(!only||n===only))out.set(String(t.monumentId),n)});
  if(sbTripDraft){out.forEach((n,id)=>{if(n===sbTripDraft.n)out.delete(id)});sbTripDraft.items.forEach(x=>{if(x.m)out.set(String(x.m.id),sbTripDraft.n)})}
  return out}
 function sbTripSelectHtml(plan,cur,onchange){
+ if(plan&&plan.master)return '<p class="text-sm font-bold text-gray-600" style="grid-column:span 2;">To plan a visit, open one of your plans.</p>';
  const nums=sbTripNumbers(plan);const next=nums.length?nums[nums.length-1]+1:1;
  const name=(plan.name||'Unnamed plan').trim()||'Unnamed plan';
  return `<label class="block text-sm font-bold" style="grid-column:span 2;">Plan to visit (${escapeHtml(name)})<select class="sb-trip-select w-full rounded-xl p-3 mt-1 font-bold" style="border:2px solid ${cur?'#92400e':'#0f766e'};background:${cur?'#fef3c7':'#fff'};font-size:16px;" onchange="${onchange}">
@@ -27787,6 +27805,7 @@ function sbTripPlaces(plan,n){const visits=sbVisits();
    on the trip or take them off. Nothing changes until Save. */
 let sbTripDraft=null;
 function sbDraftStart(n){const open=sbOpenPlan();if(!open){sbOpenPlanFirst();return}
+ if(open.master){showMessage('Open one of your plans to make a trip.','info');return}
  if(plannedRouteDesign){showMessage('Finish or cancel the route you are planning first.','warning');return}
  if(sbTripDraft){showMessage('Save or cancel the trip you are choosing first.','warning');return}
  sbMigrateIntended();const nums=sbTripNumbers(open);const isNew=!n;if(isNew)n=nums.length?nums[nums.length-1]+1:1;
@@ -27874,6 +27893,107 @@ document.addEventListener('click',e=>{const d=sbTripDraft;if(!d||currentPage!=='
  e.stopImmediatePropagation();e.preventDefault();
  if(sbTapDown&&Math.hypot(e.clientX-sbTapDown.x,e.clientY-sbTapDown.y)>12)return;
  sbDraftTap(_mlMap,{x:(e.clientX-r.left)*(canvas.clientWidth/r.width),y:(e.clientY-r.top)*(canvas.clientHeight/r.height)})},true);
+/* V1.74 (Laurence): the Master plan. Open it like any plan to see every
+   plan on the Map: a square round each, their places, routes and journeys.
+   Nothing is copied into it; it gathers the other plans each time. */
+const SB_MASTER='sb_master';
+function sbOthers(){return (Array.isArray(maps)?maps:[]).filter(m=>m&&!m.master&&!m.deleted&&m.status!=='Archived'&&m.id!=='__tour')}
+function sbMasterOpen(){return !!(Array.isArray(maps)&&maps.some(m=>m&&m.master&&m.status==='Open'))}
+function sbMasterEnsure(){if(!Array.isArray(maps)||!maps.length||maps.some(m=>m&&m.id===SB_MASTER)||maps.some(m=>m&&m.id==='__tour'))return;
+ const now=Date.now();maps.push({id:SB_MASTER,master:true,name:'Master plan',description:'Everything from all your plans.',status:'Active',mapType:'General',creationDate:now,dateLastChanged:now,targets:[],finds:[],tracks:[],photos:[],mapPhotoRef:'',mapPhotoData:''});
+ saveMapsToLocalStorage()}
+/* the layer buttons start off in Master, and go back as they were after */
+function sbMasterSync(){try{sbMasterEnsure();const on=sbMasterOpen();let was=localStorage.getItem('sb_cats_before_master');
+ if(on&&was===null){localStorage.setItem('sb_cats_before_master',JSON.stringify(sbCats));Object.keys(sbCats).forEach(k=>sbCats[k]=false)}
+ else if(!on&&was!==null){Object.assign(sbCats,JSON.parse(was));localStorage.removeItem('sb_cats_before_master')}
+ else return;
+ localStorage.setItem('sb_cats',JSON.stringify(sbCats));try{sbMarkerSig.delete(_mlMap)}catch(e){}}catch(e){}}
+/* what a plan holds that has a position */
+function sbPlanContent(p){const places=[];
+ (p.targets||[]).forEach(t=>{if(!t||t.deleted)return;const m=t.monumentId?sbById.get(String(t.monumentId)):null;if(t.monumentId&&!sbIsIntended(t))return;
+  const c=m?{lat:m.lat,lon:m.lon}:parseLatLonStr(t.coordinates);if(c)places.push({t,m,c,name:m?m.name:(t.description||'Unnamed place')})});
+ const lines=(p.tracks||[]).filter(r=>r&&!r.deleted&&r.points&&r.points.length>1);
+ return{places,lines,planned:lines.filter(r=>r.planned),journeys:lines.filter(r=>!r.planned),trips:sbTripNumbers(p)}}
+function sbPlanBounds(c){let w=180,so=90,e=-180,no=-90;
+ const add=q=>{const la=Number(q.lat),lo=Number(q.lon);if(!isFinite(la)||!isFinite(lo))return;w=Math.min(w,lo);e=Math.max(e,lo);so=Math.min(so,la);no=Math.max(no,la)};
+ c.places.forEach(p=>add(p.c));c.lines.forEach(r=>r.points.forEach(add));
+ return e>=w?{w,s:so,e,n:no}:null}
+function sbSquare(mp,b){const a=mp.project([b.w,b.n]),z=mp.project([b.e,b.s]),pad=12;
+ let x=a.x-pad,y=a.y-pad,w=z.x-a.x+pad*2,h=z.y-a.y+pad*2;
+ if(w<30){x-=(30-w)/2;w=30}if(h<30){y-=(30-h)/2;h=30}
+ return{x,y,w,h}}
+function sbDrawMaster(ctx,mp){ctx.save();const seen=[];
+ sbOthers().forEach(p=>{const c=sbPlanContent(p),b=sbPlanBounds(c);if(!b)return;const r=sbSquare(mp,b);
+  ctx.fillStyle='rgba(109,40,217,0.07)';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.lineWidth=2.5;ctx.strokeStyle='#6d28d9';ctx.strokeRect(r.x,r.y,r.w,r.h);
+  c.lines.forEach(line=>{if(line.isVisible===false||(line.planned?!showMapRoutes:!showJourneys))return;
+   ctx.beginPath();line.points.forEach((q,i)=>{const v=mp.project([q.lon,q.lat]);i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y)});
+   ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#ffffff';ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=routeDisplayColor(line)||'#15803d';ctx.stroke()});
+  seen.push({p,c,r})});
+ ctx.restore();return seen}
+function sbDrawMasterTop(ctx,mp,seen){ctx.save();
+ seen.forEach(({c,p,r})=>{c.places.forEach(x=>{if(x.m)return;const v=mp.project([x.c.lon,x.c.lat]);
+   ctx.beginPath();ctx.arc(v.x,v.y,7,0,Math.PI*2);ctx.fillStyle=x.t.status==='Visited'?'#16a34a':'#1d4ed8';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.stroke()});
+  const name=p.name||'Unnamed plan';ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';
+  ctx.lineWidth=4;ctx.strokeStyle='#ffffff';ctx.strokeText(name,r.x,r.y-3);ctx.fillStyle='#4c1d95';ctx.fillText(name,r.x,r.y-3)});
+ ctx.restore()}
+/* what is under a tap: places first, then lines, then the squares */
+function sbMasterHits(mp,pt){const items=[],squares=[];
+ const near=c=>{const v=mp.project([c.lon,c.lat]);return Math.hypot(v.x-pt.x,v.y-pt.y)};
+ sbOthers().forEach(p=>{const c=sbPlanContent(p),b=sbPlanBounds(c);if(!b)return;
+  c.places.forEach(x=>{if(near(x.c)<=22)items.push({p,title:x.name})});
+  c.lines.forEach(line=>{if(line.isVisible===false||(line.planned?!showMapRoutes:!showJourneys))return;
+   for(let i=1;i<line.points.length;i++){const A=mp.project([line.points[i-1].lon,line.points[i-1].lat]),B=mp.project([line.points[i].lon,line.points[i].lat]);
+    const dx=B.x-A.x,dy=B.y-A.y,t=Math.max(0,Math.min(1,((pt.x-A.x)*dx+(pt.y-A.y)*dy)/((dx*dx+dy*dy)||1)));
+    if(Math.hypot(pt.x-A.x-t*dx,pt.y-A.y-t*dy)<=12){items.push({p,title:(line.planned?'Route: ':'Journey: ')+(line.name||'Unnamed')});break}}});
+  const r=sbSquare(mp,b);if(pt.x>=r.x&&pt.x<=r.x+r.w&&pt.y>=r.y-18&&pt.y<=r.y+r.h)squares.push({p,c,area:r.w*r.h})});
+ return{items,squares:squares.sort((a,b)=>a.area-b.area)}}
+function sbPlanSummary(c){const n=(k,w)=>k+' '+w+(k===1?'':'s');
+ return [n(c.places.length,'place'),n(c.trips.length,'trip'),n(c.planned.length,'route'),n(c.journeys.length,'journey')].join(' · ')}
+const sbOpenBtn=id=>`<button type="button" onclick="sbOpenFromMaster('${escapeHtml(String(id))}')" style="margin-top:6px;width:100%;min-height:40px;border-radius:10px;background:#15803d;color:#fff;font-weight:800;font-size:14px;">Open plan</button>`;
+let sbMasterPopup=null;
+function sbMasterTap(mp,pt){const {items,squares}=sbMasterHits(mp,pt);
+ const rows=items.length&&!(mp.getZoom()<10&&squares.length)?items.slice(0,4).map(x=>({p:x.p,title:x.title,sub:'In '+(x.p.name||'Unnamed plan')})):squares.slice(0,4).map(x=>({p:x.p,title:x.p.name||'Unnamed plan',sub:sbPlanSummary(x.c)}));
+ if(sbMasterPopup){sbMasterPopup.remove();sbMasterPopup=null}
+ if(!rows.length)return false;
+ sbMasterPopup=new maplibregl.Popup({closeButton:true,maxWidth:'240px',focusAfterOpen:false}).setLngLat(mp.unproject([pt.x,pt.y]))
+  .setHTML('<div style="max-height:220px;overflow:auto;">'+rows.map((x,i)=>`<div style="padding:4px 14px 4px 0;${i?'border-top:1px solid #e5e7eb;':''}"><div style="font-weight:800;font-size:14px;color:#111;">${escapeHtml(x.title)}</div><div style="font-size:12px;color:#4b5563;">${escapeHtml(x.sub)}</div>${sbOpenBtn(x.p.id)}</div>`).join('')+'</div>').addTo(mp);
+ return true}
+async function sbOpenFromMaster(id){if(sbMasterPopup){sbMasterPopup.remove();sbMasterPopup=null}
+ await openMap(id);if(sbMasterUnlocked){sbMasterUnlocked=false;setMapLocked(true,true)}const p=maps.find(m=>String(m.id)===String(id));if(!p)return;
+ sbMasterSync();currentPage='Compass';render();fullRerenderCompass();window.scrollTo(0,0);
+ const b=sbPlanBounds(sbPlanContent(p));if(b)setTimeout(()=>sbFit(b,15),700)}
+function sbFit(b,max){if(!_mlMap)return;_mlUserInteracted=true;
+ if(b.e-b.w<0.002&&b.n-b.s<0.002)_mlMap.jumpTo({center:[b.w,b.s],zoom:max});
+ else _mlMap.fitBounds([[b.w,b.s],[b.e,b.n]],{padding:40,maxZoom:max,duration:0})}
+const SB_ENGLAND={w:-5.72,s:49.96,e:1.76,n:55.81};
+/* in Master, the panels list what each plan holds */
+function sbMasterPanelHtml(){const cards=sbOthers().map(p=>{const c=sbPlanContent(p);
+  const names=c.lines.map(r=>`<div class="py-1 text-sm text-gray-700">${r.planned?'Route':'Journey'}: ${escapeHtml(r.name||'Unnamed')}</div>`).join('');
+  return `<div class="py-3 border-t border-gray-100"><div class="font-bold text-gray-800">${escapeHtml(p.name||'Unnamed plan')}</div>
+   <div class="text-xs text-gray-500">${sbPlanBounds(c)?sbPlanSummary(c):'Nothing on the map yet'}</div>${names}
+   <button type="button" class="mt-2 w-full py-3 rounded-xl font-bold text-sm text-green-800 border-2 border-green-600 bg-green-50" onclick="sbOpenFromMaster('${escapeHtml(String(p.id))}')">Open plan</button></div>`}).join('');
+ return `<div id="sb-master-panel" class="bg-white rounded-xl shadow-sm border border-gray-200 mb-3 px-4 py-3"><h3 class="text-xl font-semibold text-gray-700 mb-2"><i class="fas fa-layer-group mr-2"></i>Your plans</h3>${cards||'<p class="text-sm text-gray-500">No other plans yet.</p>'}
+  <p class="text-xs text-gray-500 mt-2">To plan a trip or route, or record a journey, open one of your plans.</p></div>`}
+function sbMasterCard(m){const open=m.status==='Open',n=sbOthers().length;
+ return `<div class="bg-white rounded-xl shadow-lg mb-4 p-4" style="border-left:6px solid #6d28d9;" data-sb-master-card>
+  <h3 class="text-xl font-bold text-gray-800">${open?'<span class="inline-block mr-2 px-2 py-1 rounded-lg text-xs font-bold bg-yellow-100 text-yellow-800">OPEN</span>':''}<i class="fas fa-layer-group mr-2" style="color:#6d28d9;"></i>Master plan</h3>
+  <p class="text-sm text-gray-600 mt-1">All ${n} of your plans on one map.</p>
+  <button type="button" class="mt-3 w-full py-3 rounded-xl font-bold text-white" style="background:#6d28d9;" onclick="sbOpenMaster()">${open?'Show on the map':'Open the Master plan'}</button></div>`}
+let sbMasterUnlocked=false;
+async function sbOpenMaster(){if(!sbMasterOpen())await openMap(SB_MASTER);if(mapLocked){sbMasterUnlocked=true;setMapLocked(false,true)}sbMasterSync();currentPage='Compass';render();fullRerenderCompass();window.scrollTo(0,0);setTimeout(()=>{sbFit(SB_ENGLAND,9);sbRedrawDots()},700)}
+document.addEventListener('click',e=>{if(currentPage!=='Compass'||!_mlMap||sbTripDraft||!sbMasterOpen()||sbMapCrosshair)return;
+ const t=e.target;if(!t||!t.closest||!t.closest('#place-map-container'))return;
+ if(t.closest('button, a, .map-pin, .maplibregl-ctrl, .maplibregl-popup, #sb-detail'))return;
+ const canvas=_mlMap.getCanvas(),r=canvas.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+ if(sbTapDown&&Math.hypot(e.clientX-sbTapDown.x,e.clientY-sbTapDown.y)>12)return;
+ const pt={x:(e.clientX-r.left)*(canvas.clientWidth/r.width),y:(e.clientY-r.top)*(canvas.clientHeight/r.height)};
+ const dot=sbDotAt(_mlMap,[pt.x,pt.y]),hits=sbMasterHits(_mlMap,pt);
+ /* a place saved in Master itself opens as usual */
+ if((sbOpenPlan().targets||[]).some(x=>{const c=!x.deleted&&parseLatLonStr(x.coordinates);if(!c)return false;const v=_mlMap.project([c.lon,c.lat]);return Math.hypot(v.x-pt.x,v.y-pt.y)<=24}))return;
+ /* a monument that is in no plan opens its own details, as usual */
+ if(dot&&!hits.items.length){if(sbMasterPopup){sbMasterPopup.remove();sbMasterPopup=null}return}
+ if(sbMasterTap(_mlMap,pt)){e.stopImmediatePropagation();e.preventDefault()}},true);
 function sbTripsPanelHtml(plan){
  sbMigrateIntended();const nums=sbTripNumbers(plan);const shown=sbShownTrip();const pid=escapeHtml(String(plan.id));
  const cards=sbTripGroups(plan).map(n=>{const list=sbTripPlaces(plan,n);const done=list.filter(p=>p.visited).length;const open=sbTripExpanded.has(n);
@@ -28423,7 +28543,9 @@ function sbDrawDots(mp,kind){try{
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  window.__sbArrows=sbDrawRouteArrows(ctx,mp,kind);
- if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces&&!sbDesignTrip()&&!sbTripDraft){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};return}
+ const master=kind==='map'&&sbMasterOpen()&&sbLoaded?sbDrawMaster(ctx,mp):null;
+ const masterTop=()=>{if(master)sbDrawMasterTop(ctx,mp,master)};
+ if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces&&!sbDesignTrip()&&!sbTripDraft){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};masterTop();return}
  const feats=sbDotFeats.get(mp)||[];const z=mp.getZoom();
  const rOrd=Math.max(3.5,Math.min(8,3.5+(z-8)*0.9));
  const rInt=Math.max(6.5,Math.min(12,6.5+(z-8)*1.1));
@@ -28453,6 +28575,7 @@ function sbDrawDots(mp,kind){try{
   const c=parseLatLonStr(t.coordinates);if(!c)return;const pt=mp.project([c.lon,c.lat]);const done=t.status==='Visited';
   ctx.beginPath();ctx.arc(pt.x,pt.y,rInt,0,Math.PI*2);ctx.fillStyle=done?'#16a34a':'#f59e0b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=done?'#f59e0b':'#92400e';ctx.stroke();
   ctx.fillStyle=done?'#ffffff':'#451a03';ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(num||sbTripMark(n)),pt.x,pt.y+1)});
+ masterTop();
  window.__sbDots={kind,zoom:+z.toFixed(2),rows:feats.length,drawn};
 }catch(e){}}
 /* V1.41.5: tap the dot you can see. Ordinary dots are drawn on the
@@ -28579,7 +28702,7 @@ function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{co
  /* V1.51: intended destination only changes appearance (amber star).
     It must not force a marker when its layer is off or outside the
     map area. Only the place whose details are open is forced. */
- add(sbDetailId);sbRouteOrder().forEach((n,k)=>{if(k.startsWith('m:'))add(k.slice(2))});if(sbShownTrip()||sbTripDraft)sbTripMap().forEach((n,id)=>add(id));return out}
+ add(sbDetailId);sbRouteOrder().forEach((n,k)=>{if(k.startsWith('m:'))add(k.slice(2))});if(sbShownTrip()||sbTripDraft||sbMasterOpen())sbTripMap().forEach((n,id)=>add(id));return out}
 function sbMarkerFeature(m,visits,intendedIds,label){
  return{type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},
   properties:{id:m.id,cat:m.cat||'scheduled',visited:!!(visits[m.id]&&visits[m.id].date),intended:intendedIds.has(m.id),trip:sbTripMap().get(String(m.id))||0,
