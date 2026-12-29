@@ -88,3 +88,4 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.80: Edit route opens straight on the map with a list of stops to move or take off; Edit trip has the same list; Undo, Cancel and Save only.
 - V1.81: route name and colour always show below the stop list.
 - V1.82: the chosen route colour has a thick ring and a tick.
+- V1.83: new home page picture.
