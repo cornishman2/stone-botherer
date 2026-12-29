@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.74.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.75.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27123,7 +27123,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
                     ${SB_CATS.map(([k,label])=>`<label data-sb-cat-row="${k}" class="sb-cat-row sb-layer-${k}${sbCats[k]?' sb-cat-on':''}"><input type="checkbox" data-sb-cat-check="${k}" ${sbCats[k]?'checked':''} onchange="sbCatToggle('${k}',this.checked)">${sbCatIconSvg(k)}<span>${escapeHtml(label)}</span></label>`).join('')}
                 </div>
-                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button.</p>
+                <p class="text-xs text-gray-500 mt-1">Castles, abbeys, priories and cathedrals are Historic England Listed Buildings, labelled with their grade. One that is also a Scheduled Monument appears in both layers, so with both layers on the same place shows twice — so be it. Trig Points are Ordnance Survey pillars in England. A place on a trip or a saved route always shows on the maps. These tick boxes are the same switches as the buttons under the Map and Explore maps: tick a kind to show it in this list and on the map; untick it to hide it. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button.</p>
             </div>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Show</span>
@@ -28698,11 +28698,23 @@ function sbSmCard(name,link,scroll){sbCloseDetailKeep();sbDetailId=null;sbUserDe
  if(!sbPlaceDetailPanel(el,scroll!==false))return;
  if(leftFs)setTimeout(()=>{if(sbSmDetail&&!document.getElementById('sb-detail'))sbSmCard(sbSmDetail.name,sbSmDetail.link,true)},550)}
 const sbMarkerSig=new WeakMap();
+/* V1.75 (Laurence): a place on a trip or a saved route always shows,
+   whichever type buttons are on. */
+const sbPointMonument=new Map();
+function sbPlannedMonumentIds(){const ids=new Set();const open=sbOpenPlan();if(!open||!sbLoaded)return ids;
+ (open.master?sbOthers():[open]).forEach(p=>{
+  (p.targets||[]).forEach(t=>{if(t&&t.monumentId&&sbTripOf(t)>0)ids.add(String(t.monumentId))});
+  (p.tracks||[]).forEach(r=>{if(!r||!r.planned||r.deleted||r.isVisible===false)return;
+   (r.points||[]).forEach(q=>{if(q.place){if(q.place.startsWith('m:'))ids.add(q.place.slice(2));return}
+    const k=q.lat+','+q.lon;let id=sbPointMonument.get(k);
+    if(id===undefined){const n=sbNearest(q.lat,q.lon,null,1)[0];id=n&&sbDist(q.lat,q.lon,n.m.lat,n.m.lon)<=3?n.m.id:'';if(sbPointMonument.size>5000)sbPointMonument.clear();sbPointMonument.set(k,id)}
+    if(id)ids.add(String(id))})})});
+ return ids}
 function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{const m=id&&sbById.get(String(id));if(m&&!seen.has(m.id)){seen.add(m.id);out.push(m)}};
  /* V1.51: intended destination only changes appearance (amber star).
     It must not force a marker when its layer is off or outside the
     map area. Only the place whose details are open is forced. */
- add(sbDetailId);sbRouteOrder().forEach((n,k)=>{if(k.startsWith('m:'))add(k.slice(2))});if(sbShownTrip()||sbTripDraft||sbMasterOpen())sbTripMap().forEach((n,id)=>add(id));return out}
+ add(sbDetailId);sbPlannedMonumentIds().forEach(add);sbRouteOrder().forEach((n,k)=>{if(k.startsWith('m:'))add(k.slice(2))});if(sbShownTrip()||sbTripDraft||sbMasterOpen())sbTripMap().forEach((n,id)=>add(id));return out}
 function sbMarkerFeature(m,visits,intendedIds,label){
  return{type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},
   properties:{id:m.id,cat:m.cat||'scheduled',visited:!!(visits[m.id]&&visits[m.id].date),intended:intendedIds.has(m.id),trip:sbTripMap().get(String(m.id))||0,
