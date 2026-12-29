@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.70.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.71.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5741,7 +5741,7 @@ TOURS.places = { title: 'Your own places and plans', mins: 3, icon: 'fa-map-mark
     { page: 'Compass', target: () => tourVisible('#sb-add-place-btn'),
       text: "Tap Add a place. Drag the map to put the crosshair on the spot, tap Add a place here, then give it a name, type, notes and photo if you like, and tap Save place. It goes into your open plan." },
     { page: 'Places', setup: () => { sbScopePlanId = '__tour'; sbSearch = ''; sbExpanded.clear(); placesFilterExpanded = true; }, target: () => document.getElementById('sb-scope-select'),
-      text: "In Search and Filter, choose All plans to follow the map area, or choose one plan to see all of its places, wherever the map is." },
+      text: "In Search and Filter, choose a plan to see its places, wherever the map is, or choose Map area to follow the map." },
     { page: 'Places', setup: () => { sbScopePlanId = '__tour'; placesFilterExpanded = false; sbExpanded.clear(); sbExpanded.add('user:user:__tour:__tp1'); }, target: () => document.querySelector('[data-sb-card-id="user:__tour:__tp1"]'),
       text: "A place of your own is marked Your place. Open it to change its name, type and notes, add photos, mark it visited or make it a favourite." },
     { page: 'Places', setup: () => { sbScopePlanId = '__tour'; sbExpanded.add('user:user:__tour:__tp1'); }, target: () => document.querySelector('[data-sb-card-id="user:__tour:__tp1"] [onclick^="openInlinePlaceQr"]'),
@@ -6450,7 +6450,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-map-marker-alt"></i> Places Page</h3>
         <div class="text-sm text-gray-700 space-y-2">
-          <p><strong>Which places are listed.</strong> Open <strong>Search &amp; Filter</strong> and choose a <strong>Plan</strong>. <strong>All plans</strong> lists the places in the map area, for the layers turned on, and follows the Map or Explore map. One plan lists all its places, wherever the map is.</p>
+          <p><strong>Which places are listed.</strong> Open <strong>Search &amp; Filter</strong> and choose a <strong>Plan</strong>. The list opens on your open plan. <strong>Map area</strong> lists the places in the map area, for the layers turned on, and follows the Map or Explore map. One plan lists all its places, wherever the map is.</p>
           <p><strong>Search</strong> by name or grid reference looks anywhere in England. The layer tick boxes are the same switches as the buttons under the map. Tick <strong>Visited</strong> or <strong>Favourites</strong> to see those; both ticked shows either. Sort nearest first or A to Z.</p>
           <p><strong>Official places.</strong> Tap one to open it: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Route to here, Plan to visit and Nearest parking.</p>
           <p><strong>Your own places</strong> are marked Your place. Change the name, type and notes on the card. Show QR, Share and Delete are at the bottom. Delete removes it straight away.</p>
@@ -17226,7 +17226,7 @@ if (!openMap && placesFilter.mapId !== 'All') {
     const _last = maps.filter(m => m && !m.deleted && m.status !== 'Archived').sort((a, b) => (b.dateLastChanged || 0) - (a.dateLastChanged || 0))[0];
     noMapHtml = '<div class="bg-white p-5 rounded-xl shadow border-l-4 border-amber-400 mb-4">'
          + '<h3 class="text-xl font-bold text-amber-600 mb-2">No plan open</h3>'
-         + '<p class="text-gray-700 mb-3">Open a plan to see its places and to log new ones. To see places from every plan, open <strong>Search &amp; Filter</strong> above and choose <strong>All plans</strong>.</p>'
+         + '<p class="text-gray-700 mb-3">Open a plan to see its places and to log new ones. To see places from every plan, open <strong>Search &amp; Filter</strong> above and choose <strong>Map area</strong>.</p>'
          + (_last ? '<button type="button" onclick="handleMapAction(this)" data-action="open" data-id="' + _last.id + '" data-name="' + escapeHtml(_last.name || '') + '" class="w-full mb-2 inline-flex items-center justify-center px-3 py-3 rounded-xl bg-emerald-600 text-white text-base font-bold shadow"><i class="fas fa-folder-open mr-2"></i> Open ' + escapeHtml(_last.name || 'your plan') + '</button>' : '')
          + '<button type="button" onclick="currentPage=\'Home\';render();try{updateActiveNavButtons()}catch(e){}" class="w-full inline-flex items-center justify-center px-3 py-3 rounded-xl border-2 border-gray-800 text-gray-800 text-base font-bold"><i class="fas fa-home mr-2"></i> Go to Home</button>'
          + '</div>';
@@ -26689,10 +26689,15 @@ let sbMapArea=null;
 const sbChecks={visited:false,favourites:false};
 /* V1.56 (Laurence): All plans (the list follows the map area) or one plan
    (all that plan's places, wherever the map is). */
-let sbScopePlanId='all';
+/* V1.71 (Laurence): Places opens on the open plan, so exploring elsewhere
+   does not change the list. 'all' is the map area; an empty or missing
+   open plan shows the map area too. */
+let sbScopePlanId='open';
+function sbPlanHasPlaces(p){return !!(p&&(p.targets||[]).some(t=>t&&!t.deleted&&(t.monumentId?sbIsIntended(t):!!parseLatLonStr(t.coordinates))))}
 function sbScopePlan(){if(sbScopePlanId==='all')return null;
- const p=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));if(!p)sbScopePlanId='all';return p||null}
-function sbScopeChange(v){sbScopePlanId=v;sbScopeTrip=0;render()}
+ if(sbScopePlanId==='open'){const o=sbOpenPlan();return sbPlanHasPlaces(o)?o:null}
+ const p=sbMapList().find(m=>String(m.id)===String(sbScopePlanId));if(!p){sbScopePlanId='open';return sbScopePlan()}return p}
+function sbScopeChange(v){const o=sbOpenPlan();sbScopePlanId=o&&String(o.id)===String(v)?'open':v;sbScopeTrip=0;render()}
 function sbTripPlan(){return sbScopePlan()||sbOpenPlan()}
 function sbScopeTripNow(){if(!sbScopeTrip||sbSearch.trim())return 0;return sbTripGroups(sbTripPlan()).includes(sbScopeTrip)?sbScopeTrip:0}
 const sbCats={scheduled:true,castle:true,abbey:true,cathedral:true,trig:true};
@@ -26813,7 +26818,7 @@ function sbMonumentFilterFn(visits,favs){
   return !!((sbChecks.visited&&visits[m.id]&&visits[m.id].date)||(sbChecks.favourites&&favs[m.id]))}}
 function sbCheckToggle(key,on){sbChecks[key]=!!on;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
-function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='all';sbScopeTrip=0;
+function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='open';sbScopeTrip=0;
  sbChecks.visited=sbChecks.favourites=false;
  sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
 function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
@@ -27045,10 +27050,10 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
    else rows.sort((a,b)=>a.name.localeCompare(b.name));
    rows=rows.slice(0,100)}
   else{if(scope){const ids=new Set((scope.targets||[]).filter(t=>sbIsIntended(t)&&t.monumentId&&(!trip||sbTripOf(t)===trip)).map(t=>String(t.monumentId)));
-    /* a chosen trip lists all its places, whichever layers are on */
+    /* a plan or trip lists all its planned places, whichever layers are on */
     const anyBox=sbChecks.visited||sbChecks.favourites;
     const tripOk=m=>!anyBox||(sbChecks.visited&&!!(visits[m.id]&&visits[m.id].date))||(sbChecks.favourites&&!!favs[m.id]);
-    rows=[...ids].map(id=>sbById.get(id)).filter(m=>m&&(trip?tripOk(m):filterFn(m)))}
+    rows=[...ids].map(id=>sbById.get(id)).filter(m=>m&&tripOk(m))}
    else rows=sbPlacesInMapArea(filterFn);
    total=rows.length;
    if(sbSort==='nearest')rows.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
@@ -27061,7 +27066,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
  if(sbSort==='nearest')items.sort((a,b)=>sbDist(centre.lat,centre.lon,a.lat,a.lon)-sbDist(centre.lat,centre.lon,b.lat,b.lon));
  else items.sort((a,b)=>a.name.localeCompare(b.name));
  if(!scope)items=items.slice(0,100);
- const active=!!(sbSearch||trip||sbScopePlanId!=='all'||sbChecks.visited||sbChecks.favourites||!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig);
+ const active=!!(sbSearch||trip||sbScopePlanId!=='open'||sbChecks.visited||sbChecks.favourites||(!scope&&(!sbCats.scheduled||!sbCats.castle||!sbCats.abbey||!sbCats.cathedral||!sbCats.trig)));
  const listHeading=(q?SB().placeWord:trip?SB().placeWord+(trip<0?' you want to visit':' on Trip '+trip):scope?SB().placeWord+' in '+(scope.name||'Unnamed plan'):SB().placeWord+' in the map area')+' ('+items.length.toLocaleString('en-GB')+' of '+(total+userTotal).toLocaleString('en-GB')+')';
  const emptyMsg=active?'No '+SB().placeWord.toLowerCase()+' match the current filter.':'Loading the '+SB().placeWord.toLowerCase()+' list…';
  const filterBarHtml=`
@@ -27085,8 +27090,8 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1" for="sb-scope-select">Plan</label>
                 <select id="sb-scope-select" onchange="sbScopeChange(this.value)" class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    <option value="all" ${sbScopePlanId==='all'?'selected':''}>All plans</option>
-                    ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${String(sbScopePlanId)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
+                    <option value="all" ${sbScopePlan()?'':'selected'}>Map area</option>
+                    ${sbMapList().map(pl=>`<option value="${escapeHtml(String(pl.id))}" ${sbScopePlan()&&String(sbScopePlan().id)===String(pl.id)?'selected':''}>${escapeHtml(pl.name||'Unnamed plan')}${pl.status==='Open'?' (open plan)':''}</option>`).join('')}
                 </select>
             </div>
             ${sbTripGroups(sbTripPlan()).length?`<div>
@@ -27096,7 +27101,7 @@ function sbMonumentsHtml(){const pos=sbPos();const visits=sbVisits();const favs=
                     ${sbTripGroups(sbTripPlan()).map(n=>`<option value="${n}" ${sbScopeTripNow()===n?'selected':''}>${sbTripName(n)}</option>`).join('')}
                 </select>
             </div>`:''}
-            <p class="text-xs text-gray-500">With All plans, this list shows the places in the map area, for the layers turned on, and follows the Map or Explore map as you move it. Choose one plan to see all of its places, wherever the map is. Searching by name or grid reference looks anywhere in England.</p>
+            <p class="text-xs text-gray-500">This list opens on your open plan. With Map area, it shows the places in the map area from all your plans, for the layers turned on, and follows the Map or Explore map as you move it. Choose a plan to see your places and planned places in it, wherever the map is. Searching by name or grid reference looks anywhere in England.</p>
             <div>
                 <span class="block text-xs font-semibold text-gray-600 mb-1">Places</span>
                 <div style="display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box">
