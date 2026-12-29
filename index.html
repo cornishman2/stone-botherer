@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.87.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.88.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -16136,7 +16136,7 @@ function handlePlaceAction(element) {
 // save as ZIP, Recently deleted (30 days), search, sort and storage used.
 // =====================================================================
 let mapLibQuery = '', mapMenuOpenId = null, mapMenuMode = '', mapLibNewFolderOpen = false;
-let mapLibSort = (() => { try { return localStorage.getItem('stonebotherer_map_sort') || 'used'; } catch (e) { return 'used'; } })();
+let mapLibSort = 'used';
 const MAP_BIN_KEY = 'stonebotherer_map_bin_v1', MAP_BIN_DAYS = 30;
 function mapLibSetSort(v) { mapLibSort = v; try { localStorage.setItem('stonebotherer_map_sort', v); } catch (e) {} render(); }
 function mapFolderNames() {
@@ -16404,31 +16404,13 @@ function mapMenuHtml(map) {
     }
     return `<div onclick="event.stopPropagation()" style="margin-top:12px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">${moreHead}<div style="margin-top:10px;">${body}</div></div>`;
 }
-/** Home: search, sort, folders, archive and Recently deleted. */
+/** Home: folders, archive, Create new folder and Recently deleted. Plans list last used first. */
 function renderMapLibraryHtml(activeMaps, archivedMaps, openMap) {
     const card = m => renderMapCard(m, false);
-    const q = mapLibQuery.trim();
     setTimeout(() => mapSizeCompute(maps.filter(m => m && m.status !== 'Open').concat(openMap ? [openMap] : [])), 50);
-    const toolbar = activeMaps.length + archivedMaps.length <= 5 ? '' : `
-    <div class="mb-3" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="relative"><i class="fas fa-search" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#6b7280;font-size:18px;"></i>
-            <input id="map-lib-search" type="search" value="${escapeHtml(mapLibQuery)}" oninput="mapLibSearchInput(this)" placeholder="Search plans"
-                   class="w-full bg-white" style="padding:0 16px 0 46px;height:58px;border:2px solid #111;border-radius:14px;font-size:18px;"></div>
-        <select onchange="mapLibSetSort(this.value)" class="w-full bg-white" style="height:58px;padding:0 16px;border:2px solid #111;border-radius:14px;font-size:18px;" title="Sort">
-            <option value="used" ${mapLibSort === 'used' ? 'selected' : ''}>Sort by: last used</option>
-            <option value="name" ${mapLibSort === 'name' ? 'selected' : ''}>Sort by: name</option>
-            <option value="new" ${mapLibSort === 'new' ? 'selected' : ''}>Sort by: newest</option></select>
-        <button type="button" onclick="mapLibNewFolderOpen=!mapLibNewFolderOpen;render()" class="w-full font-bold" style="height:58px;border:2px solid #111;border-radius:14px;background:#fffbeb;color:#b45309;font-size:18px;"><i class="fas fa-folder-plus" style="margin-right:8px;"></i>Create new folder</button>
-    </div>
-    ${mapLibNewFolderOpen ? `<div class="flex gap-2 mb-3"><input id="map-lib-new-folder" type="text" placeholder="Folder name, e.g. Cornwall 2026" class="flex-1 border border-gray-300 rounded-lg p-2 text-sm">
-        <button type="button" onclick="mapFolderCreate()" class="rounded-lg text-white font-bold px-4" style="background:#b45309;">Make</button></div>` : ''}`;
-    if (q) {
-        const hits = mapLibSorted(activeMaps.concat(archivedMaps).filter(m => mapMatches(m, q)));
-        return toolbar + `<div class="text-sm text-gray-600 mb-2">${hits.length} map${hits.length === 1 ? '' : 's'} found</div><div class="space-y-4 mb-8">${hits.map(card).join('') || buildEmptyStateHtml('fa-search', 'Nothing found', 'Try another word.')}</div>`;
-    }
     const folders = mapFolderNames();
     const loose = mapLibSorted(activeMaps.filter(m => !m.folder || !folders.includes(m.folder)));
-    let html = toolbar;
+    let html = '';
     folders.forEach(f => {
         const inF = mapLibSorted(activeMaps.filter(m => m.folder === f)), open = mapFolderIsOpen(f), key = mapFolderKey(f);
         const editing = mapMenuOpenId === 'folder:' + f;
@@ -16456,6 +16438,10 @@ function renderMapLibraryHtml(activeMaps, archivedMaps, openMap) {
                 <span class="text-sm text-gray-600">${archivedMaps.length}</span><i class="fas ${open ? 'fa-chevron-up' : 'fa-chevron-down'} text-gray-400"></i></div>
             ${open ? `<div class="space-y-4 px-2 pb-3">${mapLibSorted(archivedMaps).map(card).join('')}</div>` : ''}</div>`;
     }
+    // V1.88: Create new folder sits just above Recently deleted
+    html += `<button type="button" onclick="mapLibNewFolderOpen=!mapLibNewFolderOpen;render()" class="w-full font-bold mb-3" style="height:58px;border:2px solid #111;border-radius:14px;background:#fffbeb;color:#b45309;font-size:18px;"><i class="fas fa-folder-plus" style="margin-right:8px;"></i>Create new folder</button>
+    ${mapLibNewFolderOpen ? `<div class="flex gap-2 mb-3"><input id="map-lib-new-folder" type="text" placeholder="Folder name, e.g. Cornwall 2026" class="flex-1 border border-gray-300 rounded-lg p-2 text-sm">
+        <button type="button" onclick="mapFolderCreate()" class="rounded-lg text-white font-bold px-4" style="background:#b45309;">Make</button></div>` : ''}`;
     const bin = mapBin();
     if (bin.length) {
         const open = mapFolderIsOpen('__bin');
