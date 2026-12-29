@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.81.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.82.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -27694,7 +27694,8 @@ function sbListSync(){try{
     +sbListButton(`sbStopMove(${k},1)`,'fa-arrow-down','Move '+escapeHtml(name)+' down',k===stops.length-1||!s.at)
     +sbListButton(`sbStopRemove(${k})`,'fa-times','Take off '+escapeHtml(name)))}).join('');
   foot=`<div class="mt-2 pt-3" style="border-top:2px solid #9ca3af;"><input type="text" aria-label="Route name" value="${escapeHtml(route.name)}" oninput="sbDesignName(this.value)" class="block w-full border border-gray-300 rounded-md p-2 text-sm">
-    <div class="flex flex-wrap gap-2 mt-2">${SB_ROUTE_SWATCHES.map(c=>`<button type="button" aria-label="Colour ${c}" onclick="sbDesignColour('${c}')" class="rounded-full" style="width:36px;height:36px;background:${c};border:3px solid ${String(route.color).toLowerCase()===c.toLowerCase()?'#f59e0b':'#ffffff'};box-shadow:0 0 0 1px #9ca3af;"></button>`).join('')}</div></div>`}
+    <div class="flex flex-wrap items-center gap-3 mt-3 mb-1">${SB_ROUTE_SWATCHES.map(c=>{const on=String(route.color).toLowerCase()===c.toLowerCase(),size=on?46:36;
+     return `<button type="button" aria-label="Colour ${c}" aria-pressed="${on}" onclick="sbDesignColour('${c}')" class="rounded-full flex-none inline-flex items-center justify-center" style="width:${size}px;height:${size}px;background:${c};${on?'border:3px solid #ffffff !important;outline:5px solid #111827;outline-offset:0;':''}font-size:22px;color:${getContrastIconColor(c)};">${on?'<i class="fas fa-check" aria-hidden="true"></i>':''}</button>`}).join('')}</div></div>`}
  else rows=[...trip.items.values()].map((x,n)=>sbListRow('★',x.name,sbListButton(`sbDraftRemove(${n})`,'fa-times','Take off '+escapeHtml(x.name)))).join('');
  el.innerHTML=(rows||'<p class="text-sm text-gray-600">No places yet. Tap one on the map.</p>')+foot}catch(e){console.warn('[stop list]',e)}}
 function sbEditRoute(id){const open=sbOpenPlan();
