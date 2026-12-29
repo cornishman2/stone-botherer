@@ -1514,7 +1514,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.77.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.78.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -18124,13 +18124,14 @@ function updateMapLibreOverlay(parsedCoords, drawRoutes, userCoord, invZoom, pin
     });
 
     const placeGeoJSON = { type: 'FeatureCollection', features: placeFeatures };
+    const nameGeoJSON = { type: 'FeatureCollection', features: placeFeatures.concat(typeof sbMasterNameFeatures === 'function' ? sbMasterNameFeatures() : []) };
 
     if (_mlMap.getSource('stone-botherer-places')) {
         _mlMap.getSource('stone-botherer-places').setData(placeGeoJSON);
-        if (_mlMap.getSource('stone-botherer-place-names')) _mlMap.getSource('stone-botherer-place-names').setData(placeGeoJSON);
+        if (_mlMap.getSource('stone-botherer-place-names')) _mlMap.getSource('stone-botherer-place-names').setData(nameGeoJSON);
     } else {
         _mlMap.addSource('stone-botherer-places', { type: 'geojson', data: placeGeoJSON });
-        _mlMap.addSource('stone-botherer-place-names', { type: 'geojson', data: placeGeoJSON });
+        _mlMap.addSource('stone-botherer-place-names', { type: 'geojson', data: nameGeoJSON });
 
         // Place icons (canvas-generated images with category colour + status ring)
         _mlMap.addLayer({
@@ -18150,7 +18151,7 @@ function updateMapLibreOverlay(parsedCoords, drawRoutes, userCoord, invZoom, pin
             type: 'symbol',
             source: 'stone-botherer-place-names',
             layout: {
-                'text-field': ['get', 'label'],
+                'text-field': ['step', ['zoom'], ['case', ['==', ['get', 'master'], 1], '', ['get', 'label']], 11, ['get', 'label']],
                 'text-font': MAP_LABEL_FONT,
                 'text-size': 12,
                 'text-anchor': 'left',
@@ -27954,9 +27955,23 @@ function sbDrawMaster(ctx,mp){ctx.save();const seen=[];
    ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#ffffff';ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=routeDisplayColor(line)||'#15803d';ctx.stroke()});
   seen.push({p,c,r})});
  ctx.restore();return seen}
+const sbPinCanvas=new Map();
+function sbPlacePin(t){const fav=!!(t.isFavourite||t.favourite);
+ const stroke={'not visited':'#22c55e','visited':'#1f2937','to return':'#eab308','avoid':'#ef4444'}[String(t.status||'not visited').toLowerCase()]||'#22c55e';
+ const icon=getPlaceTypeIcon(t.type),fill=getPlaceCategoryColor(t.type),size=fav?36:28,key=[icon,fill,stroke,size].join();
+ let cv=sbPinCanvas.get(key);if(cv)return cv;
+ cv=document.createElement('canvas');cv.width=cv.height=size;
+ cv.getContext('2d').putImageData(generatePlacePinImage(fill,stroke,FA_UNICODE[icon]||FA_UNICODE['fa-map-pin'],size,fav),0,0);
+ if(!document.fonts||document.fonts.check('900 12px "Font Awesome 6 Free"'))sbPinCanvas.set(key,cv);
+ return cv}
+function sbMasterNameFeatures(){const out=[];if(!sbMasterOpen()||!sbLoaded)return out;
+ sbOthers().forEach(p=>sbPlanContent(p).places.forEach(x=>{if(x.m)return;
+  out.push({type:'Feature',properties:{id:x.t.id,label:sbLabelName(x.name),imageId:'',master:1},geometry:{type:'Point',coordinates:[x.c.lon,x.c.lat]}})}));
+ return out}
 function sbDrawMasterTop(ctx,mp,seen){ctx.save();
  seen.forEach(({c,p,r})=>{c.places.forEach(x=>{if(x.m)return;const v=mp.project([x.c.lon,x.c.lat]);
-   ctx.beginPath();ctx.arc(v.x,v.y,7,0,Math.PI*2);ctx.fillStyle=x.t.status==='Visited'?'#16a34a':'#1d4ed8';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.stroke()});
+   const pin=sbPlacePin(x.t);ctx.drawImage(pin,v.x-pin.width/2,v.y-pin.height/2);
+   const trip=sbTripOf(x.t);if(trip>0)sbTripBadge(ctx,v.x+pin.width*0.4,v.y-pin.height*0.4,trip)});
   const name=p.name||'Unnamed plan';ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';
   ctx.lineWidth=4;ctx.strokeStyle='#ffffff';ctx.strokeText(name,r.x,r.y-3);ctx.fillStyle='#4c1d95';ctx.fillText(name,r.x,r.y-3)});
  ctx.restore()}
@@ -28640,7 +28655,7 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
       reached by zoom 8 and constant below. Red areas keep 11.5 gate. */
    if(!mp.getLayer('sb-monuments'))mp.addLayer({id:'sb-monuments',type:'circle',source:'sb-monuments',minzoom:0,layout:{visibility:sbVis},paint:{'circle-radius':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,6.5,8,6.5,10,9,12,11,15,12],['interpolate',['linear'],['zoom'],0,3.5,8,3.5,10,5.5,12,7,15,8]],'circle-color':['case',['all',['get','intended'],['get','visited']],'#16a34a',['get','intended'],'#f59e0b',['get','visited'],'#16a34a','#374151'],'circle-stroke-color':['case',['all',['get','intended'],['get','visited']],'#f59e0b',['get','intended'],'#92400e','#ffffff'],'circle-stroke-width':['case',['get','intended'],['interpolate',['linear'],['zoom'],0,2,8,2,10,3,12,4],['interpolate',['linear'],['zoom'],0,1,8,1,10,1.4,12,2]]}});
    if(!mp.getLayer('sb-monuments-star'))mp.addLayer({id:'sb-monuments-star',type:'symbol',source:'sb-monuments',minzoom:0,filter:['==',['get','intended'],true],layout:{visibility:sbVis,'text-field':['case',['<',['get','trip'],0],'★',['to-string',['get','trip']]],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,9,8,9,10,11,12,13],'text-anchor':'center','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['get','visited'],'#ffffff','#451a03']}});
-   if(!mp.getLayer('sb-monuments-labels'))mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:0,filter:['!=',['get','label'],''],layout:{visibility:sbLabVis,'text-field':['get','label'],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,10,9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})
+   if(!mp.getLayer('sb-monuments-labels'))mp.addLayer({id:'sb-monuments-labels',type:'symbol',source:'sb-monuments',minzoom:0,layout:{visibility:sbLabVis,'text-field':['step',['zoom'],['get','label'],SB_ICON_ZOOM,['get','name']],'text-font':(typeof MAP_LABEL_FONT!=='undefined'?MAP_LABEL_FONT:['Noto Sans Regular']),'text-size':['interpolate',['linear'],['zoom'],0,10,9,10,11,12],'text-anchor':'left','text-offset':[1.5,0],'text-max-width':12,'text-allow-overlap':false,'text-optional':true,'symbol-sort-key':['get','sort']},paint:{'text-color':'#451a03','text-halo-color':'#ffffff','text-halo-width':2}})
   ['sb-monuments','sb-monuments-star','sb-monuments-labels'].forEach(id=>{try{if(mp.getLayer(id)){if(mp.setLayerZoomRange)mp.setLayerZoomRange(id,0,24);mp.setLayoutProperty(id,'visibility',id==='sb-monuments-labels'?sbLabVis:sbVis);if(mp.moveLayer)mp.moveLayer(id)}}catch(e){}});
   /* V1.41.3: apply the minimum-size floor to layers an earlier version
      left in this map too, not only to freshly added layers. */
@@ -28742,7 +28757,7 @@ function sbForcedMonuments(){const out=[];const seen=new Set();const add=id=>{co
 function sbMarkerFeature(m,visits,intendedIds,label){
  return{type:'Feature',geometry:{type:'Point',coordinates:[m.lon,m.lat]},
   properties:{id:m.id,cat:m.cat||'scheduled',visited:!!(visits[m.id]&&visits[m.id].date),intended:intendedIds.has(m.id),trip:sbTripMap().get(String(m.id))||0,
-   label:label||'',sort:intendedIds.has(m.id)?0:1}}}
+   label:label||'',name:sbLabelName(sbPopupName(m.name,m.id)),sort:intendedIds.has(m.id)?0:1}}}
 /* V1.27: features for the one monument marker. Intended destinations in
    the open plan come first and are the only ones labelled, capped at the
    40 nearest the map centre so labels cannot explode; every other

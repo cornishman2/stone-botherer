@@ -83,3 +83,4 @@ V1.46: Monuments tab renamed Places (list, headings, counts, Search & Filter, He
 - V1.76: Master plan step 2: add places with no plan; move them into a plan.
 
 - V1.77: the Master plan opens whenever no other plan is open.
+- V1.78: every mark is named from town level; places on the Master map have their own icons and names.
