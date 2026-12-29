@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.90.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.91.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -11217,6 +11217,17 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', () => flushMapsSave());
 
 /** Called once at start-up: use the newest saved copy of the maps. */
+/* The demo plan is gone for good: an untouched one already on the phone goes to
+   Recently deleted. One with your own places in it is left alone. */
+function sbRemoveDemo() {
+    (Array.isArray(maps) ? maps : []).filter(m => m && m.isDemo && (m.targets || []).every(t => !t || /^[pl]\d+$/.test(String(t.id)))).forEach(m => {
+        const folder = m.folder, was = m.status;
+        delete m.demoPhotos; delete m.demoPlaceDefs; delete m.demoFindDefs; delete m.demoRouteOffsets; delete m.demoPending;
+        m.isDemo = false; m.status = 'Active';
+        if (!mapMoveToBin(m.id)) { m.isDemo = true; m.status = was; return; }
+        if (folder === 'Demo' && !maps.some(x => x.folder === folder)) mapFolderSaveList(mapFolderNames().filter(f => f !== folder));
+    });
+}
 async function loadMapsFromDataDbAtStartup() {
     const waited = localStorage.getItem('stonebothererMapsInIdb') === '1';
     let readFailed = false;
@@ -11242,6 +11253,7 @@ async function loadMapsFromDataDbAtStartup() {
     }
     _mapsIdbReady = true;
     try { journeysEnsureMaps(); } catch (_) {}
+    if (!readFailed) { try { sbRemoveDemo(); sbMasterSync(); } catch (e) { console.warn('[demo]', e); } }
     // V1.87: a new user starts with the Master plan ready, not an empty starter plan
     if (!readFailed && Array.isArray(maps) && !maps.length) { try { sbMasterEnsure(true); sbMasterSync(); } catch (e) { console.warn('[master at start]', e); } }
     try { localStorage.removeItem('stonebothererFavourites'); } catch (_) {}   // old, no longer used
