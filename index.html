@@ -512,6 +512,7 @@ return maplibregl$1;
       background: rgba(255,255,255,0.97); border: 2px solid #15803d; border-radius: 14px;
       box-shadow: 0 3px 14px rgba(0,0,0,0.28); }
   :is(#planned-route-toolbar,#trip-toolbar).prt-attached { margin: 6px; }
+  body.sb-designing #sb-add-place-btn { display: none; }
   :is(#planned-route-toolbar,#trip-toolbar).prt-fullscreen { position: fixed; left: 6px; right: 6px;
       bottom: calc(66px + env(safe-area-inset-bottom)); max-width: 640px;
       margin-inline: auto; z-index: 49; }
@@ -1514,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.79.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.80.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5807,7 +5808,7 @@ TOURS.routes = { title: 'Routes', mins: 3, icon: 'fa-draw-polygon', steps: [
     { page: 'Compass', target: () => document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'),
       text: "Tap Tidy to take out any GPS jumps afterwards. Gaps are shown as dashed lines. If you don't like the result, tap Undo tidy." },
     { page: 'Compass', target: () => { const t = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); const r = t && (t.closest('.border-b') || t.parentElement.parentElement); return r ? (r.querySelector('button[onclick*="Route"][title*="dit"]') || r.querySelector('.fa-pen') && r.querySelector('.fa-pen').closest('button') || r) : null; },
-      text: "On a planned route, Edit route lets you change the route points on the map, and its name and colour. A journey keeps its travelled line, so here Edit name and colour changes only those. The bin deletes it." }
+      text: "On a planned route, Edit route opens it on the map with its stops listed underneath. Move them, take them off, or tap a place to add it, then save. A journey keeps its travelled line, so here Edit name and colour changes only those. The bin deletes it." }
 ] };
 TOURS.pocket = { title: 'Pocket lock', mins: 2, icon: 'fa-lock', steps: [
     { text: "Pocket lock stops your phone pressing buttons by itself in a pocket or bag, while Daze Out keeps saving your journey. It also keeps the screen awake, so the phone can't pause Daze Out." },
@@ -6408,7 +6409,7 @@ function renderHelpPage() {
         <hr class="border-t border-gray-100 my-3">
         <p class="text-sm font-bold text-gray-700 mb-1">Routes and journeys</p>
         <div class="text-sm text-gray-700 space-y-1 mb-3">
-          <div>To plan a route before you go, open <strong>Routes</strong>, expand <strong>Plan a route</strong>, tap <strong>Design planned route</strong>, then tap the map for the first position, then tap more points. Straight lines join them; tap a point or a middle <strong>+</strong> splitter to select it — it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected — then drag a point to move it or drag a splitter to bend a line. The toolbar is attached under the map on the normal screen, and along the bottom of the map in full screen; tap its points-and-distance button to hide or show the tools. Save puts the planned route in that plan. It is not a journey. To change it later, expand its card in <strong>Routes</strong> and tap <strong>Edit route</strong>: that lets you edit the route points on the map, and change its name and colour. A journey keeps the line as travelled; its <strong>Edit name and colour</strong> button changes only those.</div>
+          <div>To plan a route before you go, open <strong>Routes</strong>, expand <strong>Plan a route</strong>, tap <strong>Design planned route</strong>, then tap the map for the first position, then tap more points. Straight lines join them; tap a point or a middle <strong>+</strong> splitter to select it — it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected — then drag a point to move it or drag a splitter to bend a line. Undo, Cancel and Save are under the map on the normal screen, with the list of stops below them; in full screen they are along the bottom of the map. Save puts the planned route in that plan. It is not a journey. To change it later, expand its card in <strong>Routes</strong> and tap <strong>Edit route</strong>: that opens it on the map, with its stops listed underneath. A journey keeps the line as travelled; its <strong>Edit name and colour</strong> button changes only those.</div>
           <div>Open <strong>Journeys</strong>, expand <strong>Record a journey</strong> and tap <strong>Record journey</strong>. Set a name and optionally pick a colour. To change its colour later, tap its <i class="fas fa-pen"></i> in the Journeys list.</div>
           <div>Tap <strong>Stop recording</strong> to finish.</div>
           <div>Journeys are also recorded automatically while you travel with Daze Out open, unless you are recording a journey yourself. If you refresh Daze Out while an automatic journey is recording and you are still moving, the same journey carries on. Starting to record a journey yourself finishes the automatic journey first, so the two never merge. To end an automatic journey yourself, tap <strong>Finish journey now</strong> in More → Settings → Journeys or in Record a journey, or hold the Finish journey button on the pocket lock for 3 seconds. Otherwise it ends by itself after about 5 minutes without moving, and is then saved. A short walk on its own is kept from about 200 metres and 3 minutes, so a walk into the village is saved even though it is under a kilometre. Each finished journey appears in a map's Journeys panel. It goes into the open plan when it starts near that plan, otherwise into a recent nearby journey plan from the same outing, otherwise into a new plan named for the place and date.</div>
@@ -6437,9 +6438,9 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-star"></i> Trips</h3>
         <div class="text-sm text-gray-700 space-y-2">
-          <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. If it is on that trip’s route, the app asks whether to take it off the route too. To make a trip, open Trips on the Map page, tap New trip, tap the places, then Save. Each trip has Edit trip, Plan route and Delete trip. Saving a trip’s route does the reverse: places added join the trip (not the start or finish), places taken off become Want to visit, and one on another trip is moved only if you agree. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
+          <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place is on one trip at a time; choose another number to move it. If it is on that trip’s route, the app asks whether to take it off the route too. To make a trip, open Trips on the Map page, tap New trip, tap the places, then Save. The places are listed under the map; ✕ takes one off. Each trip has Edit trip, Plan route and Delete trip. Saving a trip’s route does the reverse: places added join the trip (not the start or finish), places taken off become Want to visit, and one on another trip is moved only if you agree. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
-          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card, tap Edit, then Edit route points on map. Tap a place on the line to take it off (bends either side of it go too). Tap a place that is not on the line to add it to the nearest section, between the start and finish, or tap that section’s + first to choose. To change the start or finish, take it off and tap the new one, or drag it. Undo reverses a change. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card and tap Edit route. Its stops are listed under the map: the arrows move a stop up or down, and ✕ takes it off. Tap a place on the map to add it between the nearest stops. Drag + to bend a line. Name and colour are below the list. Undo reverses a change, and nothing is kept until you Save. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -20424,9 +20425,7 @@ function scrollPlannedRouteDesignIntoView(behavior, onlyIfNeeded) {
     if (onlyIfNeeded && top >= availableTop - 2 && bottom <= availableBottom + 2) return true;
     const availableHeight = availableBottom - availableTop;
     const blockHeight = bottom - top;
-    const desiredTop = blockHeight <= availableHeight
-        ? availableTop + (availableHeight - blockHeight) / 2
-        : availableTop;
+    const desiredTop = availableTop;   // V1.80: as high as possible, so the stop list shows below
     const delta = top - desiredTop;
     if (Math.abs(delta) < 2) return true;
     window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: behavior || 'smooth' });
@@ -20474,7 +20473,7 @@ function startPlannedRouteDesign(routeId, forTrip) {
         destinationName: '',
         selected: -1,
         selectedSplitter: -1,
-        selectionStatus: route ? 'Tap a place to take it off, or another to add it.' : 'Tap the map for the first position.',
+        selectionStatus: route ? 'Tap a place on the map to add it.' : 'Tap the map for the first position.',
         undo: [],
         wasLocked: !!mapLocked,
         toolbarCollapsed: false
@@ -20514,7 +20513,7 @@ function startPlannedRouteDesign(routeId, forTrip) {
         }, 150);
         showMessage('Tap your start, or use my position. Then tap the Trip ' + trip + ' places in order. To return, tap the start again.', 'info');
     } else
-    showMessage(route ? 'Tap a place on the line to take it off. Tap another place to add it. Drag + to bend the line.' : 'Tap the map for the first position. Nothing is inherited from another plan or place.', 'info');
+    showMessage(route ? 'Tap a place to add it. Use the list to move or take off stops. Drag + to bend the line.' : 'Tap the map for the first position. Nothing is inherited from another plan or place.', 'info');
 }
 function endPlannedRouteDesign() {
     const wasLocked = plannedRouteDesign && plannedRouteDesign.wasLocked;
@@ -20572,6 +20571,8 @@ function savePlannedRouteDesign() {
     route.planned = true;
     route.recordedTimes = false;
     route.isRecording = false;
+    points.slice(1, -1).forEach(p => { const t = String(p.place || '').startsWith('u:') && (map.targets || []).find(t => 'u:' + t.id === p.place);
+        if (t && t.routeEnd) { delete t.routeEnd; delete t.autoName; } });
     const madeEnds = sbSyncRouteEnds(map, route);
     const tripSync = sbSyncTripWithRoute(map, route, before);
     map.dateLastChanged = Date.now();
@@ -20714,10 +20715,7 @@ function plannedRouteDesignControlsHtml(compact) {
             '<button type="button" onclick="' + onclick + '" class="prt-tool" title="' + title + '" aria-label="' + title + '">'
             + '<i class="fas ' + icon + '" aria-hidden="true"></i><span>' + label + '</span></button>';
         return tool('undoPlannedRouteDesign()', 'fa-undo', 'Undo', 'Undo last change')
-            + tool('removeLastPlannedRoutePoint()', 'fa-backspace', 'Last', 'Remove last point')
-            + tool('removeSelectedPlannedRoutePoint()', 'fa-map-pin', 'Point', 'Remove selected point')
-            + tool('clearPlannedRouteDesign()', 'fa-trash-alt', 'Clear', 'Clear all points')
-            + tool('cancelPlannedRouteDesign()', 'fa-times', 'Cancel', 'Cancel designing');
+            + tool('cancelPlannedRouteDesign()', 'fa-times', 'Cancel', 'Cancel without saving');
     }
     const btn = 'px-2 py-2 rounded-lg text-sm font-bold border border-gray-300 bg-white text-gray-800';
     return '<div class="flex flex-wrap gap-2">'
@@ -20745,7 +20743,7 @@ function syncPlannedRouteDesignToolbar() {
     const show = !!plannedRouteDesign
         && (typeof currentPage === 'undefined' || currentPage === 'Compass')
         && !(typeof qlPanelOpen !== 'undefined' && qlPanelOpen);
-    if (!show) { if (el) el.remove(); return; }
+    if (!show) { if (el) el.remove(); sbListSync(); return; }
     const fullscreen = typeof isMapFullscreen !== 'undefined' && isMapFullscreen;
     // V2.038: in full screen the toolbar is a fixed child of <body>,
     // never a child of the map container. Moving it in and out of the
@@ -20777,6 +20775,8 @@ function syncPlannedRouteDesignToolbar() {
         + '<button type="button" onclick="savePlannedRouteDesign()" class="prt-save planned-route-save-btn" '
         + 'title="Save planned route" aria-label="Save planned route"' + ((!plannedRouteDesign.points.length || n < 2) ? ' disabled' : '') + '>'
         + '<i class="fas fa-save" aria-hidden="true"></i><span>Save</span></button>';
+    el.querySelector('.prt-save').style.gridColumn = 'span 1';
+    sbListSync();
 }
 function plannedRouteDesignOverlayHtml() {
     return '';   // V1.972: no panel over the map; see syncPlannedRouteDesignToolbar()
@@ -21477,7 +21477,7 @@ function renderRoutesPanel(openMap) {
                                 </div>
                     <div class="route-card-editrow">
                         <button type="button"
-                                onclick="expandedRouteEditId='${route.id}';refreshCompassPanels()"
+                                onclick="${canEditRoutePoints ? `sbEditRoute('${route.id}')` : `expandedRouteEditId='${route.id}';refreshCompassPanels()`}"
                                 class="bg-slate-700 text-white hover:bg-slate-800"
                                 title="${canEditRoutePoints ? 'Edit route points, name and colour' : 'Edit journey name and colour'}">
                             <i class="fas fa-pen mr-1"></i>${canEditRoutePoints ? 'Edit route' : 'Edit name and colour'}</button>
@@ -27634,7 +27634,7 @@ function sbRouteStops(plan,route){const pts=route.points||[];const out=[];let co
   else if(order&&key&&order.has(key)&&!(back&&!p.place))mark=String(order.get(key));
   else if(last)mark='End';
   else mark=route.trip?'•':String(++count);
-  out.push({mark,at})});
+  out.push({mark,at,i})});
  return out}
 function sbRouteStopsHtml(plan,route){try{
  const visits=sbVisits();
@@ -27652,18 +27652,56 @@ function sbRouteStopsHtml(plan,route){try{
 function sbArrowsNow(){try{if(typeof _mlMap!=='undefined'&&_mlMap){sbDrawDots(_mlMap,'map');_mlMap.triggerRepaint()}}catch(e){}}
 function sbIsStop(p){const d=plannedRouteDesign,open=sbOpenPlan();return !!(p&&d&&open&&(p.place||sbStopAt(open,p,3)))}
 function sbOnRoute(c){return plannedRouteDesignAllPoints().some(p=>sbDist(p.lat,p.lon,c.lat,c.lon)<3)}
-/* remove a stop and the bends that led to and from it */
-function sbRemoveStop(i){const d=plannedRouteDesign;if(!d)return;
- plannedRouteSnapshot();d.chosen=null;d.selectedSplitter=-1;
- const pts=plannedRouteDesignAllPoints();let a=i,z=i;
- const wasStart=i===0,wasEnd=i===pts.length-1;d.openStart=d.openEnd=false;
- while(a-1>0&&!sbIsStop(pts[a-1]))a--;
- while(z+1<pts.length-1&&!sbIsStop(pts[z+1]))z++;
- if(d.destination&&z>=d.points.length){d.destination=null;d.destinationName='';z=d.points.length-1}
- d.points.splice(a,Math.max(0,z-a+1));
- d.openStart=wasStart;d.openEnd=wasEnd&&!wasStart;
- d.selected=-1;d.selectionStatus=wasEnd&&!wasStart?'Finish taken off. Tap the new finish.':wasStart?'Start taken off. Tap the new start.':'Place taken off. Undo puts it back.';
- plannedRouteDesignChanged()}
+/* V1.80 (Laurence): while editing, the stops are listed under the map, to
+   take off or move. A leg keeps its bends while its two ends stay neighbours;
+   otherwise it is drawn straight. */
+function sbDesignStops(){const d=plannedRouteDesign,open=sbOpenPlan();if(!d||!open)return[];
+ return sbRouteStops(open,{points:plannedRouteDesignAllPoints(),trip:d.trip})}
+function sbStopsRebuild(order){const d=plannedRouteDesign;if(!d)return;
+ const pts=plannedRouteDesignAllPoints(),stops=sbDesignStops(),out=[];
+ plannedRouteSnapshot();
+ order.forEach((j,k)=>{const prev=order[k-1],s=stops[j];
+  if(k&&j===prev+1)out.push(...pts.slice(stops[prev].i+1,s.i));
+  const p=Object.assign({},pts[s.i]);
+  if(!p.place&&s.at)p.place=s.at.m?'m:'+s.at.m.id:'u:'+s.at.own.id;
+  out.push(p)});
+ d.points=out;d.destination=null;d.destinationName='';d.chosen=null;d.openStart=d.openEnd=false;d.selected=-1;d.selectedSplitter=-1}
+function sbStopRemove(k){const d=plannedRouteDesign;if(!d)return;const n=sbDesignStops().length;
+ sbStopsRebuild([...Array(n).keys()].filter(j=>j!==k));d.selectionStatus='Taken off. Undo puts it back.';plannedRouteDesignChanged()}
+function sbStopMove(k,by){const d=plannedRouteDesign;if(!d)return;const n=sbDesignStops().length,to=k+by;if(to<0||to>=n)return;
+ const order=[...Array(n).keys()];order[k]=to;order[to]=k;sbStopsRebuild(order);d.selectionStatus='Moved.';plannedRouteDesignChanged()}
+function sbRemoveStop(i){const stops=sbDesignStops();const k=stops.findIndex(s=>s.i===i);if(k>=0)sbStopRemove(k)}
+function sbDraftRemove(n){const d=sbTripDraft;if(!d)return;const [key,x]=[...d.items][n]||[];if(!key)return;
+ sbDraftChange(d=>{d.items.delete(key);d.status=x.name+' taken off.'+(d.start.has(key)?' It becomes Want to visit when you save.':'')})}
+function sbDesignName(value){if(plannedRouteDesign)plannedRouteDesign.name=value.trim()||'Planned route'}
+function sbDesignColour(c){const d=plannedRouteDesign;if(!d)return;d.color=c;d.colorChosen=true;plannedRouteDesignChanged()}
+function sbToggleDesignName(){const d=plannedRouteDesign;if(!d)return;d.showName=!d.showName;sbListSync()}
+const SB_ROUTE_SWATCHES=['#000000','#DC143C','#FF8C00','#FFD700','#228B22','#008080','#4169E1','#0000CD','#9400D3','#FF69B4','#8B7355','#808080'];
+function sbListButton(fn,icon,label,off){return `<button type="button" onclick="${fn}" aria-label="${label}" ${off?'disabled':''} class="flex-none rounded-lg border border-gray-300 bg-white text-gray-800" style="width:44px;height:44px;${off?'opacity:.3;':''}"><i class="fas ${icon}" aria-hidden="true"></i></button>`}
+function sbListRow(mark,name,buttons){return `<div class="flex items-center gap-1 py-1 border-t border-gray-100"><span class="flex-none font-bold text-gray-800" style="min-width:2.2em;">${mark}</span><span class="flex-1 min-w-0 font-bold text-sm text-gray-800" style="overflow-wrap:anywhere;">${escapeHtml(name)}</span>${buttons}</div>`}
+function sbListSync(){try{
+ let el=document.getElementById('sb-design-list');
+ const route=typeof plannedRouteDesign!=='undefined'?plannedRouteDesign:null,trip=sbTripDraft;
+ document.body.classList.toggle('sb-designing',!!(route||trip));
+ const full=typeof isMapFullscreen!=='undefined'&&isMapFullscreen;
+ const host=(route||trip)&&!full&&currentPage==='Compass'?document.getElementById('planned-route-toolbar-slot'):null;
+ if(!host){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='sb-design-list';el.className='px-4 pb-3'}
+ if(el.parentNode!==host||host.lastElementChild!==el)host.appendChild(el);
+ let rows='',foot='';
+ if(route){const stops=sbDesignStops();
+  rows=stops.map((s,k)=>{const name=s.at&&s.at.m?sbShort(s.at.m.name):s.at?(s.at.own.description||'Unnamed place'):'Point on the map';
+   return sbListRow(s.mark,name,sbListButton(`sbStopMove(${k},-1)`,'fa-arrow-up','Move '+escapeHtml(name)+' up',!k||!s.at)
+    +sbListButton(`sbStopMove(${k},1)`,'fa-arrow-down','Move '+escapeHtml(name)+' down',k===stops.length-1||!s.at)
+    +sbListButton(`sbStopRemove(${k})`,'fa-times','Take off '+escapeHtml(name)))}).join('');
+  foot=`<button type="button" class="mt-2 py-2 underline text-sm font-bold text-gray-700" onclick="sbToggleDesignName()">Name and colour</button>`
+   +(route.showName?`<input type="text" aria-label="Route name" value="${escapeHtml(route.name)}" oninput="sbDesignName(this.value)" class="block w-full border border-gray-300 rounded-md p-2 text-sm">
+    <div class="flex flex-wrap gap-2 mt-2">${SB_ROUTE_SWATCHES.map(c=>`<button type="button" aria-label="Colour ${c}" onclick="sbDesignColour('${c}')" class="rounded-full" style="width:36px;height:36px;background:${c};border:3px solid ${String(route.color).toLowerCase()===c.toLowerCase()?'#f59e0b':'#ffffff'};box-shadow:0 0 0 1px #9ca3af;"></button>`).join('')}</div>`:'')}
+ else rows=[...trip.items.values()].map((x,n)=>sbListRow('★',x.name,sbListButton(`sbDraftRemove(${n})`,'fa-times','Take off '+escapeHtml(x.name)))).join('');
+ el.innerHTML=(rows||'<p class="text-sm text-gray-600">No places yet. Tap one on the map.</p>')+foot}catch(e){console.warn('[stop list]',e)}}
+function sbEditRoute(id){const open=sbOpenPlan();
+ if(open&&!open.master&&(open.tracks||[]).some(r=>String(r.id)===String(id))){expandedRouteEditId=null;startPlannedRouteDesign(id)}
+ else{expandedRouteEditId=id;refreshCompassPanels()}}
 /* where a new place belongs: the chosen section, else the nearest one */
 function sbInsertIndex(c){const d=plannedRouteDesign;const pts=plannedRouteDesignAllPoints();
  if(d.chosen!=null&&d.chosen<pts.length-1)return d.chosen+1;
@@ -27832,18 +27870,19 @@ function sbDraftChange(fn){const d=sbTripDraft;if(!d)return;d.undo.push(new Map(
 function sbDraftUndo(){const d=sbTripDraft;if(!d||!d.undo.length)return;d.items=d.undo.pop();d.status='Undone.';sbDraftSync();sbRedrawDots()}
 function sbDraftClear(){sbDraftChange(d=>{d.items=new Map();d.status='All taken off. Undo puts them back.'})}
 function sbDraftSync(){let el=document.getElementById('trip-toolbar');const d=sbTripDraft;const open=sbOpenPlan();
- if(d&&(!open||String(open.id)!==String(d.planId))){sbTripDraft=null;if(el)el.remove();return}
+ if(d&&(!open||String(open.id)!==String(d.planId))){sbTripDraft=null;if(el)el.remove();sbListSync();return}
  const full=typeof isMapFullscreen!=='undefined'&&isMapFullscreen;
  const host=d&&currentPage==='Compass'?(full?document.body:document.getElementById('planned-route-toolbar-slot')):null;
- if(!host){if(el)el.remove();return}
+ if(!host){if(el)el.remove();sbListSync();return}
  if(!el){el=document.createElement('div');el.id='trip-toolbar';el.setAttribute('role','toolbar');el.setAttribute('aria-label','Trip controls')}
  if(el.parentNode!==host)host.appendChild(el);
  el.className=full?'prt-fullscreen':'prt-attached';
  const tool=(fn,icon,label)=>`<button type="button" class="prt-tool" onclick="${fn}" aria-label="${label}"><i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
  el.innerHTML=`<div class="prt-selection" role="status" aria-live="polite">${escapeHtml(d.status)}</div>
   <div class="prt-status" style="display:flex;flex-direction:column;justify-content:center;text-align:center;"><strong>Trip ${d.n}</strong><span>${d.items.size} place${d.items.size===1?'':'s'}</span></div>
-  <div class="prt-tools">${tool('sbDraftUndo()','fa-undo','Undo')+tool('sbDraftClear()','fa-trash-alt','Clear')+tool('sbDraftCancel()','fa-times','Cancel')}</div>
-  <button type="button" class="prt-save" style="grid-column:1 / -1;" onclick="sbDraftSave()" ${d.items.size?'':'disabled'}><i class="fas fa-save" aria-hidden="true"></i><span>Save</span></button>`}
+  <div class="prt-tools">${tool('sbDraftUndo()','fa-undo','Undo')+tool('sbDraftCancel()','fa-times','Cancel')}</div>
+  <button type="button" class="prt-save" style="grid-column:span 1;" onclick="sbDraftSave()" ${d.items.size?'':'disabled'}><i class="fas fa-save" aria-hidden="true"></i><span>Save</span></button>`;
+ sbListSync()}
 /* the place under the finger: one already chosen first, then any other */
 function sbDraftHit(mp,pt){const d=sbTripDraft,open=sbOpenPlan();let best=null,bd=30;
  d.items.forEach((x,key)=>{const q=mp.project([x.c.lon,x.c.lat]),dist=Math.hypot(q.x-pt.x,q.y-pt.y);if(dist<=bd){bd=dist;best={key,x}}});
