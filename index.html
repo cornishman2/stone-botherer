@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.94.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.95.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5812,15 +5812,16 @@ TOURS.routes = { title: 'Routes', mins: 3, icon: 'fa-draw-polygon', steps: [
       text: "Tap Design planned route, then tap the map for the first position and tap more points. Straight lines join them. Tap a point or a middle plus splitter to select it: it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected. Drag a point to move it, or drag a splitter to bend a line. Tap Save when the route is ready." },
     { page: 'Compass', target: () => tourVisible('#place-map-container'),
       text: "The planned route stays in this plan, ready to follow. It is not a journey, because you have not travelled it yet." },
-    { page: 'Compass', setup: () => { journeysPanelExpanded = true; expandedRouteCardIds.add('r:__tr1'); }, target: () => { const b = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); return b ? (b.closest('.border-b') || b.parentElement.parentElement) : null; },
-      text: "Planned routes are listed in the Routes panel. Tap a card to expand it. Tick or untick it to show or hide it on the map. If the route has altitude points, the expanded card shows them." },
-    { page: 'Compass', target: () => document.querySelector('[onclick="startFollowingRoute(\'__tr1\')"]'),
+    { page: 'Compass', setup: () => tourRouteSetup(), target: () => { const b = document.querySelector('[onclick="startFollowingRoute(\'__tr2\')"]'); return b ? (b.closest('.border-b') || b.parentElement.parentElement) : null; },
+      text: "Planned routes are listed in the Routes panel. Tap a card to expand it and see its stops: S is the start, E is the end, and the stops in between are numbered. Tick or untick it to show or hide it on the map." },
+    { page: 'Compass', setup: () => tourRouteSetup(), target: () => document.querySelector('[onclick="startFollowingRoute(\'__tr2\')"]'),
       text: "Tap Follow to follow the route. You can follow journeys in the same way, including journeys under Other Plans. It's drawn thick and orange, and Daze Out tells you if you wander off it." },
-    { text: "On a planned route with stops, Google Maps this route opens Google Maps with the start, stops and end in order. Google chooses the roads, so it won't follow the exact line you drew. You can change from driving to walking or cycling there." },
-    { page: 'Compass', target: () => document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'),
-      text: "Tap Tidy to take out any GPS jumps afterwards. Gaps are shown as dashed lines. If you don't like the result, tap Undo tidy." },
-    { page: 'Compass', target: () => { const t = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); const r = t && (t.closest('.border-b') || t.parentElement.parentElement); return r ? (r.querySelector('button[onclick*="Route"][title*="dit"]') || r.querySelector('.fa-pen') && r.querySelector('.fa-pen').closest('button') || r) : null; },
-      text: "On a planned route, Edit route opens it on the map with its stops listed underneath. Move them, take them off, or tap a place to add it, then save. A journey keeps its travelled line, so here Edit name and colour changes only those. The bin deletes it." }
+    { page: 'Compass', setup: () => tourRouteSetup(), target: () => document.querySelector('[data-sb-google-route]'),
+      text: "Google Maps this route opens Google Maps with the start, stops and end in order. Google chooses the roads, so it won't follow the exact line you drew. You can change from driving to walking or cycling there." },
+    { page: 'Compass', setup: () => tourRouteSetup(), target: () => document.querySelector('[onclick="sbEditRoute(\'__tr2\')"]'),
+      text: "Edit route opens it on the map with its stops listed underneath. Move them, take them off, or tap a place to add it, then save. Delete removes the route." },
+    { page: 'Compass', setup: () => tourRouteSetup(true), target: () => document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'),
+      text: "A journey keeps its travelled line. Tap Tidy to take out any GPS jumps afterwards. Gaps are shown as dashed lines. If you don't like the result, tap Undo tidy." }
 ] };
 TOURS.pocket = { title: 'Pocket lock', mins: 2, icon: 'fa-lock', steps: [
     { text: "Pocket lock stops your phone pressing buttons by itself in a pocket or bag, while Daze Out keeps saving your journey. It also keeps the screen awake, so the phone can't pause Daze Out." },
@@ -5898,6 +5899,14 @@ TOURS.backup = { title: 'Keeping your photos safe', mins: 2, icon: 'fa-folder-op
 ] };
 TOUR_ORDER.push('start', 'trigs', 'monuments', 'castles', 'abbeys', 'cathedrals', 'places', 'mapbtns', 'navigate', 'journeys', 'routes', 'pocket', 'explore', 'sharing', 'backup', 'yours');
 
+function tourRouteSetup(journey) {
+    const m = maps.find(x => x.id === '__tour'); if (!m) return;
+    if (!m.tracks.some(t => t.id === '__tr2')) m.tracks.push({ id: '__tr2', name: 'Church walk', planned: true, recordedTimes: false, type: '', isVisible: true, color: '#2563eb', createdAt: Date.now(),
+        points: m.targets.slice(0, 3).map(t => { const c = parseLatLonStr(t.coordinates); return { lat: c.lat, lon: c.lon, place: 'u:' + t.id }; }) });
+    if (journey) { journeysPanelExpanded = true; expandedRouteCardIds.add('r:__tr1'); }
+    else { routesPanelExpanded = true; expandedRouteCardIds.add('r:__tr2'); }
+    try { refreshCompassPanels(); } catch (e) {}
+}
 function tourCurrentStep() { const t = TOURS[tourState.id]; return t.steps[tourState.i]; }
 // --- the practice plan ---
 function tourMakePracticeMap() {
@@ -6418,7 +6427,7 @@ function renderHelpPage() {
         <hr class="border-t border-gray-100 my-3">
         <p class="text-sm font-bold text-gray-700 mb-1">Routes and journeys</p>
         <div class="text-sm text-gray-700 space-y-1 mb-3">
-          <div>To plan a route before you go, open <strong>Routes</strong>, expand <strong>Plan a route</strong>, tap <strong>Design planned route</strong>, then tap the map for the first position, then tap more points. Straight lines join them; tap a point or a middle <strong>+</strong> splitter to select it — it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected — then drag a point to move it or drag a splitter to bend a line. Undo, Cancel and Save are under the map on the normal screen, with the list of stops below them; in full screen they are along the bottom of the map. Save puts the planned route in that plan. It is not a journey. To change it later, expand its card in <strong>Routes</strong> and tap <strong>Edit route</strong>: that opens it on the map, with its stops listed underneath. A journey keeps the line as travelled; its <strong>Edit name and colour</strong> button changes only those.</div>
+          <div>To plan a route before you go, open <strong>Routes</strong>, expand <strong>Plan a route</strong>, tap <strong>Design planned route</strong>, then tap the map for the first position, then tap more points. Straight lines join them; tap a point or a middle <strong>+</strong> splitter to select it — it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected — then drag a point to move it or drag a splitter to bend a line. Undo, Cancel and Save are under the map on the normal screen, with the list of stops below them (<strong>S</strong> start, numbers, <strong>E</strong> end); in full screen they are along the bottom of the map. Save puts the planned route in that plan. It is not a journey. To change it later, expand its card in <strong>Routes</strong> and tap <strong>Edit route</strong>: that opens it on the map, with its stops listed underneath. A journey keeps the line as travelled; its <strong>Edit name and colour</strong> button changes only those.</div>
           <div><strong>Google Maps this route</strong> — on an open planned route; opens Google Maps with directions from the start, through the stops in order, to the end. It starts with driving; tap walking or cycling in Google Maps to change it. Google chooses the roads: points that only bend the line are left out. A route with more than 9 stops between start and end is split into parts. Needs an internet connection.</div>
           <div>Open <strong>Journeys</strong>, expand <strong>Record a journey</strong> and tap <strong>Record journey</strong>. Set a name and optionally pick a colour. To change its colour later, tap its <i class="fas fa-pen"></i> in the Journeys list.</div>
           <div>Tap <strong>Stop recording</strong> to finish.</div>
@@ -6450,7 +6459,7 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p>A plan can hold several numbered trips, each visiting different places. Open a place and choose a trip under <strong>Plan to visit</strong>. A place can be on more than one trip: use <strong>Add to another trip</strong>, and <strong>Take off</strong> to remove it. If a trip has a saved route, the app asks whether to take the place off the route too. To make a trip, open Trips on the Map page, tap New trip, tap the places, then Save. The places are listed under the map; ✕ takes one off. Each trip has Edit trip, Plan route and Delete trip. While you plan a trip’s route, places still to add are marked <strong>T1</strong>, <strong>T2</strong> and so on. Saving a trip’s route does the reverse: places added join the trip (not the start or finish), and places taken off leave it. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark.</p>
           <p>The map shows the trip number in an amber circle for the open plan. <strong>Trips</strong>, above Routes and Journeys on the Map page, lists each trip and can show just one. In Places, open Search &amp; Filter and choose a trip.</p>
-          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. Each shows its place in the order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card and tap Edit route. Its stops are listed under the map: the arrows move a stop up or down, and ✕ takes it off. Tap a place on the map to add it between the nearest stops. Drag + to bend a line. Type the name and pick the colour below the list. Undo reverses a change, and nothing is kept until you Save. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
+          <p><strong>A route for a trip.</strong> Under Plan a route, choose the trip. Tap your start (or use your position), then tap the places in the order you want. The start shows <strong>S</strong>, the end <strong>E</strong>, and the stops in between are numbered in order, joined by straight lines. Tap the start again to return to it; a route can also finish anywhere. For any planned route, a start or end tapped on bare map is saved as a place, such as <em>Start of Trip 2 route</em>; tap Home or another place to use that instead. These places are removed with the route unless you have renamed them or added notes or photos. Drag the + points to bend the line along roads and paths, then save. An arrowhead on each section shows which way to go. <strong>To change a route</strong>, open its card and tap Edit route. Its stops are listed under the map: the arrows move a stop up or down, and ✕ takes it off. Tap a place on the map to add it between the nearest stops. Drag + to bend a line. Type the name and pick the colour below the list. Undo reverses a change, and nothing is kept until you Save. Open the route’s card under Routes to see its places in order, from start to end, with what each is and your notes; tap one to centre the map on it. Open the saved route to see the order again.</p>
         </div>
       </div>
 
@@ -20377,8 +20386,7 @@ function addPlannedRoutePoint(lat, lon, place) {
         ? 'First position set — tap the map to add the next point.'
         : 'Point ' + plannedRouteDesign.points.length + ' added and selected — drag to move it.';
     if (sbDesignTrip()) {
-        const order = sbRouteOrder();
-        plannedRouteDesign.selectionStatus = place ? 'Place ' + order.get(place) + ' added. Tap the next place.' : 'Point added. Tap the next place.';
+        plannedRouteDesign.selectionStatus = place ? 'Place added. Tap the next place.' : 'Point added. Tap the next place.';
     }
     plannedRouteDesignChanged();
 }
@@ -20775,7 +20783,7 @@ function syncPlannedRouteDesignOverlay() {
             + 'border:3px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,.45);'
             + 'display:flex;align-items:center;justify-content:center;color:#fff;'
             + 'font-size:' + (isMid ? '19px' : '11px') + ';line-height:1;font-weight:800;pointer-events:none;">'
-            + (isMid ? '+' : (kind === 'destination' ? '⚑' : (plannedRouteDesign.trip ? sbPointLabel(_allPts, index) : String(index + 1)))) + '</span>';
+            + (isMid ? '+' : (kind === 'destination' ? 'E' : sbPointLabel(_allPts, index))) + '</span>';
         const marker = new maplibregl.Marker({ element: el, draggable: false, anchor: 'center' })
             .setLngLat([lon, lat]).addTo(_mlMap);
         const meta = { kind: isMid ? 'splitter' : (kind === 'destination' ? 'destination' : 'point'), index, lat, lon, el, marker };
@@ -27320,30 +27328,31 @@ function sbTripNumbers(plan){return [...new Set((plan&&plan.targets||[]).flatMap
 const sbPlaceKey=t=>t.monumentId?'m:'+t.monumentId:'u:'+t.id;
 function sbDesignTrip(){const d=typeof plannedRouteDesign!=='undefined'?plannedRouteDesign:null;const open=sbOpenPlan();
  return d&&d.trip&&open&&String(open.id)===String(d.mapId)?d.trip:0}
-/* place key -> visiting order, for the route being planned or viewed */
-function sbRouteOrder(){if(sbTripDraft)return new Map();let pts=null,plan=sbOpenPlan(),building=false;
- if(sbDesignTrip()){pts=plannedRouteDesignAllPoints();building=!plannedRouteDesign.routeId}
+/* place key -> S, stop number or E, for the route being planned or viewed */
+function sbRouteOrder(){if(sbTripDraft)return new Map();let pts=null,plan=sbOpenPlan();
+ if(sbDesignTrip())pts=plannedRouteDesignAllPoints();
  else{const r=(plan&&plan.tracks||[]).find(t=>t&&t.trip&&(String(typeof followRouteId!=='undefined'?followRouteId:'')===String(t.id)||(typeof expandedRouteCardIds!=='undefined'&&expandedRouteCardIds.has('r:'+t.id))));
   if(r&&r.isVisible!==false)pts=r.points}
- return sbOrderFor(plan,pts,building)}
-/* V1.69: every place on a trip's route is numbered in walking order, on the
-   trip already or not. The start is S; a finish off the trip is the end. */
+ return sbOrderFor(plan,pts)}
 const sbStopKeys=new Map();
 function sbStopKey(plan,p){const k=(plan&&plan.id)+'|'+p.lat+','+p.lon,now=Date.now(),c=sbStopKeys.get(k);
  if(c&&now-c.at<2000)return c.key;
  const hit=sbStopAt(plan,p,3);const key=hit?(hit.m?'m:'+hit.m.id:'u:'+hit.own.id):null;
  if(sbStopKeys.size>500)sbStopKeys.clear();sbStopKeys.set(k,{key,at:now});return key}
-function sbPointLabel(pts,i){const p=pts[i],open=sbOpenPlan();
- if(i===0&&!p.place)return 'S';
- const key=p.place||sbStopKey(open,p),n=key?sbRouteOrder().get(key):0;
- if(i===pts.length-1&&i>0&&!p.place&&sbDist(p.lat,p.lon,pts[0].lat,pts[0].lon)<3)return 'E';
- return n?String(n):i===pts.length-1?'E':'•'}
-function sbOrderFor(plan,pts,building){const out=new Map();if(!plan)return out;
- (pts||[]).forEach((p,i)=>{let key=p.place;
-  if(!key){if(i===0||(i===pts.length-1&&!building))return;
-   if(sbDist(p.lat,p.lon,pts[0].lat,pts[0].lon)<3)return;
-   key=sbStopKey(plan,p)}
-  if(key&&!out.has(key))out.set(key,out.size+1)});
+/* V1.95 (Laurence): the same marks as Trekta, in the list and on the map:
+   S for the start, E for the end, numbers only for the stops in between.
+   A stop visited twice keeps its number. '' is a bend, not a stop. */
+function sbRouteMarks(plan,pts){const seen=new Map();
+ return (pts||[]).map((p,i,all)=>{const key=p.place||(plan?sbStopKey(plan,p):null);
+  if(i===0)return{mark:'S',key};
+  if(i===all.length-1)return{mark:'E',key};
+  if(!key)return{mark:'',key};
+  if(!seen.has(key))seen.set(key,seen.size+1);
+  return{mark:String(seen.get(key)),key}})}
+function sbPointLabel(pts,i){const m=sbRouteMarks(sbOpenPlan(),pts)[i];return m&&m.mark||'•'}
+/* place key -> its mark; a round trip's home shows S on the map */
+function sbOrderFor(plan,pts){const out=new Map();if(!plan)return out;
+ sbRouteMarks(plan,pts).forEach(({mark,key})=>{if(key&&mark&&!out.has(key))out.set(key,mark)});
  return out}
 /* the trip place under the finger, so the line goes exactly to it */
 function sbTripPlaceAt(mp,point){const n=sbDesignTrip();if(!n)return null;let best=null,bd=30;
@@ -27387,19 +27396,16 @@ function sbStopAt(plan,p,near){
  if(best)return best;
  const n=sbLoaded?sbNearest(p.lat,p.lon,null,1)[0]:null;
  return n&&sbDist(p.lat,p.lon,n.m.lat,n.m.lon)<=near?{m:n.m}:null}
-function sbRouteStops(plan,route){const pts=route.points||[];const out=[];let count=0;
- const order=route.trip?sbOrderFor(plan,pts,false):null;
+function sbRouteStops(plan,route){const pts=route.points||[];const out=[];const seen=new Map();
  pts.forEach((p,i)=>{const first=i===0,last=i===pts.length-1&&pts.length>1;
   /* in between, only a point tapped exactly on a place is a stop: bends are not */
   const at=sbStopAt(plan,p,first||last?SB_END_NEAR:3);
   if(!at&&!first&&!last)return;
   const key=p.place||(at?(at.m?'m:'+at.m.id:'u:'+at.own.id):null);
-  const back=last&&sbDist(p.lat,p.lon,pts[0].lat,pts[0].lon)<3;
   let mark;
-  if(first&&!p.place)mark='S';
-  else if(order&&key&&order.has(key)&&!(back&&!p.place))mark=String(order.get(key));
-  else if(last)mark='End';
-  else mark=route.trip?'•':String(++count);
+  if(first)mark='S';
+  else if(last)mark='E';
+  else{if(!seen.has(key))seen.set(key,seen.size+1);mark=String(seen.get(key))}
   out.push({mark,at,i})});
  return out}
 function sbRouteStopsHtml(plan,route){try{
