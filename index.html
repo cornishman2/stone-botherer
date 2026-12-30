@@ -1515,9 +1515,9 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.93.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.94.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
-const APP_BUILD = '2026-12-27';      // optional, you can keep as a date string
+const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
 
         
@@ -5785,6 +5785,8 @@ TOURS.navigate = { title: 'Getting there', mins: 2, icon: 'fa-location-arrow', s
       text: "Centre Map shows you exactly where it is." },
     { page: 'Places', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[onclick^="sbPlanRoute"]'),
       text: "Route to here starts a route. Tap the map where you will set off, add points along your way, and save it." },
+    { page: 'Places', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[data-sb-google-here]'),
+      text: "Google Maps to here gives directions from where you are now. It takes you to the nearest road Google knows, which may not be the way in, so check parking and access." },
     { page: 'Places', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[data-sb-parking-btn]'),
       text: "Nearest parking looks for car parks close by. Directions opens Google Maps to drive there. It needs an internet connection, and you should check the signs when you arrive." },
     { img: TOUR_GM_PICTURE,
@@ -5814,6 +5816,7 @@ TOURS.routes = { title: 'Routes', mins: 3, icon: 'fa-draw-polygon', steps: [
       text: "Planned routes are listed in the Routes panel. Tap a card to expand it. Tick or untick it to show or hide it on the map. If the route has altitude points, the expanded card shows them." },
     { page: 'Compass', target: () => document.querySelector('[onclick="startFollowingRoute(\'__tr1\')"]'),
       text: "Tap Follow to follow the route. You can follow journeys in the same way, including journeys under Other Plans. It's drawn thick and orange, and Daze Out tells you if you wander off it." },
+    { text: "On a planned route with stops, Google Maps this route opens Google Maps with the start, stops and end in order. Google chooses the roads, so it won't follow the exact line you drew. You can change from driving to walking or cycling there." },
     { page: 'Compass', target: () => document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'),
       text: "Tap Tidy to take out any GPS jumps afterwards. Gaps are shown as dashed lines. If you don't like the result, tap Undo tidy." },
     { page: 'Compass', target: () => { const t = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); const r = t && (t.closest('.border-b') || t.parentElement.parentElement); return r ? (r.querySelector('button[onclick*="Route"][title*="dit"]') || r.querySelector('.fa-pen') && r.querySelector('.fa-pen').closest('button') || r) : null; },
@@ -6416,6 +6419,7 @@ function renderHelpPage() {
         <p class="text-sm font-bold text-gray-700 mb-1">Routes and journeys</p>
         <div class="text-sm text-gray-700 space-y-1 mb-3">
           <div>To plan a route before you go, open <strong>Routes</strong>, expand <strong>Plan a route</strong>, tap <strong>Design planned route</strong>, then tap the map for the first position, then tap more points. Straight lines join them; tap a point or a middle <strong>+</strong> splitter to select it — it turns orange, the phone gives a short buzz if it can, and the toolbar says what is selected — then drag a point to move it or drag a splitter to bend a line. Undo, Cancel and Save are under the map on the normal screen, with the list of stops below them; in full screen they are along the bottom of the map. Save puts the planned route in that plan. It is not a journey. To change it later, expand its card in <strong>Routes</strong> and tap <strong>Edit route</strong>: that opens it on the map, with its stops listed underneath. A journey keeps the line as travelled; its <strong>Edit name and colour</strong> button changes only those.</div>
+          <div><strong>Google Maps this route</strong> — on an open planned route; opens Google Maps with directions from the start, through the stops in order, to the end. It starts with driving; tap walking or cycling in Google Maps to change it. Google chooses the roads: points that only bend the line are left out. A route with more than 9 stops between start and end is split into parts. Needs an internet connection.</div>
           <div>Open <strong>Journeys</strong>, expand <strong>Record a journey</strong> and tap <strong>Record journey</strong>. Set a name and optionally pick a colour. To change its colour later, tap its <i class="fas fa-pen"></i> in the Journeys list.</div>
           <div>Tap <strong>Stop recording</strong> to finish.</div>
           <div>Journeys are also recorded automatically while you travel with Daze Out open, unless you are recording a journey yourself. If you refresh Daze Out while an automatic journey is recording and you are still moving, the same journey carries on. Starting to record a journey yourself finishes the automatic journey first, so the two never merge. To end an automatic journey yourself, tap <strong>Finish journey now</strong> in More → Settings → Journeys or in Record a journey, or hold the Finish journey button on the pocket lock for 3 seconds. Otherwise it ends by itself after about 5 minutes without moving, and is then saved. A short walk on its own is kept from about 200 metres and 3 minutes, so a walk into the village is saved even though it is under a kilometre. Each finished journey appears in a map's Journeys panel. It goes into the open plan when it starts near that plan, otherwise into a recent nearby journey plan from the same outing, otherwise into a new plan named for the place and date.</div>
@@ -6456,7 +6460,8 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <p><strong>Which places are listed.</strong> Open <strong>Search &amp; Filter</strong> and choose a <strong>Plan</strong>. The list opens on your open plan. <strong>Map area</strong> lists the places in the map area, for the layers turned on, and follows the Map or Explore map. One plan lists all its places, wherever the map is.</p>
           <p><strong>Search</strong> by name or grid reference looks anywhere in England. The layer tick boxes are the same switches as the buttons under the map. Tick <strong>Visited</strong> or <strong>Favourites</strong> to see those; both ticked shows either. Sort nearest first or A to Z.</p>
-          <p><strong>Official places.</strong> Tap one to open it: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Route to here, Plan to visit and Nearest parking.</p>
+          <p><strong>Official places.</strong> Tap one to open it: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking.</p>
+          <p><strong>Google Maps to here</strong>, on official places and your own, opens Google Maps with directions from where you are now. It starts with driving; tap walking, cycling or public transport in Google Maps to change it. It takes you to the nearest road Google knows, so for a place in a field or on a hill, check parking and access first. Needs an internet connection.</p>
           <p><strong>Your own places</strong> are marked Your place. Change the name, type and notes on the card. Show QR, Share and Delete are at the bottom. Delete removes it straight away.</p>
         </div>
       </div>
@@ -21208,7 +21213,7 @@ function renderRoutesPanel(openMap) {
                         <span class="route-card-meta text-gray-600">${escapeHtml(_extraMeta)}</span>
                         ${_elevHtml}
                         ${desc ? `<div class="text-sm text-gray-500">${escapeHtml(desc)}</div>` : ''}
-                        ${isJourneyLine ? '' : sbRouteStopsHtml(openMap, route)}
+                        ${isJourneyLine ? '' : sbRouteStopsHtml(openMap, route) + sbGoogleRouteHtml(openMap, route)}
                     </div>
                     <div class="route-card-actions">
                                 ${pointsCount > 1 ? (String(followRouteId) === String(route.id) ? `
@@ -26630,6 +26635,31 @@ function sbEnsureOpenMap(force){try{if(!Array.isArray(maps))return null;let m=ma
    width, Nearest parking last full width with its list underneath. */
 function sbPanelNotesEl(btn){const p=btn&&btn.closest?btn.closest('[data-sb-panel]'):null;
  return p?p.querySelector('.sb-notes-input'):document.getElementById('sb-notes')}
+/* V1.94 (Laurence): Google Maps buttons, as in Trekta. "Google Maps to here"
+   gives directions from where you are now; "Google Maps this route" sends the
+   start, stops and end in order. They open on driving; the way of travelling
+   is changed in Google Maps. Google takes 9 stops between the start and end,
+   so a longer route is split into parts. */
+const SB_GM_MAX=11;
+function sbGmPoint(c){if(!c)return '';const lat=Number(c.lat),lon=Number(c.lon);
+ return c.lat!=null&&c.lon!=null&&isFinite(lat)&&isFinite(lon)?lat.toFixed(6)+','+lon.toFixed(6):''}
+function sbGmButton(url,label,attr){return `<a ${attr} class="block w-full text-center py-3 px-3 rounded-xl text-white font-bold" style="background:#1d4ed8;color:#fff;text-decoration:none;grid-column:1/-1;" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="${escapeHtml(url)}"><i class="fas fa-directions mr-1"></i>${escapeHtml(label)}</a>`}
+function sbGoogleHereHtml(c,hint){const k=sbGmPoint(c);if(!k)return '';
+ return sbGmButton('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(k)+'&travelmode=driving','Google Maps to here','data-sb-google-here')
+  +(hint?`<p class="text-xs text-gray-600" style="grid-column:1/-1;">Takes you to the nearest road Google knows. Check parking and access.</p>`:'')}
+function sbGoogleRouteUrls(plan,route){
+ if(!plan||!route||!(route.planned||route.gpxSource==='route'))return[];
+ const pts=route.points||[],list=[];
+ sbRouteStops(plan,route).forEach(({at,i})=>{
+  const k=sbGmPoint(at?(at.m||parseLatLonStr(at.own.coordinates)):pts[i])||sbGmPoint(pts[i]);
+  if(k&&list[list.length-1]!==k)list.push(k)});
+ const urls=[];
+ for(let a=0;a<list.length-1;a+=SB_GM_MAX-1){const leg=list.slice(a,a+SB_GM_MAX),mid=leg.slice(1,-1);
+  urls.push('https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(leg[0])+'&destination='+encodeURIComponent(leg[leg.length-1])
+   +(mid.length?'&waypoints='+encodeURIComponent(mid.join('|')):'')+'&travelmode=driving')}
+ return urls}
+function sbGoogleRouteHtml(plan,route){try{const urls=sbGoogleRouteUrls(plan,route);
+ return urls.map((u,i)=>'<div class="mt-2">'+sbGmButton(u,'Google Maps this route'+(urls.length>1?' · Part '+(i+1)+' of '+urls.length:''),'data-sb-google-route')+'</div>').join('')}catch(e){return ''}}
 function sbParkingHtml(id){return `<button type="button" data-sb-parking-btn aria-expanded="false" class="py-3 rounded-xl text-white font-bold" style="background:#0369a1;grid-column:span 2;width:100%;" onclick="sbToggleParking('${id}',this)"><i class="fas fa-square-parking mr-1"></i>Nearest parking <i data-sb-parking-chev class="fas fa-chevron-down ml-1"></i></button></div>
  <div data-sb-parking-slot style="display:none;"></div>`}
 function sbMonumentBodyHtml(m,photoSlotHtml){const v=sbVisits()[m.id]||{};const fav=!!sbFavs()[m.id];
@@ -26643,6 +26673,7 @@ function sbMonumentBodyHtml(m,photoSlotHtml){const v=sbVisits()[m.id]||{};const 
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0284c7;" onclick="sbShowOnMap('${m.id}')">Centre Map</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Route to here</button>
  ${sbPlanButtonHtml(m)}
+ ${sbGoogleHereHtml(m,true)}
  ${sbParkingHtml(m.id)}
  ${m.cat==='trig'?`<p class="text-xs text-gray-500 mt-2">Ordnance Survey trig pillar${m.height?', '+m.height+' m':''}. The OS archive is no longer maintained, so a pillar may have been destroyed since it was recorded, and many stand on private land with no public access. Check access, paths and signs.</p>`
  :`<p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>`}
@@ -26661,6 +26692,7 @@ function sbUserBodyHtml(u,photoSlotHtml){const visited=u.status==='Visited';cons
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0284c7;" onclick="sbShowUserPlaceOnMap('${u.planId}','${u.placeId}')">Centre Map</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbUserPlanRoute('${u.planId}','${u.placeId}',this)"><i class="fas fa-route mr-1"></i>Route to here</button>
  ${sbUserPlanButtonHtml(u)}
+ ${sbGoogleHereHtml(sbParkingTarget('user:'+u.planId+':'+u.placeId),false)}
  ${sbParkingHtml('user:'+u.planId+':'+u.placeId)}
  <button type="button" class="pc-outline py-3 rounded-xl font-bold mt-3" style="width:100%;" onclick="openInlinePlaceQr('${u.placeId}','${u.planId}')"><i class="fas fa-qrcode mr-1"></i>Show QR</button>
  <div class="grid grid-cols-2 gap-2 mt-2">
