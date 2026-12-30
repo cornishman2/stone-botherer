@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.95.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.96.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -2257,12 +2257,12 @@ document.addEventListener('focusin', e => autoGrowTextarea(e.target));
 // Canonical place type -> category, used to build grouped dropdowns anywhere
 const PLACE_TYPE_CATEGORIES = {
     'Access & Navigation': ['Bridge','Dead End','Gate','One Way'],
-    'Accommodation': ['Camping Barn','Campsite','Home','Hostel','Hotel','House'],   // V1.914: Home and House
+    'Accommodation': ['Camping Barn','Campsite','Holiday Park','Home','Hostel','Hotel','House'],   // V1.914: Home and House
     'Food & Drink': ['Bakery','Bar','Café','Fast Food','Pub','Restaurant','Shop','Supermarket'],
     'Nature & Landscape': ['Beach','Cliff Edge','Field','Forest / Wood','Hill / Summit','Lake / Reservoir','Mountain','Moorland','Quarry','River','Rock outcrop','Standing Stones','Stile','Stream','Trig Point','Valley','Viewpoint','Woods'],
     'Places of Interest': ['Castle / Ruins','Church / Chapel','Cinema','City Centre','Historic Site','Museum','Old Town','Park','Playground','Shopping Centre / Mall','Sports Field','Town Centre','Town Square','Visitor Attraction'],
     'Services': ['ATM','Bank','Dentist','Emergency Department','GP Surgery','Hospital','Information Point','Minor Injuries Unit','Pharmacy','Police Station','Public Toilet','Town Hall'],
-    'Transport': ['Airport','Bus Stop','Ferry Terminal','Free Parking','Long Stay Parking','Metro / Underground','Parking','Petrol Station','Short Stay Parking','Train Station'],
+    'Transport': ['Airport','Bus Stop','Ferry Terminal','Free Parking','Garage','Long Stay Parking','Metro / Underground','Parking','Petrol Station','Short Stay Parking','Train Station'],
 };
 
 // Reverse lookup: type -> category name
@@ -2309,14 +2309,14 @@ const PLACE_TYPE_ICONS = {
     // Transport
     'Airport': 'fa-plane', 'Bus Stop': 'fa-bus', 'Ferry Terminal': 'fa-ship',
     'Free Parking': 'fa-square-parking', 'Long Stay Parking': 'fa-square-parking', 'Parking': 'fa-square-parking',
-    'Petrol Station': 'fa-gas-pump', 'Short Stay Parking': 'fa-square-parking',
+    'Garage': 'fa-wrench', 'Petrol Station': 'fa-gas-pump', 'Short Stay Parking': 'fa-square-parking',
     'Train Station': 'fa-train', 'Metro / Underground': 'fa-train',
     // Food & Drink
     'Bakery': 'fa-bread-slice', 'Bar': 'fa-glass-martini-alt', 'Café': 'fa-coffee',
     'Fast Food': 'fa-hamburger', 'Pub': 'fa-beer', 'Restaurant': 'fa-utensils',
     'Shop': 'fa-store', 'Supermarket': 'fa-shopping-cart',
     // Accommodation
-    'Camping Barn': 'fa-campground', 'Campsite': 'fa-campground',
+    'Camping Barn': 'fa-campground', 'Campsite': 'fa-campground', 'Holiday Park': 'fa-caravan',
     'Hostel': 'fa-bed', 'Hotel': 'fa-hotel', 'Home': 'fa-home', 'House': 'fa-house-user',
     // Services
     'ATM': 'fa-money-bill', 'Bank': 'fa-university',
@@ -24935,6 +24935,7 @@ function osmTagsToStoneBothererType(t) {
         hospital: 'Hospital', clinic: 'GP Surgery', doctors: 'GP Surgery', dentist: 'Dentist', police: 'Police Station', toilets: 'Public Toilet',
         townhall: 'Town Hall', place_of_worship: 'Church / Chapel', cinema: 'Cinema', fuel: 'Petrol Station', ferry_terminal: 'Ferry Terminal' };
     if (a && am[a]) return am[a];
+    if (s === 'car_repair' || s === 'motorcycle_repair') return 'Garage';
     if (a === 'parking') return (t.fee === 'yes') ? 'Short Stay Parking' : 'Free Parking';
     const tm = { museum: 'Museum', hotel: 'Hotel', guest_house: 'Hotel', hostel: 'Hostel', camp_site: 'Campsite', information: 'Information Point', viewpoint: 'Viewpoint', attraction: 'Historic Site' };
     if (tr && tm[tr]) return tm[tr];
