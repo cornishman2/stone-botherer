@@ -19,3 +19,9 @@
 ## Listed castles/abbeys/cathedrals (V1.42, restored duplicates V1.44)
 - Source: Historic England NHLE Listed Building points (layer 0), fetched 2026-12-28, OGL v3.0. Name/grade/list entry only, so filtering is by name.
 - listed.json: 1,089 entries — 460 castles, 566 abbeys/priories, 63 cathedrals. V1.42 excluded 302 already-scheduled places; V1.44 restored listed entries matching a Scheduled Monument within 300 m with a matching name (362 added back after collapsing near-duplicate listed entries for the same place, highest grade kept), so each layer is complete on its own and the same place can show twice.
+
+## Attractions (test copy 1.99.14)
+- Source: OpenStreetMap only, England extract dated 2026-12-13 (download.openstreetmap.fr), no other data mixed in. Kept in its own file.
+- Licence: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Attribution: © OpenStreetMap contributors. attractions.json is an adapted extract and is offered under the same licence.
+- attractions.json: 4277 entries [OSM id, name, lat, lng, kind letter, nearest town, website]. Chosen by tags (tourism, leisure, historic, preserved railways) and names; rides, shops, private gardens and near-duplicates removed, and a few places known to have closed.
+- Visited records key on 'att:' + OSM id. On a refresh, keep the ids of places already listed where OSM has given them a new one.
