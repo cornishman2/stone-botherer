@@ -1431,7 +1431,8 @@ if ('serviceWorker' in navigator) {
         (typeof sbTripDraft !== 'undefined' && sbTripDraft) ||
         (typeof isAnyRouteRecording === 'function' && isAnyRouteRecording()) ||
         (typeof journeyLiveDet !== 'undefined' && journeyLiveDet && journeyLiveDet.pts) ||
-        (typeof pocketLocked !== 'undefined' && pocketLocked)
+        (typeof pocketLocked !== 'undefined' && pocketLocked) ||
+        (typeof photoCam !== 'undefined' && photoCam) || (typeof appCam !== 'undefined' && appCam)
       );
     } catch (e) { return false; }
   }
@@ -1515,7 +1516,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.98.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.6';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -8003,8 +8004,8 @@ function savePhotoSettingsToLocalStorage() {
 
 function getMaxPhotoWidth() {
     const w = Number(photoSettings && photoSettings.maxWidth);
-    // 0 or NaN => treat as "no resize"
-    return (!w || isNaN(w) || w < 1) ? 0 : Math.round(w);
+    // Photos are never kept at full size: an old setting of 0 ("no resizing") now means 1200
+    return (!w || isNaN(w) || w < 1) ? 1200 : Math.round(w);
 }
 function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -8501,7 +8502,7 @@ function pocketBlock(e) {
     const onPad = e.target && e.target.closest && e.target.closest('#pocket-unlock');
     const onFinish = e.target && e.target.closest && e.target.closest('#pocket-finish');
     const onCam = e.target && e.target.closest && e.target.closest('#pocket-camera');
-    if (e.target && e.target.id === 'pocket-photo-input') return;   // let the camera picker open
+    if (e.target && (e.target.id === 'pocket-photo-input' || (e.target.closest && e.target.closest('#app-camera')))) return;   // let the camera work
     if (onCam) {
         if (e.cancelable) e.preventDefault();
         e.stopPropagation();
@@ -9230,12 +9231,14 @@ function bkArmAllowOnNextTap() {
     if (bkAllowArmed || bkAskedThisSession || bkState !== 'prompt' || !bkPending) return;
     bkAllowArmed = true;
     const ask = e => {
-        const t = e && e.target;
-        if (t && t.closest && t.closest('input[type=file]')) return; // do not fight the camera/file picker
-        document.removeEventListener('click', ask, true);
-        document.removeEventListener('keydown', ask, true);
-        bkAllowArmed = false;
-        bkEnsureAllowed().then(ok => { if (ok) bkCopyPending(); });
+        // wait until the tap has done its work: if it opened the camera or a file box, ask on a later tap
+        setTimeout(() => {
+            if (!bkAllowArmed || photoCam || Date.now() - lastFileTap < 1500) return;
+            document.removeEventListener('click', ask, true);
+            document.removeEventListener('keydown', ask, true);
+            bkAllowArmed = false;
+            bkEnsureAllowed().then(ok => { if (ok) bkCopyPending(); });
+        }, 0);
     };
     document.addEventListener('click', ask, true);
     document.addEventListener('keydown', ask, true);
@@ -9825,6 +9828,226 @@ document.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
     showMessage('Photos are switched off: the phone could not keep them. Free some space, then tap Test photo storage on the Home page.', 'error');
 }, true);
+// ---- TAKING A PHOTO. While the phone's camera app is in front, Android may close this app to free
+// memory, and the photo then has nowhere to come back to. So: maps in the background are closed
+// first, no update is loaded meanwhile, and if the app was closed anyway it says so on restart. ----
+const PHOTO_CAM_KEY = 'stonebotherer_camera';
+let photoCam = null, lastFileTap = 0;
+document.addEventListener('click', e => {
+    const t = e.target && e.target.closest ? e.target.closest('input[type=file]') : null;
+    if (!t) return;
+    lastFileTap = Date.now();
+    if (!/image/.test(String(t.getAttribute('accept') || '')) || photoLocked()) return;
+    if (t._phonePicker) return;                       // Gallery, or the phone's own camera, chosen in our camera
+    if (appCamUsable()) { e.preventDefault(); e.stopPropagation(); photoCamBegin(t); appCamOpen(t); return; }
+    photoCamBegin(t);
+}, true);
+function photoCamBegin(t) {
+    photoCamEnd();
+    const c = photoCam = Object.assign({ at: Date.now() }, photoCamPlace(t));
+    if (c.name) c.n = photoCamCount(c);
+    try { localStorage.setItem(PHOTO_CAM_KEY, JSON.stringify(c)); } catch (x) {}
+    freeBackgroundMaps();
+}
+document.addEventListener('change', e => photoCamChanged(e.target), true);
+function photoCamChanged(t) {
+    const c = photoCam;
+    if (!c || c.got || !t || t.type !== 'file') return;
+    if (!t.files || !t.files.length) { photoCamEnd(); return; }
+    c.got = true;
+    const until = Date.now() + 30000;       // finished when the photo is on its place, or after 30 seconds
+    const wait = () => { if (photoCam !== c) return; if ((c.name && photoCamCount(c) > c.n) || Date.now() > until || (!c.name && Date.now() > until - 24000)) photoCamEnd(); else setTimeout(wait, 500); };
+    setTimeout(wait, 500);
+}
+document.addEventListener('cancel', e => { if (photoCam && e.target && e.target.type === 'file') photoCamEnd(); }, true);
+// back here with the app still running and nothing chosen: forget it after a while
+document.addEventListener('visibilitychange', () => { const c = photoCam; if (c && document.visibilityState === 'visible') setTimeout(() => { if (photoCam === c && !c.got && !appCam && document.visibilityState === 'visible') photoCamEnd(); }, 60000); });
+function photoCamEnd() { photoCam = null; try { localStorage.removeItem(PHOTO_CAM_KEY); } catch (e) {} }
+// ---- OUR OWN CAMERA (V1.99.6). The phone's camera app puts Daze Out in the background, where Android
+// may close it and lose the photo. This one runs inside the page, so Daze Out stays in front. Every
+// photo button opens it; the picture is handed to that button's own file box, exactly as if the phone's
+// camera had sent it, so sizing, the stamp and saving are unchanged. ----
+let appCam = null;
+function appCamUsable() { return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.DataTransfer); }
+function appCamOpen(input) {
+    if (appCam) return;
+    const el = document.createElement('div');
+    el.id = 'app-camera'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Camera');
+    const side = 'min-width:92px;padding:14px 10px;border-radius:12px;background:#374151;color:#fff;font-weight:700;font-size:16px;border:none;';
+    const wide = 'flex:1;padding:16px 10px;border-radius:12px;color:#fff;font-weight:800;font-size:17px;border:none;';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none;';
+    el.innerHTML = '<div style="position:relative;flex:1;min-height:0;">'
+        + '<video data-cam="live" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></video>'
+        + '<img data-cam="shot" alt="The photo you took" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;">'
+        + '<div data-cam="msg" role="status" style="position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center;font-size:17px;line-height:1.5;">Starting the camera…</div>'
+        + '<button type="button" data-cam="light" style="' + side + 'position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;display:none;"><i class="fas fa-lightbulb" style="margin-right:6px;"></i>Light</button></div>'
+        + '<div data-cam="bar-live" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px calc(18px + env(safe-area-inset-bottom));">'
+        + '<button type="button" data-cam="cancel" style="' + side + '">Cancel</button>'
+        + '<button type="button" data-cam="snap" aria-label="Take the photo" disabled style="width:76px;height:76px;flex:none;border-radius:50%;background:#fff;border:6px solid #9ca3af;opacity:.35;"></button>'
+        + '<button type="button" data-cam="gallery" style="' + side + '">Gallery</button></div>'
+        + '<div data-cam="bar-shot" style="display:none;gap:12px;padding:14px 14px calc(18px + env(safe-area-inset-bottom));">'
+        + '<button type="button" data-cam="again" style="' + wide + 'background:#374151;">Take again</button>'
+        + '<button type="button" data-cam="use" style="' + wide + 'background:#16a34a;">Use photo</button></div>'
+        + '<div data-cam="bar-fail" style="display:none;gap:8px;padding:0 14px calc(18px + env(safe-area-inset-bottom));"><button type="button" data-cam="phone" style="' + wide + 'background:#d97706;">Use the phone&#39;s camera</button></div>';
+    document.body.appendChild(el);
+    const q = n => el.querySelector('[data-cam=' + n + ']');
+    const cam = appCam = { el, q, input, stream: null, url: '', blob: null, light: false, overflow: document.body.style.overflow, seq: 0 };
+    document.body.style.overflow = 'hidden';
+    try { history.pushState({ appCam: 1 }, ''); cam.back = true; } catch (e) {}
+    q('cancel').onclick = () => appCamClose(true);
+    q('snap').onclick = appCamSnap;
+    q('again').onclick = appCamAgain;
+    q('use').onclick = appCamUse;
+    q('light').onclick = appCamLight;
+    q('gallery').onclick = () => appCamPhonePicker(true);
+    q('phone').onclick = () => appCamPhonePicker(false);
+    appCamStart();
+}
+function appCamStop() {
+    const cam = appCam; if (!cam) return;
+    cam.seq++; clearTimeout(cam.idle);
+    if (cam.stream) cam.stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+    cam.stream = null; cam.light = false;
+    const v = cam.q('live'); try { v.pause(); } catch (e) {} v.srcObject = null;
+    appCamReady(false); cam.q('light').style.display = 'none';
+}
+function appCamReady(on) { const b = appCam.q('snap'); b.disabled = !on; b.style.opacity = on ? '1' : '.35'; }
+function appCamSay(t) { const m = appCam.q('msg'); m.textContent = t; m.style.display = t ? 'block' : 'none'; }
+async function appCamStart() {
+    const cam = appCam; if (!cam) return;
+    appCamStop(); const seq = cam.seq;
+    cam.q('bar-fail').style.display = 'none'; appCamSay('Starting the camera…');
+    const want = Math.max(1920, Math.round(getMaxPhotoWidth() * 4 / 3));   // enough for Max Photo Width held upright
+    let stream = null;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: want }, height: { ideal: Math.round(want * 3 / 4) } } }); }
+    catch (e) {
+        if (appCam !== cam || cam.seq !== seq) return;
+        console.warn('Camera did not start', e);
+        appCamSay(e && e.name === 'NotAllowedError' ? 'Daze Out is not allowed to use the camera. To allow it, tap the padlock or settings icon by the web address, or open the phone\'s Settings for this app, then Permissions, then Camera.' : 'The camera could not be started. Another app may be using it.');
+        cam.q('bar-fail').style.display = 'flex'; return;
+    }
+    if (appCam !== cam || cam.seq !== seq) { stream.getTracks().forEach(t => t.stop()); return; }   // closed meanwhile
+    cam.stream = stream;
+    const v = cam.q('live'), track = stream.getVideoTracks()[0];
+    v.onloadeddata = () => { if (appCam === cam && cam.stream === stream) { appCamSay(''); appCamReady(true); } };
+    v.srcObject = stream; v.play().catch(() => {});
+    if (track) {
+        track.onended = () => { if (appCam === cam && cam.stream === stream && document.visibilityState === 'visible') appCamStart(); };
+        try { if (track.getCapabilities && track.getCapabilities().torch) cam.q('light').style.display = 'block'; } catch (e) {}
+    }
+    cam.idle = setTimeout(() => { if (appCam === cam && cam.stream === stream) appCamClose(true); }, 180000);   // never left running
+}
+async function appCamLight() {
+    const cam = appCam, track = cam && cam.stream && cam.stream.getVideoTracks()[0]; if (!track) return;
+    try { await track.applyConstraints({ advanced: [{ torch: !cam.light }] }); cam.light = !cam.light; cam.q('light').style.background = cam.light ? '#d97706' : '#374151'; } catch (e) { cam.q('light').style.display = 'none'; }
+}
+async function appCamSnap() {
+    const cam = appCam, v = cam && cam.q('live'); if (!v || !v.videoWidth || cam.q('snap').disabled) return;
+    appCamReady(false);
+    const k = document.createElement('canvas'); k.width = v.videoWidth; k.height = v.videoHeight;
+    k.getContext('2d').drawImage(v, 0, 0);
+    const blob = await new Promise(res => k.toBlob(res, 'image/jpeg', 0.95));
+    k.width = k.height = 1;
+    if (appCam !== cam) return;
+    if (!blob) { appCamReady(true); showMessage('That did not work. Please try again.', 'error'); return; }
+    appCamStop();
+    cam.blob = blob; cam.url = URL.createObjectURL(blob);
+    const im = cam.q('shot'); im.src = cam.url; im.style.display = 'block';
+    cam.q('live').style.display = 'none'; appCamSay('');
+    cam.q('bar-live').style.display = 'none'; cam.q('bar-shot').style.display = 'flex';
+}
+function appCamAgain() {
+    const cam = appCam; if (!cam) return;
+    if (cam.url) URL.revokeObjectURL(cam.url); cam.url = ''; cam.blob = null;
+    cam.q('shot').style.display = 'none'; cam.q('shot').removeAttribute('src'); cam.q('live').style.display = '';
+    cam.q('bar-shot').style.display = 'none'; cam.q('bar-live').style.display = 'flex';
+    appCamStart();
+}
+function appCamUse() {
+    const cam = appCam; if (!cam || !cam.blob) return;
+    const input = cam.input, files = new DataTransfer();
+    files.items.add(new File([cam.blob], 'photo-' + Date.now() + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+    appCamClose(false);
+    input.files = files.files;
+    photoCamChanged(input);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+/** The phone's own picker: the gallery only when asked for, or its camera if ours cannot start. */
+function appCamPhonePicker(gallery) {
+    const cam = appCam; if (!cam) return;
+    const input = cam.input, accept = input.getAttribute('accept'), capture = input.getAttribute('capture');
+    appCamClose(false);
+    if (gallery) { input.setAttribute('accept', 'image/*'); input.removeAttribute('capture'); }
+    else if (!input.isConnected || capture === null) input.setAttribute('capture', 'environment');
+    input._phonePicker = true;
+    try { input.value = ''; input.click(); } finally {
+        input._phonePicker = false;
+        setTimeout(() => { if (accept !== null) input.setAttribute('accept', accept); if (capture === null) input.removeAttribute('capture'); else input.setAttribute('capture', capture); }, 1000);
+    }
+}
+let appCamBackSkip = false;
+function appCamClose(cancelled, viaBack) {
+    const cam = appCam; if (!cam) return;
+    appCamStop();
+    if (cam.url) URL.revokeObjectURL(cam.url);
+    cam.el.remove(); document.body.style.overflow = cam.overflow; appCam = null;
+    if (cancelled) photoCamEnd();
+    if (cam.back && !viaBack) { appCamBackSkip = true; try { history.back(); } catch (e) { appCamBackSkip = false; } }
+}
+// the phone's Back closes the camera and nothing else
+window.addEventListener('popstate', e => {
+    if (appCam) { e.stopImmediatePropagation(); appCamClose(true, true); }
+    else if (appCamBackSkip) { appCamBackSkip = false; e.stopImmediatePropagation(); }
+}, true);
+document.addEventListener('visibilitychange', () => {
+    if (!appCam || appCam.blob) return;
+    if (document.visibilityState === 'hidden') appCamStop(); else appCamStart();
+});
+/** The Explore map stays loaded after leaving Explore. Close it; it opens again in the same position. */
+function freeBackgroundMaps() {
+    try {
+        if (currentPage === 'Explore' || typeof exploreMap === 'undefined' || !exploreMap) return;
+        const c = exploreMap.getCenter(); saveExploreView(c.lat, c.lng, exploreMap.getZoom());
+        if (exploreUserMarker) { exploreUserMarker.remove(); exploreUserMarker = null; }
+        const old = exploreMap; exploreMap = null;
+        old.remove();
+        if (exploreHolder) exploreHolder.remove(); exploreHolder = null;
+    } catch (e) { console.warn('Could not close the Explore map', e); }
+}
+async function photoCamRestart() {
+    let c = null; try { c = JSON.parse(localStorage.getItem(PHOTO_CAM_KEY) || 'null'); } catch (e) {}
+    if (!c) return;
+    try { localStorage.removeItem(PHOTO_CAM_KEY); } catch (e) {}
+    if (Date.now() - c.at > 20 * 60000) return;
+    for (let i = 0; i < 60 && !photoCamReady(); i++) await new Promise(r => setTimeout(r, 250));
+    if (c.name && photoCamCount(c) > c.n) return;      // it was saved after all
+    try { if (c.name) photoCamShow(c); } catch (e) { console.warn(e); }
+    document.getElementById('photo-lost')?.remove();
+    const el = document.createElement('div'); el.id = 'photo-lost'; el.setAttribute('role', 'alert');
+    el.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:10000;background:#fff;color:#1f2937;border:3px solid #dc2626;padding:12px;border-radius:12px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.35);';
+    el.innerHTML = '<p style="font-weight:800;color:#b91c1c;margin-bottom:4px;">Your photo was not received</p><p style="margin-bottom:10px;">The phone closed Daze Out while the camera was open, to free some memory.'
+        + (c.name ? ' Please take the photo of <strong>' + escapeHtml(c.name) + '</strong> again.' : ' Please take it again.') + '</p><button type="button" style="width:100%;padding:10px;border-radius:10px;background:#dc2626;color:#fff;font-weight:700;">OK</button>';
+    el.querySelector('button').onclick = () => el.remove();
+    document.body.appendChild(el);
+}
+window.addEventListener('load', () => setTimeout(photoCamRestart, 1200));
+function photoCamPlace(input) {
+    const slot = input.closest('[id^="sb-photo-slot"]'), x = slot && slot._sbPhotoCtx; if (!x) return {};
+    if (x.kind === 'monument') { const m = sbById.get(String(x.id)); return { kind: 'monument', id: String(x.id), name: m ? m.name : 'this monument' }; }
+    const u = sbFindUserPlace(x.planId, x.placeId); return u ? { kind: 'user', planId: String(x.planId), placeId: String(x.placeId), name: u.name || 'this place' } : {};
+}
+function photoCamCount(c) {
+    if (c.kind === 'monument') return sbPhotoKeys(c.id, sbVisits()[c.id]).length;
+    const u = sbFindUserPlace(c.planId, c.placeId); return u ? (u.t.photos || []).length : 0;
+}
+function photoCamReady() { return _mapsIdbReady && sbLoaded && sbKeptReady; }
+function photoCamShow(c) {
+    const card = c.kind === 'monument' ? c.id : 'user:' + c.planId + ':' + c.placeId;
+    sbExpanded.add(c.kind === 'monument' ? card : 'user:' + card); currentPage = 'Places'; render();
+    const find = () => [...document.querySelectorAll('[data-sb-card-id]')].find(x => x.dataset.sbCardId === card);
+    if (!find()) { sbSearch = c.name; render(); if (!find()) { sbSearch = ''; render(); } }
+    setTimeout(() => { const el = find(); if (el) el.scrollIntoView({ block: 'start' }); }, 300);
+}
 let photoTestRunning = false;
 async function testPhotoStorage() {
     if (photoTestRunning) return; photoTestRunning = true; render();
@@ -14234,18 +14457,18 @@ function photoAskClose() {
     document.querySelectorAll('[data-photo-ask]').forEach(e => e.remove());
     document.querySelectorAll('[data-photo-asked]').forEach(e => { e.style.outline = ''; e.removeAttribute('data-photo-asked'); });
 }
-function photoAsk(at, yes, text, over) {
+function photoAsk(at, yes, text, over, label) {
     photoAskClose();
     if (!at) return;
     const box = document.createElement('div');
     box.setAttribute('data-photo-ask', '');
     box.setAttribute('role', 'group');
     box.className = 'p-3 bg-red-50 border border-red-200 rounded-lg';
-    box.style.cssText = over ? 'position:absolute;left:8px;right:8px;bottom:8px;z-index:5;' : 'margin-top:8px;scroll-margin-bottom:100px;';
+    box.style.cssText = over ? 'position:absolute;left:8px;right:8px;bottom:8px;z-index:5;' : 'margin-top:8px;scroll-margin-bottom:100px;grid-column:1/-1;';
     box.innerHTML = '<p class="text-sm text-gray-700 mb-3" style="font-weight:600;text-align:center;">' + (text || 'Delete this photo?') + '</p>'
         + '<div class="flex gap-3">'
         + '<button type="button" data-ask="no" style="border:1px solid #6b7280;" class="flex-1 py-2 rounded-lg bg-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-300">Cancel</button>'
-        + '<button type="button" data-ask="yes" class="flex-1 py-2 rounded-lg bg-red-600 text-white font-semibold text-sm hover:bg-red-700 shadow">Delete</button></div>';
+        + '<button type="button" data-ask="yes" class="flex-1 py-2 rounded-lg bg-red-600 text-white font-semibold text-sm hover:bg-red-700 shadow">' + (label || 'Delete') + '</button></div>';
     ['click', 'touchstart', 'touchend'].forEach(k => box.addEventListener(k, e => e.stopPropagation(), { passive: true }));
     box.querySelector('[data-ask=no]').onclick = photoAskClose;
     box.querySelector('[data-ask=yes]').onclick = () => { photoAskClose(); yes(); };
@@ -16622,7 +16845,7 @@ function renderHomePage() {
     </div>
 
     <h2 class="text-3xl font-bold text-primary mb-2">My Plans</h2>
-    ${photoSafetyBannerHtml()}
+    ${photoSafetyBannerHtml()}${sbMissingBannerHtml()}
     ${tourWelcomeHtml()}
 
     ${masterPlan ? sbMasterCard(masterPlan) : ''}
@@ -21943,12 +22166,12 @@ return `
   <h3 class="text-lg font-semibold text-gray-700 mb-2">Photo Settings</h3>
   <p class="text-sm text-gray-600 mb-3">
     Photos will be resized when selected (before saving). This reduces storage and makes export/import faster.
-    Set to <strong>0</strong> to disable resizing.
+    1200 suits most phones; anything from 200 to 4000 is allowed.
   </p>
   <label class="block text-sm font-medium text-gray-700 mb-1" for="max-photo-width-input">Max Photo Width (px)</label>
   <div class="flex gap-2">
-    <input id="max-photo-width-input" type="number" inputmode="numeric" min="0" step="50"
-           class="w-full border border-gray-300 rounded-lg p-2" placeholder="1000" />
+    <input id="max-photo-width-input" type="number" inputmode="numeric" min="200" max="4000" step="50"
+           class="w-full border border-gray-300 rounded-lg p-2" placeholder="1200" />
     <button id="save-photo-settings-btn" type="button"
             class="px-4 py-2 rounded-lg bg-sky-600 text-white font-bold shadow hover:bg-sky-700">Save</button>
   </div>
@@ -24141,18 +24364,15 @@ if (routeVisibilityToggles && routeVisibilityToggles.length > 0) {
     // 4. Photo Settings
     const maxWidthInput = document.getElementById('max-photo-width-input');
     const savePhotoBtn = document.getElementById('save-photo-settings-btn');
-    if (maxWidthInput) maxWidthInput.value = String(getMaxPhotoWidth() || 0);
+    if (maxWidthInput) maxWidthInput.value = String(getMaxPhotoWidth());
     if (savePhotoBtn && maxWidthInput) {
         savePhotoBtn.addEventListener('click', () => {
             let val = Number((maxWidthInput.value || '').trim());
-            if (isNaN(val) || val < 0) val = 1000;
-            if (val !== 0) {
-                if (val < 200) val = 200;
-                if (val > 4000) val = 4000;
-            }
-            photoSettings.maxWidth = Math.round(val);
+            if (isNaN(val) || val <= 0) val = 1200;
+            photoSettings.maxWidth = Math.round(Math.min(4000, Math.max(200, val)));
+            maxWidthInput.value = String(photoSettings.maxWidth);
             savePhotoSettingsToLocalStorage();
-            showMessage(val === 0 ? 'Resizing disabled.' : `Logged: ${photoSettings.maxWidth}px.`, 'success');
+            showMessage(`Saved: new photos will be up to ${photoSettings.maxWidth} pixels wide.`, 'success');
         });
     }
 
@@ -26539,7 +26759,7 @@ function sbSyncCatControls(){
   c.checked=on;
   const row=c.closest('[data-sb-cat-row]');if(row)row.classList.toggle('sb-cat-on',on)})}
 function sbCatToggle(key,on){sbCats[key]=!!on;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}
- try{sbMarkerSig.clear()}catch(e){}
+ try{sbPinsAgain()}catch(e){}
  sbSyncCatControls();
  /* On Map/Explore do not render(): that would rebuild the map under
     the finger and could lose the view. Update the dots in place. */
@@ -26605,14 +26825,52 @@ function sbCheckToggle(key,on){sbChecks[key]=!!on;
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();else render()}
 function sbClearMonumentFilters(){sbSearch='';sbScopePlanId='open';sbScopeTrip=0;
  sbChecks.visited=sbChecks.favourites=false;
- sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbMarkerSig.clear()}catch(e){}sbSyncCatControls();render()}
-function sbFavs(){try{return JSON.parse(localStorage.getItem('sb_favourites')||'{}')}catch(e){return{}}}
-function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;try{localStorage.setItem('sb_favourites',JSON.stringify(f))}catch(e){}sbCopyVisitsSoon();render()}
+ sbCats.scheduled=sbCats.castle=sbCats.abbey=sbCats.cathedral=sbCats.trig=true;try{localStorage.setItem('sb_cats',JSON.stringify(sbCats))}catch(e){}try{sbPinsAgain()}catch(e){}sbSyncCatControls();render()}
+/* V1.99.2: visits, notes and favourites are kept in the same big storage as the plans. They used to
+   live only in localStorage (about 5 MB, shared with Trekta and Detekta), where a full store made
+   every save fail without a word. localStorage still gets a copy while there is room, for a quick
+   start and as a safety net. Each stored record remembers that copy as it left it ("seen"), so a
+   copy changed since by an older version of the app is noticed and used. */
+const SB_KEPT={sb_visits:'{}',sb_favourites:'{}'};
+let sbKeptReady=false,sbKeptEarly=new Set(),sbKeptChain=Promise.resolve(true);
+const sbKeptOld=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const sbKeptObj=j=>{try{const o=JSON.parse(j||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+Object.keys(SB_KEPT).forEach(k=>{SB_KEPT[k]=sbKeptOld(k)||'{}'});
+function sbKeep(k,obj){
+ SB_KEPT[k]=JSON.stringify(obj);if(!sbKeptReady)sbKeptEarly.add(k);
+ return sbKeptChain=sbKeptChain.then(()=>sbKeptReady?sbKeptWrite(k):true).then(ok=>{if(!ok)showSaveProblemBanner(true,'visits and favourites');return ok})}
+async function sbKeptWrite(k){
+ const json=SB_KEPT[k];let copied=false,stored=false;
+ try{localStorage.setItem(k,json);copied=true}catch(e){}
+ try{await dataDbPut(k,{json:json,seen:sbKeptOld(k),savedAt:Date.now()});stored=true}catch(e){console.error('Saving '+k+' failed',e)}
+ return stored||copied}
+async function sbKeptLoad(){
+ let changed=false;
+ try{for(const k of Object.keys(SB_KEPT)){
+  const early=sbKeptEarly.has(k),mine=SB_KEPT[k],old=sbKeptOld(k),rec=await dataDbGet(k);
+  if(SB_KEPT[k]!==mine){sbKeptEarly.add(k)}
+  let json;
+  if(!rec){json=old||'{}';if(old)await dataDbPut(k+'_before_1.99.2',{json:old,savedAt:Date.now()})}
+  else if(old===rec.seen)json=rec.json;
+  else if(rec.seen===rec.json)json=old||rec.json;                        /* an older version saved since */
+  else json=JSON.stringify(Object.assign(sbKeptObj(rec.json),sbKeptObj(old)));
+  if(early||sbKeptEarly.has(k))json=JSON.stringify(Object.assign(sbKeptObj(json),sbKeptObj(SB_KEPT[k])));
+  if(json!==SB_KEPT[k]){SB_KEPT[k]=json;changed=true}
+  if(!rec||rec.json!==json||old!==json)await sbKeptWrite(k)}
+ }catch(e){console.error('Reading visits failed',e)}
+ sbKeptEarly.clear();sbKeptReady=true;
+ return changed}
+/* another tab, or the other version of the app, may have saved while this one was in the background */
+function sbKeptRefresh(){return sbKeptChain=sbKeptChain.then(()=>sbKeptLoad()).then(ch=>{if(ch){try{sbPinsAgain()}catch(e){}render()}return true}).catch(()=>true)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbKeptRefresh().then(()=>sbCheckMonumentPhotos())});
+function sbFavs(){return sbKeptObj(SB_KEPT.sb_favourites)}
+function sbToggleFav(id){const f=sbFavs();if(f[id])delete f[id];else f[id]=1;sbKeep('sb_favourites',f);sbCopyVisitsSoon();render()}
 function sbToggleCard(id){if(sbExpanded.has(id))sbExpanded.delete(id);else sbExpanded.add(id);render()}
-async function sbFillThumbs(){try{const imgs=document.querySelectorAll('img[data-sb-photo]');if(!imgs.length)return;const db=await sbPhotoDb();imgs.forEach(img=>{const rq=db.transaction('photos').objectStore('photos').get(img.getAttribute('data-sb-photo'));rq.onsuccess=()=>{if(rq.result)img.src=URL.createObjectURL(rq.result);else img.remove()};rq.onerror=()=>img.remove()})}catch(e){}}
+async function sbFillThumbs(){try{const imgs=document.querySelectorAll('img[data-sb-photo]');if(!imgs.length)return;const db=await sbPhotoDb();imgs.forEach(img=>{const rq=db.transaction('photos').objectStore('photos').get(img.getAttribute('data-sb-photo'));rq.onsuccess=()=>{if(rq.result){const u=URL.createObjectURL(rq.result);img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u}else img.remove()};rq.onerror=()=>img.remove()})}catch(e){}}
 const SB_CELL=0.1;
-function sbVisits(){try{return JSON.parse(localStorage.getItem('sb_visits')||'{}')}catch(e){return{}}}
-function sbSaveVisits(v){try{localStorage.setItem('sb_visits',JSON.stringify(v))}catch(e){}sbCopyVisitsSoon()}
+function sbVisits(){return sbKeptObj(SB_KEPT.sb_visits)}
+/* resolves true once it is really saved */
+function sbSaveVisits(v){const p=sbKeep('sb_visits',v);sbCopyVisitsSoon();return p}
 /* V1.32.2 (Laurence): “I think the problem is caused by you inventing
    short names. Don't do it.” Short names are removed entirely.
    Headings, cards, popup, map labels and Home use the official
@@ -26707,7 +26965,7 @@ function sbMonumentBodyHtml(m,photoSlotHtml){const v=sbVisits()[m.id]||{};const 
  ${photoSlotHtml}
  <label class="block text-sm font-bold mt-3">Notes<textarea class="sb-notes-input w-full border border-gray-300 rounded-xl p-2 mt-1" style="background:#fffdf7;" rows="2" onchange="sbSaveMonumentNotes('${m.id}',this)">${escapeHtml(v.notes||'')}</textarea></label>
  <div class="grid grid-cols-2 gap-2 mt-3">
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="sbMarkVisited('${m.id}',this)"><i class="fas fa-check mr-1"></i>${v.date?'Update visit':'Mark '+sbDoneWord(m)}</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#16a34a;" onclick="${v.date?'sbUnmarkVisited':'sbMarkVisited'}('${m.id}',this)"><i class="fas fa-check mr-1"></i>${v.date?'Mark not '+sbDoneWord(m):'Mark '+sbDoneWord(m)}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:${fav?'#dc2626':'#d97706'};" onclick="sbToggleFav('${m.id}')">${fav?'♥ Unfavourite':'♡ Favourite'}</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#0284c7;" onclick="sbShowOnMap('${m.id}')">Centre Map</button>
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#4f46e5;" onclick="sbPlanRoute('${m.id}')"><i class="fas fa-route mr-1"></i>Route to here</button>
@@ -26736,7 +26994,7 @@ function sbUserBodyHtml(u,photoSlotHtml){const visited=u.status==='Visited';cons
  <button type="button" class="pc-outline py-3 rounded-xl font-bold mt-3" style="width:100%;" onclick="openInlinePlaceQr('${u.placeId}','${u.planId}')"><i class="fas fa-qrcode mr-1"></i>Show QR</button>
  <div class="grid grid-cols-2 gap-2 mt-2">
  <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#2563eb;" onclick="sharePlaceAsHtml('${u.placeId}','${u.planId}')"><i class="fas fa-share-alt mr-1"></i>Share</button>
- <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#dc2626;" onclick="sbDeleteOwnPlace('${u.planId}','${u.placeId}')"><i class="fas fa-trash mr-1"></i>Delete</button>
+ <button type="button" class="py-3 rounded-xl text-white font-bold" style="background:#dc2626;" onclick="photoAsk(this.parentElement,()=>sbDeleteOwnPlace('${u.planId}','${u.placeId}'),'Delete this place, with its notes and photos?')"><i class="fas fa-trash mr-1"></i>Delete</button>
  </div>
  <p class="text-xs text-gray-500 mt-2">Your place — not a Scheduled Monument, so it has no list entry id and no red boundary.</p>`}
 /* V1.53 (Laurence): no More actions wrapper holding one button.
@@ -26749,26 +27007,31 @@ async function sbDeleteOwnPlace(planId,placeId){const plan=(typeof maps!=='undef
  try{sbExpanded.delete('user:'+planId+':'+placeId)}catch(e){}
  try{if(sbUserDetail&&sbUserDetail.planId===planId&&sbUserDetail.placeId===placeId)sbCloseDetail()}catch(e){}
  await confirmInlinePlaceDelete(placeId,planId);
- try{sbMarkerSig.clear()}catch(e){}}
+ try{sbPinsAgain()}catch(e){}}
 function sbSaveMonumentNotes(id,el){const v=sbVisits();const entry=Object.assign({},v[id],{notes:el?el.value:''});
  if(!entry.notes&&!entry.date&&!entry.photo&&!(Array.isArray(entry.photos)&&entry.photos.length))delete v[id];else v[id]=entry;
  sbSaveVisits(v)}
+/* V1.99.4 (Laurence): card headings have the full name, then each piece of information on its own
+   line, with the visited badge last so it no longer squeezes the text. */
+/* V1.99.5: "Trip 1" or "Want to visit" in words; the plan is named only if it is not the open one */
+function sbTripWords(list){const n=[...new Set(list)].filter(x=>x>0).sort((a,b)=>a-b);return n.length?(n.length>1?'Trips ':'Trip ')+n.join(' and '):'Want to visit'}
+function sbTripLine(id){const open=sbOpenPlan();return sbIntendedPlans(id).map(p=>escapeHtml(sbTripWords((p.targets||[]).filter(t=>sbIsIntended(t)&&String(t.monumentId)===String(id)).flatMap(sbTripsOf))+(open&&String(open.id)===String(p.id)?'':' ('+(p.name||'Unnamed plan')+')'))).join(', ')}
+const SB_HEART='<span class="text-red-500" style="font-size:20px;line-height:1;" title="Favourite" aria-label="Favourite">♥</span>';
+function sbHeadLines(lines){return lines.filter(Boolean).map(x=>'<p class="text-sm text-gray-600" data-sb-line style="line-height:1.4;">'+x+'</p>').join('')}
 function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const d=pos?sbDist(pos.lat,pos.lon,m.lat,m.lon):null;
  const expanded=sbExpanded.has(m.id);const pc=(v&&v.date)?'#15803d':'#7c3aed';
  const statusClass=(v&&v.date)?'bg-gray-800 text-white':'bg-green-100 text-green-800';
  const statusIcon=(v&&v.date)?'<i class="fas fa-check mr-1"></i>':'';
  return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${m.id}">
-  <div class="flex items-center justify-between p-4 cursor-pointer select-none" onclick="sbToggleCard('${m.id}')">
-   <div class="flex items-center space-x-2 min-w-0 flex-1">
-    <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas ${m.cat==='castle'?'fa-chess-rook':(m.cat==='abbey'||m.cat==='cathedral')?'fa-church':m.cat==='trig'?'fa-caret-up':'fa-landmark'} text-lg"></i></span>
-    <div class="min-w-0">
-     <h3 class="text-lg font-bold text-gray-800 truncate">${sbIntendedPlans(m.id).length?'<span class="text-amber-500 mr-1" title="Planned to visit">★'+(parseInt(sbTripMap().get(String(m.id)),10)>0?sbTripMap().get(String(m.id)):'')+'</span>':''}${fav?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(sbShort(m.name))}</span></h3>
-     <p class="text-xs text-gray-500">${escapeHtml(sbCatLabel(m))} · ${typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):''}${v&&v.date?' · '+sbDoneWord(m)+' '+escapeHtml(v.date):''}</p>
+  <div class="p-4 cursor-pointer select-none" style="position:relative;" onclick="sbToggleCard('${m.id}')">
+   <div>
+    <div>
+     <h3 class="text-lg font-bold text-gray-800" style="overflow-wrap:anywhere;line-height:1.25;margin-bottom:2px;padding-right:32px;${expanded?'':'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;'}"><span>${escapeHtml(sbShort(m.name))}</span></h3>
+     ${sbHeadLines([escapeHtml(sbCatLabel(m)),typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'',d!=null?sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon):'',sbTripLine(m.id)])}
+     <div class="flex items-center gap-3" style="margin-top:6px;"><span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${(v&&v.date)?sbDoneCap(m):'Not '+sbDoneWord(m)}</span></span>${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${(Array.isArray(v.photos)&&v.photos[0])||m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}${fav?SB_HEART:''}<span style="margin-left:auto;background-color:var(--pc);" class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white"><i class="fas ${m.cat==='castle'?'fa-chess-rook':(m.cat==='abbey'||m.cat==='cathedral')?'fa-church':m.cat==='trig'?'fa-caret-up':'fa-landmark'} text-lg"></i></span></div>
     </div>
    </div>
-   <div class="flex items-center gap-2 ml-2 flex-shrink-0">
-    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${(v&&v.date)?sbDoneCap(m):'Not '+sbDoneWord(m)}</span></span>
-    ${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${(Array.isArray(v.photos)&&v.photos[0])||m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}
+   <div style="position:absolute;top:16px;right:16px;">
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
   </div>
@@ -26824,22 +27087,23 @@ function sbShowUserPlaceOnMap(planId,placeId){
  const t=plan&&(plan.targets||[]).find(x=>String(x.id)===String(placeId));
  if(!plan||!t)return;
  centreMapOnPlace(t,plan,15.5)}
+/* the plan's name is on each card only when the list is not already of one plan */
+function sbListOnePlan(){if(sbSearch.trim())return false;const p=sbScopeTripNow()?sbTripPlan():sbScopePlan();return !!(p&&!p.master)}
 function sbUserPlaceCard(u,pos){
  const expanded=sbExpanded.has('user:'+u.id);
  const d=pos?sbDist(pos.lat,pos.lon,u.lat,u.lon):null;
  const visited=u.status==='Visited';
  const pc=getPlaceTypeColour(u.type);
  return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${escapeHtml(u.id)}">
-  <div class="flex items-center justify-between p-4 cursor-pointer select-none" onclick="sbToggleUserCard('${escapeHtml(u.id)}')">
-   <div class="flex items-center space-x-2 min-w-0 flex-1">
-    <span class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white" style="background-color:var(--pc);"><i class="fas ${getPlaceTypeIcon(u.type)} text-lg"></i></span>
-    <div class="min-w-0">
-     <h3 class="text-lg font-bold text-gray-800 truncate">${u.intended?'<span class="text-amber-500 mr-1" title="Planned to visit">★'+(n=>parseInt(n,10)>0?n:'')(sbTripsValue(sbTripsOf((sbFindUserPlace(u.planId,u.placeId)||{}).t)))+'</span>':''}${u.favourite?'<span class="text-red-500 mr-1">♥</span>':''}<span>${escapeHtml(u.name)}</span></h3>
-     <p class="text-xs text-gray-500"><span class="font-bold" style="color:#15803d;">Your place</span> · ${escapeHtml(u.type)} · ${String(u.planId)===SB_MASTER?'Not in a plan':'in '+escapeHtml(u.planName)}${typeof latLonToGridRef==='function'?' · '+escapeHtml(latLonToGridRef(u.lat,u.lon,8)):''}${d!=null?' · '+sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon):''}</p>
+  <div class="p-4 cursor-pointer select-none" style="position:relative;" onclick="sbToggleUserCard('${escapeHtml(u.id)}')">
+   <div>
+    <div>
+     <h3 class="text-lg font-bold text-gray-800" style="overflow-wrap:anywhere;line-height:1.25;margin-bottom:2px;padding-right:32px;${expanded?'':'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;'}"><span>${escapeHtml(u.name)}</span></h3>
+     ${sbHeadLines(['<span class="font-bold" style="color:#15803d;">Your place</span>',escapeHtml(u.type),String(u.planId)===SB_MASTER?'Not in a plan':sbListOnePlan()?'':'In '+escapeHtml(u.planName),typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(u.lat,u.lon,8)):'',d!=null?sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,u.lat,u.lon):'',u.intended?sbTripWords(sbTripsOf((sbFindUserPlace(u.planId,u.placeId)||{}).t)):''])}
+     <div class="flex items-center gap-3" style="margin-top:6px;"><span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${visited?'bg-gray-800 text-white':'bg-green-100 text-green-800'}">${visited?'<i class="fas fa-check mr-1"></i>':''}<span>${visited?'Visited':'Not visited'}</span></span>${u.favourite?SB_HEART:''}<span style="margin-left:auto;background-color:var(--pc);" class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white"><i class="fas ${getPlaceTypeIcon(u.type)} text-lg"></i></span></div>
     </div>
    </div>
-   <div class="flex items-center gap-2 ml-2 flex-shrink-0">
-    <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${visited?'bg-gray-800 text-white':'bg-green-100 text-green-800'}">${visited?'<i class="fas fa-check mr-1"></i>':''}<span>${visited?'Visited':'Not visited'}</span></span>
+   <div style="position:absolute;top:16px;right:16px;">
     <i class="fas ${expanded?'fa-chevron-up':'fa-chevron-down'} text-gray-400"></i>
    </div>
   </div>
@@ -27193,8 +27457,8 @@ async function sbShowUserPhoto(planId,placeId,slotArg){const slot=slotArg||docum
   :(u.t.placePhotoRef?[u.t.placePhotoRef]:(u.t.placePhotoData?[u.t.placePhotoData]:[]));
  if(!refs.length){sbRenderPhotoGrid(slot,[],{kind:'user',planId:String(planId),placeId:String(placeId)});return}
  const urls=[];
- for(const ref of refs){try{urls.push((typeof getPhotoUrlFromRef==='function'&&String(ref).startsWith('idb:'))?await getPhotoUrlFromRef(ref):ref)}catch(e){urls.push('')}}
- if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'user',planId:String(planId),placeId:String(placeId)})}
+ for(const ref of refs){try{urls.push((typeof getPhotoUrlFromRef==='function'&&String(ref).startsWith('idb:'))?(await getPhotoUrlFromRef(ref)||MISSING_PHOTO_SVG):ref)}catch(e){urls.push(MISSING_PHOTO_SVG)}}
+ if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'user',planId:String(planId),placeId:String(placeId)});sbTrackUrls(slot,urls)}
 function sbUserPlanButtonHtml(u){
  const planId=u.planId||(u.plan&&u.plan.id),placeId=u.placeId||(u.t&&u.t.id);
  const f=sbFindUserPlace(planId,placeId);if(!f)return '';
@@ -27218,13 +27482,22 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  if(!sbPlaceDetailPanel(el,scroll))return;sbShowUserPhoto(u.plan.id,t.id);
  if(leftFs)setTimeout(()=>{if(sbUserDetail&&!document.getElementById('sb-detail'))sbRenderUserDetail(true)},550)}
 function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e.remove()}
-function sbMarkVisited(id,btn){const v=sbVisits();const ta=sbPanelNotesEl(btn);
- const notes=ta?ta.value:((v[id]&&v[id].notes)||'');
- v[id]=Object.assign({},v[id],{date:(v[id]&&v[id].date)||new Date().toISOString().slice(0,10),notes});sbSaveVisits(v);
- if(typeof showMessage==='function')showMessage('Marked '+SB().doneWord+'.','success');
+function sbUnmarkVisited(id,btn){const v=sbVisits(),e=v[id];if(!e||!e.date)return;
+ const m=sbById.get(String(id));
+ photoAsk(btn.nextElementSibling||btn,async()=>{const v=sbVisits(),e=Object.assign({},v[id]);delete e.date;
+  if(!e.notes&&!e.photo&&!(Array.isArray(e.photos)&&e.photos.length))delete v[id];else v[id]=e;
+  const ok=await sbSaveVisits(v);if(ok)showMessage('Marked not '+sbDoneWord(m)+'.','success');
+  try{sbPinsAgain()}catch(x){}
+  sbVisitRedraw(id)},'Mark as not '+sbDoneWord(m)+'? The date ('+escapeHtml(e.date)+') will be removed. Notes and photos stay.',false,'Not '+sbDoneWord(m))}
+function sbVisitRedraw(id){
  if(currentPage==='Places'&&document.getElementById('places-list'))sbUpdateMonumentsList();
  else if(currentPage==='Home')render();
  else if(sbDetailId===String(id))sbRenderDetail(false)}
+async function sbMarkVisited(id,btn){const v=sbVisits();const ta=sbPanelNotesEl(btn);
+ const notes=ta?ta.value:((v[id]&&v[id].notes)||'');
+ v[id]=Object.assign({},v[id],{date:(v[id]&&v[id].date)||new Date().toISOString().slice(0,10),notes});
+ if(await sbSaveVisits(v))showMessage('Marked '+sbDoneWord(sbById.get(String(id)))+'.','success');
+ sbVisitRedraw(id)}
 
 /* V1.23: the Plan is a layer over the map, not the map itself (Laurence).
    Monuments in an area show on the map whether or not they are on a plan.
@@ -28107,14 +28380,54 @@ function sbPlanRouteTo(destName,destLat,destLon){sbCloseDetail();sbEnsureOpenMap
    monument id) is kept as the first photo, never overwritten. */
 function sbPhotoDb(){return new Promise((res,rej)=>{const r=indexedDB.open('stone-botherer-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function sbPhotoKeys(id,entry){const keys=(entry&&Array.isArray(entry.photos))?entry.photos.filter(Boolean).map(String):[];
- if(entry&&entry.photo&&!keys.includes(String(id)))keys.unshift(String(id));return keys}
+ /* V1.99.0: only an old entry with no list has its one photo under the monument's own id.
+    Adding that id to a list as well counted a photo that never existed. */
+ if(entry&&entry.photo&&!Array.isArray(entry.photos))keys.unshift(String(id));return keys}
+/* V1.99.0: monument photos obey Max Photo Width too. Returns the photo itself if it is
+   already small enough, or if it cannot be shrunk safely. */
+async function sbFitPhoto(blob){
+ const max=getMaxPhotoWidth(),url=URL.createObjectURL(blob);
+ const open=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('unreadable'));i.src=u});
+ try{const im=await open(url),w=im.naturalWidth,h=im.naturalHeight;if(!w||w<=max)return blob;
+  const c=document.createElement('canvas');c.width=max;c.height=Math.round(h*max/w);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
+  const out=await new Promise(res=>c.toBlob(res,'image/jpeg',0.85)),H=c.height;c.width=c.height=1;im.src='';
+  if(!out||!out.size||out.size>=blob.size)return blob;
+  const u2=URL.createObjectURL(out);
+  try{const t=await open(u2);return t.naturalWidth===max&&t.naturalHeight===H?out:blob}finally{URL.revokeObjectURL(u2)}
+ }catch(e){return blob}finally{URL.revokeObjectURL(url)}}
+/* V1.99.0: shrink monument photos saved at full size by earlier versions, one at a time, once each.
+   Each is noted BEFORE it is tried, so one that is too much for the phone is never tried again.
+   The small copy is saved and read back before it takes the original's place. */
+let sbShrinking=false;
+async function sbShrinkOldPhotos(){
+ if(sbShrinking)return;sbShrinking=true;
+ try{const db=await sbPhotoDb();
+  const get=k=>new Promise((res,rej)=>{const q=db.transaction('photos').objectStore('photos').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  const write=f=>new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');f(tx.objectStore('photos'));tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)});
+  const keys=await new Promise((res,rej)=>{const q=db.transaction('photos').objectStore('photos').getAllKeys();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  let done={};try{done=JSON.parse(localStorage.getItem('sb_photos_sized')||'{}')||{}}catch(e){}
+  for(const k of keys){
+   if(String(k).startsWith('small:')){await write(s=>s.delete(k));continue}
+   if(done[k])continue;
+   done[k]=1;localStorage.setItem('sb_photos_sized',JSON.stringify(done));
+   const old=await get(k);if(!old||!old.size)continue;
+   const small=await sbFitPhoto(old);if(small===old)continue;
+   const tmp='small:'+k;await write(s=>s.put(small,tmp));
+   const back=await get(tmp),still=await get(k);
+   if(back&&back.size===small.size&&still)await write(s=>{s.put(back,k);s.delete(tmp)});
+   else await write(s=>s.delete(tmp));
+   await new Promise(res=>setTimeout(res,1500));
+  }
+ }catch(e){console.warn('Photo shrink stopped',e)}finally{sbShrinking=false}}
+setTimeout(()=>{sbShrinkOldPhotos()},20000);
 let sbCurrentPhotos=null;
 let sbPhotoSectionOpen=true;
 function sbPhotoAddHtml(ctx){
  const on=ctx.kind==='monument'?"sbPhoto('"+ctx.id+"',this)":"sbUserPhoto('"+ctx.planId+"','"+ctx.placeId+"',this)";
  return '<label class="block w-full text-center cursor-pointer" style="margin-top:8px;padding:12px;border:2px solid #d97706;border-radius:10px;background:#d97706;color:#fff;font-weight:700;font-size:14px;">'
   +'<i class="fas fa-camera mr-1"></i>Add Photo'
-  +'<input type="file" accept="image/*" capture="environment" class="hidden" onchange="'+on+'"></label>'}
+  +'<input type="file" accept="image/*;capture=camera" class="hidden" onchange="'+on+'"></label>'} /* V1.99.1: camera or gallery, as Trekta */
 function sbRenderPhotoGrid(slot,urls,ctx){
  /* V1.39 (Laurence: "Still rubbish", then his Trekta screenshot): match
     Trekta's place-card Photos section. Expandable section headed
@@ -28215,16 +28528,18 @@ async function sbDeletePhotoUnderlying(ctx,i){
 async function sbDeletePhotoAt(i,slotId){const ctx=sbPhotoCtxFor(slotId).ctx;if(!ctx)return;sbCurrentPhotos=ctx;
  try{await sbDeletePhotoUnderlying(ctx,i);
   if(typeof showMessage==='function')showMessage('Photo deleted. Your other photos are untouched.','success');
-  sbRefreshPhotoGrid(ctx)}
+  sbRefreshPhotoGrid(ctx);sbCheckMonumentPhotos()}
  catch(e){if(typeof showMessage==='function')showMessage('That photo could not be deleted. Nothing else was touched.','error')}}
-async function sbPhoto(id,input){const f=input.files&&input.files[0];input.value='';if(!f)return;
- try{const key=String(id)+':'+Date.now()+':'+Math.random().toString(36).slice(2,9);
+async function sbPhoto(id,input){const raw=input.files&&input.files[0];input.value='';if(!raw)return;
+ try{const f=await dataUrlToBlob(await fileToResizedDataUrl(raw)); /* V1.99.0: sized and stamped like every other photo */
+  const key=String(id)+':'+Date.now()+':'+Math.random().toString(36).slice(2,9);
   const db=await sbPhotoDb();await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
   const v=sbVisits();const entry=v[id]||{};const keys=sbPhotoKeys(id,entry);keys.push(key);
-  v[id]=Object.assign({},entry,{photo:true,photos:keys});sbSaveVisits(v);
+  v[id]=Object.assign({},entry,{photo:true,photos:keys});if(!await sbSaveVisits(v))throw new Error('not saved');
+  let here=0;for(const k of keys)if(await new Promise(res=>{const q=db.transaction('photos').objectStore('photos').getKey(k);q.onsuccess=()=>res(q.result!==undefined);q.onerror=()=>res(false)}))here++;
   const slot=input&&input.closest?input.closest('[id^="sb-photo-slot"]'):null;
   sbShowPhoto(id,slot||undefined);if(slot&&slot.id!=='sb-photo-slot')sbFillCardPhotos(true);try{if(typeof bkCopySoon==='function')bkCopySoon()}catch(e){}
-  if(typeof showMessage==='function')showMessage('Photo saved. You now have '+keys.length+' photo'+(keys.length===1?'':'s')+' here.','success')}
+  if(typeof showMessage==='function')showMessage('Photo saved. You now have '+here+' photo'+(here===1?'':'s')+' here.','success')}
  catch(e){if(typeof showMessage==='function')showMessage('That photo could not be saved. Your older photos are untouched.','error')}}
 async function sbRepairMonumentPhotos(){
  if(typeof bkEnsureAllowed==='function')await bkEnsureAllowed();
@@ -28237,18 +28552,49 @@ async function sbRepairMonumentPhotos(){
   if(!missing.length){if(typeof showMessage==='function')showMessage('No monument photos are lost ('+present+' present).','success');return}
   const copies=(typeof bkFindCopies==='function')?await bkFindCopies(missing.map(k=>'sbm:'+k)):new Map();
   for(const key of missing){const c=copies.get('sbm:'+key);if(!c){notFound++;continue}
-   const f=await c.h.getFile();
+   const f=await sbFitPhoto(await c.h.getFile());
    await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
    restored++}
-  if(typeof showMessage==='function')showMessage('Repair monument photos: '+restored+' put back'+(notFound?', '+notFound+' not found in Downloads/StoneBotherer/Photos':'')+'.','success');
+  if(typeof showMessage==='function')showMessage((restored?restored+' photo'+(restored===1?'':'s')+' put back. ':'')+(notFound?'There is no copy of '+(notFound===1?'1 photo':notFound+' photos')+', so '+(notFound===1?'it':'they')+' cannot be put back. Open the monument and use the dustbin on the missing picture to clear the message.':''),notFound?'info':'success');
   if(sbDetailId)sbShowPhoto(sbDetailId);
+  await sbCheckMonumentPhotos();
  }catch(e){if(typeof showMessage==='function')showMessage('Repair stopped: '+(e.message||e.name)+'. Nothing was deleted.','error')}}
+/* V1.99.2: photos missing from the phone's storage show a "missing" picture and a warning on Home,
+   as Trekta does, instead of just not being there. */
+let sbMissing=[];
+async function sbCheckMonumentPhotos(){try{
+ const db=await sbPhotoDb();
+ const have=new Set((await new Promise((res,rej)=>{const q=db.transaction('photos').objectStore('photos').getAllKeys();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})).map(String));
+ const v=sbVisits(),copied=bkCopiedSet(),out=[];let tidy=false;
+ for(const [id,e] of Object.entries(v)){let keys=sbPhotoKeys(id,e);
+  /* a photo number older versions added by mistake: there never was such a photo, on the phone or in the copies */
+  if(Array.isArray(e.photos)&&keys.includes(id)&&!have.has(id)&&!copied.has('sbm:'+id)){keys=keys.filter(k=>k!==id);e.photos=keys;e.photo=keys.length>0;tidy=true;
+   if(!e.date&&!e.notes&&!keys.length)delete v[id]}
+  const n=keys.filter(k=>!have.has(k)).length;if(n)out.push({id:id,n:n})}
+ if(tidy)await sbSaveVisits(v);
+ const was=JSON.stringify(sbMissing);sbMissing=out;
+ if(was!==JSON.stringify(out)&&currentPage==='Home')render();
+ }catch(e){console.warn('Monument photo check failed',e)}}
+function sbMissingBannerHtml(){if(!sbMissing.length)return '';
+ const n=sbMissing.reduce((a,x)=>a+x.n,0),names=sbMissing.slice(0,8).map(x=>{const m=sbById.get(x.id);return escapeHtml(m?m.name:'List entry '+x.id)+(x.n>1?' ('+x.n+')':'')});
+ return `<div class="mb-4 p-4 rounded-xl border-2 border-red-600 bg-red-50" role="alert">
+  <p class="font-extrabold text-red-700 text-lg mb-1"><i class="fas fa-exclamation-triangle mr-1"></i>${n} monument photo${n===1?' is':'s are'} missing from this phone</p>
+  <p class="text-sm text-gray-800 mb-2">${names.join(', ')}${sbMissing.length>8?' and '+(sbMissing.length-8)+' more':''}. Your visits and notes are safe.</p>
+  <button type="button" onclick="sbRepairMonumentPhotos()" class="w-full py-3 rounded-xl bg-red-600 text-white font-bold shadow mb-2"><i class="fas fa-tools mr-1"></i>Repair</button>
+  <p class="text-sm text-gray-800">Repair puts them back from the copies in Downloads/StoneBotherer/Photos. If there is no copy, open the monument and use the dustbin on the missing picture to clear this message.</p></div>`}
+/* Photo addresses are given back once their card has gone, so they do not pile up in memory. */
+const sbPhotoUrls=[];
+function sbTrackUrls(slot,urls){
+ const busy=new Set(getComputedStyle(document.getElementById('photo-gallery-modal')).display==='none'?[]:currentGalleryPhotos);
+ for(let i=sbPhotoUrls.length-1;i>=0;i--){const x=sbPhotoUrls[i];
+  if((x.slot===slot||!x.slot.isConnected)&&!x.urls.some(u=>busy.has(u))){x.urls.forEach(u=>URL.revokeObjectURL(u));sbPhotoUrls.splice(i,1)}}
+ const mine=urls.filter(u=>String(u).startsWith('blob:'));if(mine.length)sbPhotoUrls.push({slot:slot,urls:mine})}
 async function sbShowPhoto(id,slotArg){const slot=slotArg||document.getElementById('sb-photo-slot');if(!slot)return;
  try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){sbRenderPhotoGrid(slot,[],{kind:'monument',id:String(id)});return}
   const db=await sbPhotoDb();const urls=[];
   for(const key of keys){const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
-   urls.push(f?URL.createObjectURL(f):'')}
-  if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'monument',id:String(id)})}catch(e){}}
+   urls.push(f?URL.createObjectURL(f):MISSING_PHOTO_SVG)}
+  if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'monument',id:String(id)});sbTrackUrls(slot,urls)}catch(e){}}
 /* V1.40 (Laurence): “I think the photos should be on the first panel
    not in the extra details.” The expanded Monuments card (first panel)
    carries the Trekta Photos section for monuments and user places.
@@ -28586,6 +28932,8 @@ function sbSmCard(name,link,scroll){sbCloseDetailKeep();sbDetailId=null;sbUserDe
  if(!sbPlaceDetailPanel(el,scroll!==false))return;
  if(leftFs)setTimeout(()=>{if(sbSmDetail&&!document.getElementById('sb-detail'))sbSmCard(sbSmDetail.name,sbSmDetail.link,true)},550)}
 const sbMarkerSig=new WeakMap();
+/* draw the pins again on every map */
+function sbPinsAgain(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null,typeof pocketMap!=='undefined'?pocketMap:null].forEach(m=>{if(m)sbMarkerSig.delete(m)})}
 /* V1.75 (Laurence): a place on a trip or a saved route always shows,
    whichever type buttons are on. */
 const sbPointMonument=new Map();
@@ -28708,7 +29056,7 @@ function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='un
  const extra=document.getElementById('sb-explore-extra');if(extra)extra.remove();
  updateExploreReadout()}catch(e){}}
 /* Backup of visits alongside Daze Out backup: export/import buttons in More are
-   Daze Out's; visits ride in localStorage sb_visits and are included here. */
+   Daze Out's; visits (sbKeep) are included here. */
 async function sbVisitsBackupData(withPhotos){const visits=sbVisits();const monumentPhotos={};
  if(withPhotos){const db=await sbPhotoDb();
   for(const [id,entry] of Object.entries(visits)){for(const key of sbPhotoKeys(id,entry)){
@@ -28729,7 +29077,7 @@ async function sbImportVisits(input){const file=input.files&&input.files[0];inpu
   const db=await sbPhotoDb();
   const has=key=>new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').getKey(key);rq.onsuccess=()=>res(rq.result!==undefined);rq.onerror=()=>res(false)});
   for(const [key,url] of Object.entries(data.monumentPhotos||{})){if(!url||await has(key))continue;
-   const blob=await (await fetch(url)).blob();
+   const blob=await sbFitPhoto(await (await fetch(url)).blob());
    await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
   const visits=sbVisits();let added=0;
   for(const [id,old] of Object.entries(data.visits)){const now=visits[id];
@@ -28738,8 +29086,8 @@ async function sbImportVisits(input){const file=input.files&&input.files[0];inpu
    const m=Object.assign({},old,now,{date:now.date||old.date,notes:now.notes||old.notes||''});
    if(keys.length){m.photos=keys;m.photo=true}
    visits[id]=m}
-  localStorage.setItem('sb_visits',JSON.stringify(visits));
-  localStorage.setItem('sb_favourites',JSON.stringify(Object.assign({},data.favourites||{},sbFavs())));
+  const ok1=await sbKeep('sb_visits',visits),ok2=await sbKeep('sb_favourites',Object.assign({},data.favourites||{},sbFavs()));
+  if(!ok1||!ok2)throw new Error('the phone refused to save');
   [typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp)sbMarkerSig.delete(mp)});
   sbCopyVisitsSoon();try{bkCopySoon()}catch(e){}
   render();showMessage('Restored. '+added+' place'+(added===1?'':'s')+' added; nothing was removed.','success')}
@@ -28760,7 +29108,7 @@ setTimeout(sbCopyVisitsSoon,4000);
 const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbTrektaHomePage()};
 renderPlacesPage=function(){return sbHomeHeaderHtml()+sbMonumentsHtml()};
-sbLoad();sbMigrateIntended();
+sbLoad();sbMigrateIntended();sbKeptRefresh().then(()=>sbCheckMonumentPhotos());
 setInterval(()=>{try{sbCentreOpenMap()}catch(e){}try{sbPlanFrameTick()}catch(e){}
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
   if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')||!_mlMap.getLayer('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
