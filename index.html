@@ -676,7 +676,7 @@ return maplibregl$1;
                     >
                     <button
                         type="button"
-                        onclick="deleteCurrentGalleryPhoto()"
+                        onclick="photoAsk(this.parentElement,deleteCurrentGalleryPhoto,'',true)"
                         class="absolute bottom-2 right-2 bg-black bg-opacity-60 text-white rounded-full w-9 h-9 flex items-center justify-center hover:bg-opacity-90"
                         title="Delete photo"
                     >
@@ -1515,7 +1515,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.97.0';         // change whenever you publish; header follows this
+const APP_VERSION = '1.98.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -14228,6 +14228,37 @@ async function openMapPhotoGallery(mapId) {
     openPhotoGallery(photos, 0);
 }
 
+/* A red Delete strip in the page (as when deleting a map), instead of a pop-up. "at" is what the
+   strip goes under; with over=true it sits on the bottom of the full-screen picture. */
+function photoAskClose() {
+    document.querySelectorAll('[data-photo-ask]').forEach(e => e.remove());
+    document.querySelectorAll('[data-photo-asked]').forEach(e => { e.style.outline = ''; e.removeAttribute('data-photo-asked'); });
+}
+function photoAsk(at, yes, text, over) {
+    photoAskClose();
+    if (!at) return;
+    const box = document.createElement('div');
+    box.setAttribute('data-photo-ask', '');
+    box.setAttribute('role', 'group');
+    box.className = 'p-3 bg-red-50 border border-red-200 rounded-lg';
+    box.style.cssText = over ? 'position:absolute;left:8px;right:8px;bottom:8px;z-index:5;' : 'margin-top:8px;scroll-margin-bottom:100px;';
+    box.innerHTML = '<p class="text-sm text-gray-700 mb-3" style="font-weight:600;text-align:center;">' + (text || 'Delete this photo?') + '</p>'
+        + '<div class="flex gap-3">'
+        + '<button type="button" data-ask="no" style="border:1px solid #6b7280;" class="flex-1 py-2 rounded-lg bg-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-300">Cancel</button>'
+        + '<button type="button" data-ask="yes" class="flex-1 py-2 rounded-lg bg-red-600 text-white font-semibold text-sm hover:bg-red-700 shadow">Delete</button></div>';
+    ['click', 'touchstart', 'touchend'].forEach(k => box.addEventListener(k, e => e.stopPropagation(), { passive: true }));
+    box.querySelector('[data-ask=no]').onclick = photoAskClose;
+    box.querySelector('[data-ask=yes]').onclick = () => { photoAskClose(); yes(); };
+    if (over) at.appendChild(box); else at.insertAdjacentElement('afterend', box);
+    try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+}
+/* a dustbin in a row of small pictures: outline the one it means, strip under the whole row */
+function photoAskBin(btn, yes) {
+    const cell = btn.parentElement, grid = cell.parentElement && cell.parentElement.classList.contains('grid') ? cell.parentElement : null;
+    photoAsk(grid || cell, yes, grid ? 'Delete the photo outlined in red?' : '');
+    if (grid) { const im = cell.querySelector('img'); if (im) { im.style.outline = '4px solid #dc2626'; im.setAttribute('data-photo-asked', ''); } }
+}
+
 async function deleteMapPhoto(mapId, index) {
     const map = maps.find(m => m.id === mapId);
     if (!map) return;
@@ -14325,7 +14356,6 @@ async function deletePlacePhoto(placeId, mapId, index) {
 
 async function deleteCurrentGalleryPhoto() {
     if (sbGalleryCtx) { /* V1.38.2: monument / user-place photo in Trekta's gallery */
-        if (!confirm('Delete this one photo? Your other photos will not be touched.')) return;
         const g=sbGalleryCtx, idx=currentGalleryIndex, orig=g.indices[idx];
         try { await sbDeletePhotoUnderlying(g.ctx, orig); }
         catch(e){ showMessage('That photo could not be deleted. Nothing else was touched.','error'); return; }
@@ -14395,6 +14425,7 @@ async function deleteCurrentGalleryPhoto() {
 function showGalleryPhoto(delta) {
     if (!currentGalleryPhotos.length) return;
     if (typeof delta !== 'number' || delta === 0) return;
+    photoAskClose();
 
     const nextIndex = (currentGalleryIndex + delta + currentGalleryPhotos.length) % currentGalleryPhotos.length;
     currentGalleryIndex = nextIndex;
@@ -14464,6 +14495,7 @@ function ensureGalleryCopyPress() {
 }
 
 function closePhotoGallery() {
+    photoAskClose();
     sbGalleryCtx=null;
     closeModal('photo-gallery-modal');
 }
@@ -16854,7 +16886,7 @@ function renderMapCard(map, isOpen = false) {
             + ' style="max-height:220px;"'
             + ' onclick="openMapPhotoGallery(&quot;' + map.id + '&quot;)">'
             + '<button type="button"'
-            + ' onclick="event.stopPropagation();deleteMapPhoto(&quot;' + map.id + '&quot;,0)"'
+            + ' onclick="event.stopPropagation();photoAskBin(this,()=>deleteMapPhoto(&quot;' + map.id + '&quot;,0))"'
             + ' class="absolute bottom-2 right-2 bg-black bg-opacity-60 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm"'
             + ' title="Delete photo"><i class="fas fa-trash-alt"></i></button>'
             + '</div>';
@@ -16868,7 +16900,7 @@ function renderMapCard(map, isOpen = false) {
                     + ' class="w-full h-32 object-cover rounded-lg border border-gray-200 cursor-pointer"'
                     + ' onclick="openMapPhotoGallery(&quot;' + map.id + '&quot;)">'
                     + '<button type="button"'
-                    + ' onclick="event.stopPropagation();deleteMapPhoto(&quot;' + map.id + '&quot;,' + idx + ')"'
+                    + ' onclick="event.stopPropagation();photoAskBin(this,()=>deleteMapPhoto(&quot;' + map.id + '&quot;,' + idx + '))"'
                     + ' class="absolute top-1 right-1 bg-black bg-opacity-60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"'
                     + ' title="Delete photo"><i class="fas fa-trash-alt"></i></button>'
                     + '</div>';
@@ -17272,7 +17304,7 @@ function renderPlaceCard(place, mapId) {
             + ' style="max-height:240px;"'
             + ' onclick="openPlacePhotoGallery(&quot;' + place.id + '&quot;,&quot;' + mapId + '&quot;)">'
             + '<button type="button"'
-            + ' onclick="event.stopPropagation();deletePlacePhoto(&quot;' + place.id + '&quot;,&quot;' + mapId + '&quot;,0)"'
+            + ' onclick="event.stopPropagation();photoAskBin(this,()=>deletePlacePhoto(&quot;' + place.id + '&quot;,&quot;' + mapId + '&quot;,0))"'
             + ' class="absolute bottom-2 right-2 bg-black bg-opacity-60 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm"'
             + ' title="Delete photo"><i class="fas fa-trash-alt"></i></button>'
             + '</div>';
@@ -17286,7 +17318,7 @@ function renderPlaceCard(place, mapId) {
                 + ' class="w-full h-32 object-cover rounded-lg border border-gray-200 cursor-pointer"'
                 + ' onclick="openPlacePhotoGallery(&quot;' + place.id + '&quot;,&quot;' + mapId + '&quot;)">'
                 + '<button type="button"'
-                + ' onclick="event.stopPropagation();deletePlacePhoto(&quot;' + place.id + '&quot;,&quot;' + mapId + '&quot;,' + idx + ')"'
+                + ' onclick="event.stopPropagation();photoAskBin(this,()=>deletePlacePhoto(&quot;' + place.id + '&quot;,&quot;' + mapId + '&quot;,' + idx + '))"'
                 + ' class="absolute top-1 right-1 bg-black bg-opacity-60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"'
                 + ' title="Delete photo"><i class="fas fa-trash-alt"></i></button>'
                 + '</div>';
@@ -22088,7 +22120,7 @@ async function openUnattachedPhotosPanel() {
         html += '<p class="text-sm text-gray-700 mt-3">Every photo stored on this phone is attached to a place or plan. Nothing to recover.</p>';
     } else {
         html += '<p class="text-sm text-gray-700 mt-2 mb-3">These photos are stored on this phone but not attached to anything. For each one, choose where it belongs and tap <strong>Attach</strong>. The list of places starts with the places logged closest in time to the photo.</p>'
-            + '<button type="button" onclick="deleteAllUnattachedPhotos()" class="w-full mb-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold text-sm"><i class="fas fa-trash-alt mr-1"></i> Delete all ' + list.length + (list.length===1?' unattached photo':' unattached photos') + '…</button>';
+            + '<button type="button" onclick="photoAsk(this,deleteAllUnattachedPhotos,&quot;Delete all ' + list.length + ' permanently? Look through them first: they cannot be recovered.&quot;)" class="w-full mb-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold text-sm"><i class="fas fa-trash-alt mr-1"></i> Delete all ' + list.length + (list.length===1?' unattached photo':' unattached photos') + '…</button>';
         list.forEach(rec => {
             let url = '';
             try { if (rec.blob) { url = URL.createObjectURL(rec.blob); _unattachedUrls.push(url); } } catch (_) {}
@@ -22105,7 +22137,7 @@ async function openUnattachedPhotosPanel() {
                 + (targets.length ? '<select id="ua-sel-' + rec.id + '" class="w-full mt-2 p-2 border border-gray-300 rounded-lg text-sm">' + opts + '</select>' : '<p class="text-sm text-gray-600 mt-2">There are no places or plans to attach it to.</p>')
                 + '<div style="display:flex;gap:8px;margin-top:8px">'
                 + (targets.length ? '<button type="button" onclick="attachUnattachedPhoto(' + rec.id + ')" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white font-semibold text-sm"><i class="fas fa-link mr-1"></i> Attach</button>' : '')
-                + '<button type="button" onclick="deleteUnattachedPhoto(' + rec.id + ')" class="flex-1 py-2 rounded-lg bg-gray-200 text-gray-800 font-semibold text-sm"><i class="fas fa-trash-alt mr-1"></i> Delete</button>'
+                + '<button type="button" onclick="photoAsk(this.parentElement,()=>deleteUnattachedPhoto(' + rec.id + '),&quot;Delete this photo permanently?&quot;)" class="flex-1 py-2 rounded-lg bg-gray-200 text-gray-800 font-semibold text-sm"><i class="fas fa-trash-alt mr-1"></i> Delete</button>'
                 + '</div></div>';
         });
     }
@@ -22151,14 +22183,12 @@ async function attachUnattachedPhoto(id) {
     showMessage('Photo attached to ' + name + '.', 'success');
 }
 async function deleteUnattachedPhoto(id) {
-    if (!confirm('Delete this photo permanently?')) return;
     if (collectAllPhotoIdsInUse().has(id)) { showMessage('That photo is now in use, so it was kept.', 'info'); return; }
     try { await deletePhotoBlob(id); _uaRowDone(id, 'Deleted'); } catch (e) { showMessage('Delete failed.', 'error'); }
 }
 async function deleteAllUnattachedPhotos() {
     const list = await listUnattachedPhotos();
     if (!list.length) return;
-    if (!confirm('Permanently delete all ' + list.length + (list.length===1?' unattached photo':' unattached photos') + '?\n\nLook through them first - once deleted they cannot be recovered.')) return;
     let n = 0;
     for (const r of list) { try { await deletePhotoBlob(r.id); n++; } catch (_) {} }
     showMessage(n + (n===1?' unattached photo':' unattached photos') + ' deleted.', 'success');
@@ -28112,7 +28142,7 @@ function sbRenderPhotoGrid(slot,urls,ctx){
    +' style="max-height:240px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;display:block;" src="'+cur.u+'"'
    +' onclick="sbViewPhoto('+cur.i+',\''+slot.id+'\')" title="Tap to see this photo full size">'
    +'<button type="button" aria-label="Delete this photo" title="Delete photo"'
-   +' onclick="event.stopPropagation();sbDeletePhotoAt('+cur.i+',\''+slot.id+'\')"'
+   +' onclick="event.stopPropagation();photoAskBin(this,()=>sbDeletePhotoAt('+cur.i+',\''+slot.id+'\'))"'
    +' style="position:absolute;bottom:8px;right:8px;width:32px;height:32px;border:none;border-radius:9999px;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;">'
    +'<i class="fas fa-trash-alt"></i></button>';
   if(shown.length>1){
@@ -28183,7 +28213,6 @@ async function sbDeletePhotoUnderlying(ctx,i){
  if(ctx.kind==='user'&&typeof deletePlacePhoto==='function'){await deletePlacePhoto(ctx.placeId,ctx.planId,i);return}
  throw new Error('no photo context')}
 async function sbDeletePhotoAt(i,slotId){const ctx=sbPhotoCtxFor(slotId).ctx;if(!ctx)return;sbCurrentPhotos=ctx;
- if(!confirm('Delete this one photo? Your other photos will not be touched.'))return;
  try{await sbDeletePhotoUnderlying(ctx,i);
   if(typeof showMessage==='function')showMessage('Photo deleted. Your other photos are untouched.','success');
   sbRefreshPhotoGrid(ctx)}
