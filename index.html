@@ -1516,7 +1516,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.99.11';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.12';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5611,8 +5611,8 @@ TOURS.sharing = { title: 'Sharing & Reports', mins: 2, icon: 'fa-share-alt', ste
     { page: 'Export', target: () => TOUR_H('h4', /Export Open Plan as GPX/),
       text: "GPX saves your places and routes for other mapping apps and GPS devices." },
     { page: 'Export', target: () => TOUR_H('h4', /Import Plan \(ZIP or JSON\)/),
-      text: "Import brings a plan back in from a ZIP file. Further down, Import GPX brings in routes from other apps." },
-    { page: 'Home', setup: () => { expandedMapIds.add('__tour'); }, target: () => document.querySelector('[onclick="shareMapAsZip()"]'),
+      text: "Import brings a plan back in from a ZIP file. Tap Choose file, check the name, then tap Import. It arrives closed, on the Home tab. Further down, Import GPX brings in routes from other apps." },
+    { page: 'Home', setup: () => { expandedMapIds.add('__tour'); mapMoreOpen.add('__tour'); }, target: () => document.querySelector('[onclick^="mapMenuOpenId=\'__tour\';mapMenuMode=\'share\'"]'),
       text: "On Home, open a plan's card: Share as ZIP, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Daze Out. Each place can also be shared by its QR code." }
 ] };
 TOURS.yours = { title: 'Make it yours', mins: 2, icon: 'fa-sliders-h', steps: [
@@ -5685,12 +5685,12 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { text: "Welcome to Daze Out. Are you a trig bagger? Do you love castles, or ancient monuments, abbeys or cathedrals? Daze Out helps you find them, visit them and keep your own history of where you have been in England. This tour uses a practice plan, so nothing of yours is changed." },
     { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
       text: "There are five tabs along the bottom: Home, Map, Places, Explore and More. The tab you're on is lit up." },
-    { page: 'Home', target: () => tourVisible('.text-2xl.font-extrabold'),
-      text: "The top of Home counts the places you have visited or bagged, and shows the nearest one you haven't, for the kinds you have switched on." },
+    { page: 'Home', target: () => document.querySelector('[onclick="sbOpenMaster()"]'),
+      text: "This is Home, where your plans are. A plan holds one trip or day out. The Master plan shows all your plans on one map." },
     { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons]'),
       text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, and Trig Points. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
     { page: 'Places', target: () => document.getElementById('places-list'),
-      text: "Places lists what is in the map area, for the kinds you have switched on, nearest the middle first. Move the map and the list follows." },
+      text: "Places lists what is in the map area, for the kinds you have switched on, nearest the middle first. Move the map and the list follows. The top of the page counts the places you have visited or bagged, and shows the nearest one you haven't." },
     { page: 'Places', target: () => tourTabButton('More'),
       text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals and trig bagging. Enjoy your days out!" }
 ] };
@@ -5753,7 +5753,7 @@ TOURS.places = { title: 'Your own places and plans', mins: 3, icon: 'fa-map-mark
     { page: 'Places', setup: () => { sbScopePlanId = '__tour'; placesFilterExpanded = false; sbExpanded.clear(); sbExpanded.add('user:user:__tour:__tp1'); }, target: () => document.querySelector('[data-sb-card-id="user:__tour:__tp1"]'),
       text: "A place of your own is marked Your place. Open it to change its name, type and notes, add photos, mark it visited or make it a favourite." },
     { page: 'Places', setup: () => { sbScopePlanId = '__tour'; sbExpanded.add('user:user:__tour:__tp1'); }, target: () => document.querySelector('[data-sb-card-id="user:__tour:__tp1"] [onclick^="openInlinePlaceQr"]'),
-      text: "At the bottom are Show QR, Share and Delete. Delete removes the place straight away." },
+      text: "At the bottom are Show QR, Share and Delete. Delete asks first, then removes the place." },
     { page: 'Compass', setup: () => { tripsPanelExpanded = true; }, target: () => document.getElementById('trips-panel-details'),
       text: "A plan can hold several trips, say one to look around and one with the family. Choose a trip number on each place, or Want to visit, shown with a star, if you don't know when. Trips lists them here, above Routes and Journeys, and can show one trip on the map." }
 ] };
@@ -5843,8 +5843,8 @@ TOURS.explore = { title: 'Explore & Offline', mins: 3, icon: 'fa-binoculars', st
       text: "Tap the search box and type a town, a street, a postcode, a grid reference or coordinates, then tap the magnifying glass. Names in areas you've saved can be found even with no internet connection." },
     { page: 'Explore', target: () => document.getElementById('explore-page'),
       text: "Drag the map to put the red cross on the spot you want. The cross is where things are added, and its position is shown below." },
-    { page: 'Explore', target: () => document.querySelector('[onclick^="offlineSheetOpen=false;openQlPanel"]'),
-      text: "Tap Add Place Here to save the spot under the cross into your open plan. It's how you add somewhere you've read about, before you go." },
+    { page: 'Explore', target: () => document.querySelector('[onclick="sbStartAddPlaceExplore()"]'),
+      text: "Tap Add a place here to save the spot under the cross into your open plan. It's how you add somewhere you've read about, before you go." },
     { page: 'Explore', target: () => document.querySelector('[onclick^="if(qlPanelOpen)closeQlPanel();offlineSheetOpen=true"]'),
       text: "Tap the blue download button for offline maps." },
     { page: 'Explore', setup: () => { offlineSheetOpen = true; }, target: () => document.querySelector('[onclick="offlineSaveExploreView()"]'),
@@ -5865,8 +5865,8 @@ TOURS.sharing = { title: 'Sharing & Reports', mins: 3, icon: 'fa-share-alt', ste
     { page: 'Export', target: () => TOUR_H('h4', /Export Open Plan as GPX/),
       text: "GPX saves your places and routes in a format that other mapping apps and GPS devices understand.", say: "G P X saves your places and routes in a format that other mapping apps and G P S devices understand." },
     { page: 'Export', target: () => TOUR_H('h4', /Import Plan \(ZIP or JSON\)/),
-      text: "Import brings a plan back in from a ZIP file, for example on a new phone. Further down, Import GPX brings in routes from other apps.", say: "Import brings a plan back in from a zip file, for example on a new phone. Further down, Import G P X brings in routes from other apps." },
-    { page: 'Home', setup: () => { expandedMapIds.add('__tour'); }, target: () => document.querySelector('[onclick="shareMapAsZip()"]'),
+      text: "Import brings a plan back in from a ZIP file, for example on a new phone. Tap Choose file, check the name, then tap Import. It arrives closed, on the Home tab. Further down, Import GPX brings in routes from other apps.", say: "Import brings a plan back in from a zip file, for example on a new phone. Tap Choose file, check the name, then tap Import. It arrives closed, on the Home tab. Further down, Import G P X brings in routes from other apps." },
+    { page: 'Home', setup: () => { expandedMapIds.add('__tour'); mapMoreOpen.add('__tour'); }, target: () => document.querySelector('[onclick^="mapMenuOpenId=\'__tour\';mapMenuMode=\'share\'"]'),
       text: "On Home, open a plan's card: Share as ZIP, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Daze Out. That's sharing.", say: "On Home, open a plan's card: Share as zip, at the bottom in More for this plan, sends a plan to a friend by WhatsApp, email or any other app, and they open it in their own Daze Out. That's sharing." }
 ] };
 TOURS.yours = { title: 'Make it yours', mins: 2, icon: 'fa-sliders-h', steps: [
@@ -5894,7 +5894,7 @@ TOURS.backup = { title: 'Keeping your photos safe', mins: 2, icon: 'fa-folder-op
     { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Backup folder'); return h ? h.closest('.rounded-xl') : null; },
       text: "Your phone may ask again after Daze Out has been closed. Daze Out cannot allow this for you, so it asks only when it needs to copy a photo or save a backup. Tap Allow when the phone asks." },
     { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Visits and favourites'); return h ? h.closest('.rounded-xl') : null; },
-      text: "Your visits, bagged trig points and favourites matter too. Tap Save a copy now and then. Restore from a copy puts them back, and never removes anything." },
+      text: "Your visits, bagged trig points and favourites matter too. Tap Save a copy now and then. It goes into the JSON part of your backup folder. Restore from a copy puts them back, and never removes anything." },
     { page: 'Home', target: () => document.querySelector('h2'),
       text: "If photos ever go missing, open the plan: a red Repair photos button puts them back from the copies. Deleted photos only come back if you tick the box. That's the tour." }
 ] };
@@ -6195,7 +6195,7 @@ function buildContactMailto(type, message) {
     const kind = ['Problem', 'Idea', 'Question'].includes(type) ? type : 'Problem';
     const version = String(APP_VERSION).replace(/\.0$/, '');
     const subject = 'Daze Out ' + kind.toLowerCase();
-    const body = text + '\n\n--\nStoneBotherer version ' + version;
+    const body = text + '\n\n--\nDaze Out version ' + version;
     return 'mailto:' + CONTACT_EMAIL
         + '?subject=' + encodeURIComponent(subject)
         + '&body=' + encodeURIComponent(body);
@@ -6301,7 +6301,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Days out around England</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. From a place card, the full-width Add to my plan button marks that place as an intended destination in your open plan only, shown with a star; once added, the same button removes it from that plan. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: The Places list shows the places in the map area, for the layers turned on: move or zoom the Map or Explore map and the list follows that area. The layer buttons under the maps and the tick boxes in Search &amp; Filter are the same switches, always in sync. Search by name or grid reference looks anywhere in England; clear the search to return to the map area. Visited and Favourites ticked boxes work as OR, and no box ticked shows everything in the map area for the layers turned on. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Places shows how many places you have visited and the nearest unvisited one. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. To put a place on your open plan, open its card and use <strong>Plan to visit</strong>: choose a trip number, or <strong>Want to visit</strong>, shown with a star. <strong>Not planned</strong> takes it off again. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. The Places tab follows Trekta's Places page and lists all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, and trig points from the Ordnance Survey archive. Buttons under the Map and Explore maps turn each kind on or off, several at once, and the tick boxes in Search &amp; Filter are the same switches, remembered between visits: The Places list shows the places in the map area, for the layers turned on: move or zoom the Map or Explore map and the list follows that area. The layer buttons under the maps and the tick boxes in Search &amp; Filter are the same switches, always in sync. Search by name or grid reference looks anywhere in England; clear the search to return to the map area. Visited and Favourites ticked boxes work as OR, and no box ticked shows everything in the map area for the layers turned on. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button. Sort nearest first or A to Z, and tap a card to open it. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
@@ -6355,8 +6355,10 @@ function renderHelpPage() {
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
-        <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest monument, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest monument line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and an Intended destination tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Places list, marked “Your place”, so you can find them there too. Tap a place or one of your own places in the Places list to expand it: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Plan route to here, the full-width Add/Remove button for the open plan, and Nearest parking last. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete immediately removes it from your plan, the Places list and the map, as in Trekta; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: every photo is kept and shown, tap one to see it larger, and Delete removes only that one photo.</p>
+        <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest place, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest place line to open its card.</p>
+        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and a Want to visit tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Places list, marked “Your place”, so you can find them there too. Tap a place or one of your own places in the Places list to expand it: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete asks first, then removes it from your plan, the Places list and the map; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: they are shown large, one at a time. Swipe to see the others, or tap one to see it full screen. Tap the dustbin on a photo, then the red Delete button, to remove just that one.</p>
+        <p class="text-sm font-bold text-gray-700 mb-1">Taking photos</p>
+        <p class="text-sm text-gray-700 mb-3"><strong>Photo</strong> in the Add a place form, or <strong>Add Photo</strong> on a card, opens Daze Out's own camera. Tap the round white button, then <strong>Use photo</strong>, or <strong>Take again</strong>. <strong>Light</strong> turns on the phone's light, if it has one. <strong>Gallery</strong> uses photos already on the phone instead: you can pick several at once when adding to a place or a plan, or one from the Add a place form. Gallery photos do not get the name, date and position stamp. If the camera will not start, tap <strong>Use the phone's camera</strong>. Photos are made smaller to save space (Settings → Photo Settings).</p>
         <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open in Places</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
@@ -6380,10 +6382,11 @@ function renderHelpPage() {
         <p class="text-sm font-bold text-gray-700 mb-1">Plan actions</p>
         <div class="text-sm text-gray-700 space-y-1 mb-2">
           <div><strong>Close</strong> — saves any edits and closes the plan (stays in your list).</div>
-          <div><strong>Add Photo to Plan</strong> — attaches photos shown as a grid with dustbin to delete.</div>
-          <div><strong>Export as ZIP</strong> — packages the plan and all photos for backup.</div>
-          <div><strong>Share as ZIP</strong> — shares via your device share sheet.</div>
-          <div><strong>Merge Plans</strong> — copies places and routes from other plans into this one.</div>
+          <div><strong>Add Photo to Plan</strong> — adds photos, shown as a grid. Tap the dustbin on one, then the red Delete button, to remove it.</div>
+          <div><strong>Save as ZIP</strong> — in More for this plan; packages the plan and all photos for backup.</div>
+          <div><strong>Share as ZIP</strong> — in More for this plan; sends it by WhatsApp, email or any other app.</div>
+          <div><strong>Merge plans into this one</strong> — in More for this plan, on the open plan; copies places and routes from other plans.</div>
+          <div>Close the plan first if you want to archive or delete it.</div>
         </div>
       </div>
 
@@ -6472,7 +6475,7 @@ function renderHelpPage() {
           <p><strong>Search</strong> by name or grid reference looks anywhere in England. The layer tick boxes are the same switches as the buttons under the map. Tick <strong>Visited</strong> or <strong>Favourites</strong> to see those; both ticked shows either. Sort nearest first or A to Z.</p>
           <p><strong>Official places.</strong> Tap one to open it: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking.</p>
           <p><strong>Google Maps to here</strong>, on official places and your own, opens Google Maps with directions from where you are now. It starts with driving; tap walking, cycling or public transport in Google Maps to change it. It takes you to the nearest road Google knows, so for a place in a field or on a hill, check parking and access first. Needs an internet connection.</p>
-          <p><strong>Your own places</strong> are marked Your place. Change the name, type and notes on the card. Show QR, Share and Delete are at the bottom. Delete removes it straight away.</p>
+          <p><strong>Your own places</strong> are marked Your place. Change the name, type and notes on the card. Show QR, Share and Delete are at the bottom. Delete asks first, then removes it.</p>
         </div>
       </div>
 
@@ -6482,9 +6485,9 @@ function renderHelpPage() {
         <div class="text-sm text-gray-700 space-y-2">
           <div><strong>Export as ZIP</strong> — packages plan, places, routes and photos. Recommended backup method.</div>
           <div><strong>Export as GPX</strong> — standard GPX format for Google Maps, OsmAnd etc.</div>
-          <div><strong>Import Plan (ZIP or JSON)</strong> — restores a previously exported map, for example on a new phone. Tap <strong>Choose file</strong>, check the name, then tap <strong>Import</strong>. It arrives closed, on the Home tab.</div>
+          <div><strong>Import Plan (ZIP or JSON)</strong> — restores a previously exported plan, for example on a new phone. Tap <strong>Choose file</strong>, check the name, then tap <strong>Import</strong>. It arrives closed, on the Home tab. If that plan is already on this phone, it comes in as a separate copy with “(imported)” after its name, and nothing is overwritten.</div>
           <div><strong>Backing up when you close a plan</strong> — if a plan has changes that haven't been backed up, Daze Out asks <em>Back up before closing?</em> (Back up then close / Close without backing up / Cancel). Turn on Settings → Backups to back up automatically without being asked.</div>
-          <div><strong>Import GPX</strong> — imports waypoints as Places and tracks or planned routes as routes, from a GPX file or GPX text you paste in (for example from an AI chat). A recorded track with complete real times arrives as a journey.</div>
+          <div><strong>Import GPX</strong> — imports waypoints as Places and tracks or planned routes as routes, from a GPX file or GPX text you paste in (for example from an AI chat). A recorded track with complete real times arrives as a journey. Tap <strong>Choose GPX file</strong>: it tells you which plan the file will be added to, and nothing is added until you tap <strong>Import</strong>.</div>
         </div>
       </div>
 
@@ -6495,12 +6498,14 @@ function renderHelpPage() {
           <div><strong>Colours</strong> — bold colours for outdoor reading, or softer colours if you prefer.</div>
           <div><strong>Your Profile</strong> — name, mobile and email. Name appears on photo stamps; mobile and email on shared place reports.</div>
           <div><strong>Journeys</strong> — automatic journeys on or off, how long they are kept, and Finish journey now while one is recording.</div>
-          <div><strong>Photo Settings</strong> — maximum photo width to reduce storage use.</div>
+          <div><strong>Photo Settings</strong> — the maximum photo width, 200 to 4000 (1200 is usual). Photos are never kept at full size.</div>
           <div><strong>Pocket lock</strong> — optionally lock by itself after 30 seconds without a touch while recording.</div>
           <div><strong>Following a route or journey</strong> — how far off counts as “off route”, the beep and vibration switches, and a Test button.</div>
           <div><strong>Backups</strong> — back up automatically when closing a plan that has changed.</div>
-          <div><strong>Visits and favourites</strong> — Save a copy of your visits, their notes and photos, and favourites; Restore from a copy only adds things back. Plan exports do not include them.</div>
-          <div><strong>Backup folder</strong> — copies of photos, backups and the log in Downloads/StoneBotherer. Daze Out asks for the phone's OK only when it needs the folder.</div>
+          <div><strong>Visits and favourites</strong> — Save a copy keeps your visits, their notes and photos, and favourites in one file, in the JSON part of your backup folder. Choose the file ending “with photos” when you restore. Restore from a copy only adds things back. Plan exports do not include them.</div>
+          <div><strong>Backup folder</strong> — copies of photos, backups and the log in ${bkPlace()}. Daze Out asks for the phone's OK only when it needs the folder. If photos ever go missing, open the plan and tap the red <strong>Repair photos</strong> button to put them back from the copies. Any it cannot be sure about are left alone.</div>
+          <div><strong>GPS</strong> — start or stop GPS by hand.</div>
+          <div><strong>Unattached photos</strong> — photos that no longer belong to anything. Look at each one, then attach it to something or delete it.</div>
           <div><strong>Reset All Local Data</strong> — permanently deletes everything in Daze Out, and nothing in your other apps. Save a copy of your visits and export your plans first. Cannot be undone.</div>
         </div>
       </div>
@@ -6539,7 +6544,7 @@ function renderHelpPage() {
       <!-- PRIVACY -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-shield-alt"></i> Privacy &amp; Data</h3>
-        <p class="text-sm text-gray-700 mb-3">Daze Out has no accounts, no analytics and no servers of its own. Your plans, places, routes and photos are stored only on your device and are never sent anywhere. If you set up the backup folder, copies of your photos, backups and Daze Out's log are kept in Downloads/StoneBotherer on your phone. The log records what you do in Daze Out, including plan names, places and their descriptions. It stays on your phone unless you send it. To show the map, Daze Out downloads map pictures from OpenFreeMap; place-name searches in Explore go to OpenStreetMap. Like any website, those services see your internet address and the area or words you look up. Full details: Settings → Privacy &amp; Legal.</p>
+        <p class="text-sm text-gray-700 mb-3">Daze Out has no accounts, no analytics and no servers of its own. Your plans, places, routes and photos are stored only on your device and are never sent anywhere. If you set up the backup folder, copies of your photos, backups and Daze Out's log are kept in ${bkPlace()} on your phone. The log records what you do in Daze Out, including plan names, places and their descriptions. It stays on your phone unless you send it. To show the map, Daze Out downloads map pictures from OpenFreeMap; place-name searches in Explore go to OpenStreetMap. Like any website, those services see your internet address and the area or words you look up. Full details: Settings → Privacy &amp; Legal.</p>
         <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
           <p class="text-sm font-bold text-amber-800 mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> Sharing discloses your location</p>
           <p class="text-sm text-amber-900">Exported plans and shared photos contain GPS coordinates. Only share with people you trust.</p>
@@ -9160,7 +9165,7 @@ function mapRepairHtml(map) {
     if (bkRepairOpenId !== map.id) return `<button type="button" onclick="event.stopPropagation();bkRepairOpenId='${map.id}';render()" class="w-full mt-3 py-2 rounded-xl border-2 border-red-600 text-red-700 font-bold bg-white"><i class="fas fa-tools mr-1"></i>${lostN ? `Repair photos (${lostN} lost)` : 'Repair photos'}</button>`;
     return `<div onclick="event.stopPropagation()" class="mt-3 p-3 rounded-xl border-2 border-red-300 bg-red-50">
         <p class="font-bold text-red-700 mb-1"><i class="fas fa-tools mr-1"></i>Repair photos</p>
-        <p class="text-sm text-gray-800 mb-2">${lostN ? `${lostN} photo${lostN === 1 ? ' is' : 's are'} lost from this plan. Daze Out will put ${lostN === 1 ? 'it' : 'them'} back from Downloads/StoneBotherer/Photos.` : 'No photos in this plan are lost.'}</p>
+        <p class="text-sm text-gray-800 mb-2">${lostN ? `${lostN} photo${lostN === 1 ? ' is' : 's are'} lost from this plan. Daze Out will put ${lostN === 1 ? 'it' : 'them'} back from ${bkPlace()}/Photos.` : 'No photos in this plan are lost.'}</p>
         ${delN ? `<label class="flex items-center gap-2 text-sm text-gray-800 mb-3"><input type="checkbox" id="repair-deleted-${map.id}" class="h-5 w-5"> Also bring back photos I deleted (${delN})</label>` : ''}
         <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="bkRepairOpenId=null;render()" class="py-2 rounded-lg bg-gray-200 font-bold text-sm">Cancel</button>
@@ -9194,6 +9199,8 @@ async function bkRefreshState() {
     return bkState;
 }
 /** The user picks Downloads (or a Daze Out folder in it); Daze Out makes its folders. Needs a tap. */
+/** The backup folder by its real name (Daze Out, or an older one still in use). */
+function bkPlace() { return 'Downloads/' + ((bkDir && bkDir.name) || 'Daze Out'); }
 async function bkChooseFolder() {
     if (!bkSupported()) { showMessage('This phone’s browser can’t save into a chosen folder. Backups still go to Downloads as before.', 'error'); return; }
     try {
@@ -9730,7 +9737,7 @@ async function bkRepairDig(digId, alsoDeleted) {
         if (restored) parts.push(`${restored} lost photo${restored === 1 ? '' : 's'} put back`);
         if (back) parts.push(`${back} deleted photo${back === 1 ? '' : 's'} brought back`);
         if (copies.unsure) { notFound -= copies.unsure; parts.push(`${copies.unsure} left alone, because the copy in the folder looks like a different photo`); }
-        if (notFound) parts.push(`${notFound} not found in Downloads/StoneBotherer/Photos`);
+        if (notFound) parts.push(`${notFound} not found in ${bkPlace()}/Photos`);
         showMessage(parts.length ? 'Repair: ' + parts.join(', ') + '.' : 'Nothing to repair: no photos in this plan are lost.', notFound && !restored && !back ? 'error' : 'success');
     } catch (e) { showMessage('Repair stopped: ' + (e.message || e.name), 'error'); }
     bkRepairing = false; mapMenuMode = ''; bkRepairOpenId = null; render();
@@ -9779,11 +9786,11 @@ function bkMB(b) { return b == null ? '…' : b < 1048576 ? Math.max(1, Math.rou
 /** Settings: the backup folder card. */
 function bkSettingsHtml() {
     if (bkState === 'ok' && bkCopiesBytes == null) setTimeout(bkMeasure, 50);
-    const status = { unsupported: ['Not available on this phone’s browser', '#6b7280'], none: ['Not set up', '#b45309'], prompt: ['Phone needs your OK', '#b45309'], ok: ['Downloads/StoneBotherer ✓', '#15803d'], unknown: ['Checking…', '#6b7280'] }[bkState];
+    const status = { unsupported: ['Not available on this phone’s browser', '#6b7280'], none: ['Not set up', '#b45309'], prompt: ['Phone needs your OK', '#b45309'], ok: [bkPlace() + ' ✓', '#15803d'], unknown: ['Checking…', '#6b7280'] }[bkState];
     return `
     <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4 border-emerald-600">
         <h3 class="text-lg font-bold text-emerald-700 mb-1">Backup folder</h3>
-        <p class="text-sm text-gray-700 mb-3">Daze Out keeps a copy of every photo in <strong>Downloads/StoneBotherer</strong>. Your phone may ask you to allow this again after Daze Out has been closed. Daze Out cannot allow it for you, so it asks only when it needs to copy a photo or save a backup. Tap <strong>Allow</strong> when the phone asks.</p>
+        <p class="text-sm text-gray-700 mb-3">Daze Out keeps a copy of every photo in <strong>${bkPlace()}</strong>. Your phone may ask you to allow this again after Daze Out has been closed. Daze Out cannot allow it for you, so it asks only when it needs to copy a photo or save a backup. Tap <strong>Allow</strong> when the phone asks.</p>
         <div class="grid grid-cols-2 gap-2 mb-3 text-center">
             <div class="p-2 rounded-lg bg-gray-50 border border-gray-200"><div class="text-xs uppercase text-gray-500">Folder</div><div class="text-sm font-bold" style="color:${status[1]}">${status[0]}</div></div>
             <div class="p-2 rounded-lg bg-gray-50 border border-gray-200"><div class="text-xs uppercase text-gray-500">Waiting to copy</div><div class="text-sm font-bold ${bkPending ? 'text-amber-700' : 'text-green-700'}">${bkPending ? bkPending + ' photo' + (bkPending === 1 ? '' : 's') : 'None ✓'}</div></div>
@@ -9838,7 +9845,7 @@ function renderSavedFilesPage() {
     <div class="p-4">
         <button type="button" onclick="currentPage='Settings';render();" class="h-11 px-4 mb-3 rounded-xl border-2 border-gray-300 bg-white font-bold text-gray-800 shadow-sm"><i class="fas fa-arrow-left mr-2"></i>Settings</button>
         <h2 class="text-3xl font-bold text-primary mb-1">Saved files</h2>
-        <p class="text-sm text-gray-600 mb-3">Everything in Downloads/StoneBotherer, newest first. Tap a file to open it, or <i class="fas fa-share-alt"></i> to send it by email, WhatsApp and so on.</p>
+        <p class="text-sm text-gray-600 mb-3">Everything in ${bkPlace()}, newest first. Tap a file to open it, or <i class="fas fa-share-alt"></i> to send it by email, WhatsApp and so on.</p>
         <button type="button" onclick="bkFiles=null;render();" class="w-full py-2 mb-3 rounded-lg bg-gray-200 font-bold text-sm"><i class="fas fa-sync mr-1"></i>Refresh</button>
         <div class="bg-white rounded-xl shadow border border-gray-200">${bkState === 'prompt' ? '<div class="p-4"><p class="text-sm text-gray-700 mb-3">Your phone needs your OK before Daze Out can read the backup folder.</p><button type="button" onclick="bkAllow()" class="w-full py-3 rounded-xl bg-amber-600 text-white font-bold shadow">Allow backup folder</button></div>' : bkState !== 'ok' ? '<p class="p-4 text-sm text-gray-500">Set up the backup folder in More → Settings first.</p>' : bkFiles === null ? '<p class="p-4 text-sm text-gray-500">Reading the folder…</p>' : rows || '<p class="p-4 text-sm text-gray-500">No files yet.</p>'}</div>
     </div>`;
@@ -10208,7 +10215,7 @@ function photoSafetyMissingHtml(ps) {
             <p class="text-sm text-gray-800 mb-2">The phone's web browser deleted ${ps.missing === 1 ? 'it' : 'them'}, usually because the phone ran low on space. Your plans and places are safe; only the photos have gone.</p>
             ${ps.digs.length ? `<div class="mb-2">${ps.digs.slice(0, 8).map(d => `<div class="route-card-main"><span class="text-sm font-semibold text-gray-800">${escapeHtml(d.name)} (${d.n})</span>
                 <button type="button" onclick="bkRepairDig('${escapeHtml(String(d.id))}', false)" class="flex-none px-3 py-2 rounded-lg bg-red-600 text-white text-sm font-bold"><i class="fas fa-tools mr-1"></i>Repair</button></div>`).join('')}</div>` : ''}
-            <p class="text-sm text-gray-800 mb-1"><strong>To get them back:</strong> tap Repair: Daze Out puts them back from the copies in Downloads/StoneBotherer/Photos. Without copies, import your latest backup ZIP (More → Export → Import Plan).</p>
+            <p class="text-sm text-gray-800 mb-1"><strong>To get them back:</strong> tap Repair: Daze Out puts them back from the copies in ${bkPlace()}/Photos. Without copies, import your latest backup ZIP (More → Export → Import Plan).</p>
             <p class="text-sm text-gray-800"><strong>To stop it happening again:</strong> keep a few GB free on the phone, and install Daze Out as an app (Chrome menu ⋮ → Add to Home screen → Install).</p>
         </div>`;
     }
@@ -22289,7 +22296,7 @@ return `
             ${bkSettingsHtml()}
             <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4 border-emerald-600">
                 <h3 class="text-lg font-bold text-emerald-700 mb-1">Visits and favourites</h3>
-                <p class="text-sm text-gray-700 mb-3">Save a copy of your visits, their notes and photos, and your favourites, for monuments, castles and trig points. It goes into Downloads/StoneBotherer/JSON, or plain Downloads if you have not set up the backup folder. A copy without photos is also saved in that folder automatically. Restore only adds things back; it never removes anything.</p>
+                <p class="text-sm text-gray-700 mb-3">Save a copy of your visits, their notes and photos, and your favourites, for monuments, castles and trig points. It goes into ${bkPlace()}/JSON, or plain Downloads if you have not set up the backup folder. A copy without photos is also saved in that folder automatically. Restore only adds things back; it never removes anything.</p>
                 <button type="button" onclick="sbExportVisits()" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold shadow mb-2"><i class="fas fa-download mr-1"></i>Save a copy</button>
                 <label class="block w-full text-center py-3 rounded-xl bg-gray-200 text-gray-800 font-bold shadow cursor-pointer"><i class="fas fa-upload mr-1"></i>Restore from a copy<input type="file" accept=".json,application/json" class="hidden" onchange="sbImportVisits(this)"></label>
             </div>
@@ -24076,7 +24083,7 @@ if (payload.map) {
         updateProgressOverlay(100, 'Done.');
         setTimeout(() => hideProgressOverlay(), 400);
 
-        log(inFolder ? `Export complete: ZIP, JSON and gallery saved in Downloads/StoneBotherer.` : `Export complete. "${filename}" saved to Downloads.`);
+        log(inFolder ? `Export complete: ZIP, JSON and gallery saved in ${bkPlace()}.` : `Export complete. "${filename}" saved to Downloads.`);
         showMessage('Plan export completed (ZIP with photos).', 'success');
 
         // Record the export date on the live map object
@@ -28727,7 +28734,7 @@ function sbMissingBannerHtml(){if(!sbMissing.length)return '';
   <p class="font-extrabold text-red-700 text-lg mb-1"><i class="fas fa-exclamation-triangle mr-1"></i>${n} monument photo${n===1?' is':'s are'} missing from this phone</p>
   <p class="text-sm text-gray-800 mb-2">${names.join(', ')}${sbMissing.length>8?' and '+(sbMissing.length-8)+' more':''}. Your visits and notes are safe.</p>
   <button type="button" onclick="sbRepairMonumentPhotos()" class="w-full py-3 rounded-xl bg-red-600 text-white font-bold shadow mb-2"><i class="fas fa-tools mr-1"></i>Repair</button>
-  <p class="text-sm text-gray-800">Repair puts them back from the copies in Downloads/StoneBotherer/Photos. If there is no copy, open the monument and use the dustbin on the missing picture to clear this message.</p></div>`}
+  <p class="text-sm text-gray-800">Repair puts them back from the copies in ${bkPlace()}/Photos. If there is no copy, open the monument and use the dustbin on the missing picture to clear this message.</p></div>`}
 /* Photo addresses are given back once their card has gone, so they do not pile up in memory. */
 const sbPhotoUrls=[];
 function sbTrackUrls(slot,urls){
@@ -29222,7 +29229,7 @@ async function sbExportVisits(){
   try{if((await bkRefreshState())==='ok'){const r=await bkWriteVerified('JSON',name,blob);inFolder=!!r.ok;await bkLog('Backup','JSON',name,'',r.size,r.ok?'verified':'FAILED')}}catch(e){console.warn('Visits copy not saved in the folder',e)}
   if(!inFolder){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
    try{bkLog('Export','Downloads',name,'',blob.size,'Visits and favourites')}catch(e){}}
-  showMessage(inFolder?'Saved and checked in Downloads/StoneBotherer/JSON.':'Saved to Downloads.','success');
+  showMessage(inFolder?'Saved and checked in '+bkPlace()+'/JSON.':'Saved to Downloads.','success');
   try{bkCopiesBytes=null;if(currentPage==='Settings')bkSoftRender()}catch(e){}}
  catch(e){showMessage('Could not save the copy: '+(e.message||e.name),'error')}}
 /* Restore only ever adds: nothing already on the phone is removed or replaced. */
