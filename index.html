@@ -1432,7 +1432,7 @@ if ('serviceWorker' in navigator) {
         (typeof isAnyRouteRecording === 'function' && isAnyRouteRecording()) ||
         (typeof journeyLiveDet !== 'undefined' && journeyLiveDet && journeyLiveDet.pts) ||
         (typeof pocketLocked !== 'undefined' && pocketLocked) ||
-        (typeof photoCam !== 'undefined' && photoCam) || (typeof appCam !== 'undefined' && appCam)
+        (typeof photoCam !== 'undefined' && photoCam) || (typeof appCam !== 'undefined' && appCam) || (typeof galleryAdding !== 'undefined' && galleryAdding)
       );
     } catch (e) { return false; }
   }
@@ -1516,7 +1516,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.99.6';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.8';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -8136,6 +8136,8 @@ async function fileToResizedDataUrl(file) {
     const maxW = getMaxPhotoWidth();
     const resized = await resizeDataUrlToMaxWidth(dataUrl, maxW);
 
+    if (galleryAdding) return resized;       // from the gallery: taken at some other time and place
+
     // Build stamp text
     const now      = new Date();
     const dt       = now.toLocaleDateString('en-GB', { day:'2-digit', month:'2-digit', year:'2-digit' })
@@ -9899,8 +9901,8 @@ function appCamOpen(input) {
     q('again').onclick = appCamAgain;
     q('use').onclick = appCamUse;
     q('light').onclick = appCamLight;
-    q('gallery').onclick = () => appCamPhonePicker(true);
-    q('phone').onclick = () => appCamPhonePicker(false);
+    q('gallery').onclick = appCamGallery;
+    q('phone').onclick = appCamPhone;
     appCamStart();
 }
 function appCamStop() {
@@ -9972,18 +9974,64 @@ function appCamUse() {
     photoCamChanged(input);
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
-/** The phone's own picker: the gallery only when asked for, or its camera if ours cannot start. */
-function appCamPhonePicker(gallery) {
+/** The phone's own camera, if ours cannot start. */
+function appCamPhone() {
     const cam = appCam; if (!cam) return;
-    const input = cam.input, accept = input.getAttribute('accept'), capture = input.getAttribute('capture');
+    const input = cam.input, capture = input.getAttribute('capture');
     appCamClose(false);
-    if (gallery) { input.setAttribute('accept', 'image/*'); input.removeAttribute('capture'); }
-    else if (!input.isConnected || capture === null) input.setAttribute('capture', 'environment');
+    if (capture === null) input.setAttribute('capture', 'environment');
     input._phonePicker = true;
     try { input.value = ''; input.click(); } finally {
         input._phonePicker = false;
-        setTimeout(() => { if (accept !== null) input.setAttribute('accept', accept); if (capture === null) input.removeAttribute('capture'); else input.setAttribute('capture', capture); }, 1000);
+        if (capture === null) setTimeout(() => input.removeAttribute('capture'), 1000);
     }
+}
+// ---- GALLERY: choose several photos at once (V1.99.7). They go to the same photo button one at a time,
+// each finished before the next starts, so ten need no more memory than one. No stamp: it would give
+// the time and place of adding them, not of taking them. ----
+const ONE_PHOTO_INPUTS = ['quick-form-photo-input', 'quick-photo-place-input', 'pocket-photo-input'];   // each makes one place
+let galleryAdding = false;
+function appCamGallery() {
+    const cam = appCam; if (!cam || galleryAdding) return;
+    const input = cam.input, pick = document.createElement('input');
+    appCamClose(false);
+    document.getElementById('gallery-pick')?.remove();
+    pick.type = 'file'; pick.accept = 'image/*'; pick.id = 'gallery-pick'; pick.style.display = 'none';
+    pick.multiple = !ONE_PHOTO_INPUTS.includes(input.id);
+    pick._phonePicker = true;
+    pick.onchange = () => { const files = [...(pick.files || [])]; pick.remove(); if (files.length) galleryAdd(input, files); else photoCamEnd(); };
+    pick.oncancel = () => { pick.remove(); photoCamEnd(); };
+    document.body.appendChild(pick);
+    pick.click();
+}
+async function galleryAdd(input, files) {
+    if (galleryAdding) return; galleryAdding = true;
+    if (photoCam) photoCam.got = true;
+    const many = files.length > 1, bar = document.createElement('div');
+    bar.id = 'gallery-progress'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:200000;background:#1f2937;color:#fff;padding:14px;border-radius:12px;font-size:16px;font-weight:700;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.35);';
+    if (many) document.body.appendChild(bar);
+    let run = null; try { run = new Function('event', 'return (' + input.getAttribute('onchange') + ')'); } catch (e) {}
+    // some photo buttons remember their place only until the first photo arrives
+    const forMap = _mapPhotoPendingId, forPlace = _placeCardPhotoPending, forFav = _findCardPhotoPending;
+    const say = showMessage; let added = 0, failed = 0, why = '';
+    for (let i = 0; i < files.length; i++) {
+        bar.textContent = 'Adding photo ' + (i + 1) + ' of ' + files.length + '…';
+        if (photoLocked()) { failed += files.length - i; break; }
+        let bad = false;
+        if (many) showMessage = (m, t) => { if (t === 'error') { bad = true; why = m; } else if (t === 'warning') say(m, t); };
+        try {
+            const dt = new DataTransfer(); dt.items.add(files[i]); input.files = dt.files;
+            _mapPhotoPendingId = forMap; _placeCardPhotoPending = forPlace; _findCardPhotoPending = forFav;
+            if (run) await run.call(input, { type: 'change', target: input, currentTarget: input, preventDefault() {}, stopPropagation() {} });
+            else { input.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(res => setTimeout(res, 2500)); }
+        } catch (e) { console.warn('Gallery photo failed', e); bad = true; if (!many) say('That photo could not be added.', 'error'); }
+        finally { showMessage = say; }
+        if (bad) failed++; else added++;
+        await new Promise(res => setTimeout(res, 50));
+    }
+    bar.remove(); galleryAdding = false; photoCamEnd();
+    if (many) say(failed ? added + ' of ' + files.length + ' photos added. ' + failed + ' could not be added' + (why ? ': ' + why : '.') : added + ' photos added.', failed ? 'error' : 'success');
 }
 let appCamBackSkip = false;
 function appCamClose(cancelled, viaBack) {
@@ -25755,7 +25803,7 @@ async function handleQuickPhotoPlaceSelected(event) {
                        : null;
         const name     = (typeof userProfile !== 'undefined' && userProfile.name     && userProfile.name     !== "A. Person")        ? userProfile.name     : null;
         const device = null;
-        photoData = await stampDataUrlStoneBotherer(photoData, { name, device, datetime: dt, coords });
+        if (!galleryAdding) photoData = await stampDataUrlStoneBotherer(photoData, { name, device, datetime: dt, coords });
     } catch(err) {
         try { URL.revokeObjectURL(blobUrl); } catch(e) {}
         showMessage('Photo could not be processed.', 'error');
@@ -27447,17 +27495,21 @@ async function sbUserPhoto(planId,placeId,input){
  const slot=input&&input.closest?input.closest('[id^="sb-photo-slot"]'):null;
  const fromCard=!!(slot&&slot.id!=='sb-photo-slot');
  if(typeof handleInlinePlacePhoto==='function'){
+  sbShowNewestPhoto('user:'+placeId);
   await handleInlinePlacePhoto({target:input},placeId,planId);
-  if(fromCard){try{sbFillCardPhotos(true)}catch(e){}return}
+  sbShowNewestPhoto('user:'+placeId);
+  if(fromCard||!document.getElementById('sb-photo-slot')){try{sbFillCardPhotos(true)}catch(e){}return}
   sbUserDetail={planId:String(planId),placeId:String(placeId)};
   sbRenderUserDetail(false)}}
 async function sbShowUserPhoto(planId,placeId,slotArg){const slot=slotArg||document.getElementById('sb-photo-slot');
+ const turn=slot?slot._sbTurn=(slot._sbTurn||0)+1:0;
  const u=sbFindUserPlace(planId,placeId);if(!slot||!u)return;
  const refs=(Array.isArray(u.t.photos)&&u.t.photos.length)?u.t.photos.slice()
   :(u.t.placePhotoRef?[u.t.placePhotoRef]:(u.t.placePhotoData?[u.t.placePhotoData]:[]));
  if(!refs.length){sbRenderPhotoGrid(slot,[],{kind:'user',planId:String(planId),placeId:String(placeId)});return}
  const urls=[];
  for(const ref of refs){try{urls.push((typeof getPhotoUrlFromRef==='function'&&String(ref).startsWith('idb:'))?(await getPhotoUrlFromRef(ref)||MISSING_PHOTO_SVG):ref)}catch(e){urls.push(MISSING_PHOTO_SVG)}}
+ if(slot._sbTurn!==turn){urls.forEach(u=>{if(String(u).startsWith('blob:'))URL.revokeObjectURL(u)});return}
  if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'user',planId:String(planId),placeId:String(placeId)});sbTrackUrls(slot,urls)}
 function sbUserPlanButtonHtml(u){
  const planId=u.planId||(u.plan&&u.plan.id),placeId=u.placeId||(u.t&&u.t.id);
@@ -28422,6 +28474,9 @@ async function sbShrinkOldPhotos(){
  }catch(e){console.warn('Photo shrink stopped',e)}finally{sbShrinking=false}}
 setTimeout(()=>{sbShrinkOldPhotos()},20000);
 let sbCurrentPhotos=null;
+/* after adding a photo the card shows the newest one, as Trekta does */
+let sbNewestFor='',sbNewestTimer=0;
+function sbShowNewestPhoto(k){sbNewestFor=k;clearTimeout(sbNewestTimer);sbNewestTimer=setTimeout(()=>{sbNewestFor=''},2500)}
 let sbPhotoSectionOpen=true;
 function sbPhotoAddHtml(ctx){
  const on=ctx.kind==='monument'?"sbPhoto('"+ctx.id+"',this)":"sbUserPhoto('"+ctx.planId+"','"+ctx.placeId+"',this)";
@@ -28445,6 +28500,7 @@ function sbRenderPhotoGrid(slot,urls,ctx){
  sbCurrentPhotos=Object.assign({},ctx,{urls:urls,index:sameCtx?(prev.index||0):0,slotId:slot.id});
  slot._sbPhotoCtx=sbCurrentPhotos;
  const shown=urls.map((u,i)=>({u:u,i:i})).filter(x=>x.u);
+ if(sbNewestFor&&sbNewestFor===(ctx.kind==='monument'?'monument:'+ctx.id:'user:'+ctx.placeId))sbCurrentPhotos.index=Math.max(0,shown.length-1);
  if(sbCurrentPhotos.index>=shown.length)sbCurrentPhotos.index=Math.max(0,shown.length-1);
  const cur=shown[sbCurrentPhotos.index];
  const note=shown.length?(shown.length===1?'1 photo':shown.length+' photos'):'No photos yet';
@@ -28490,11 +28546,11 @@ function sbRenderPhotoGrid(slot,urls,ctx){
 }
 function sbPhotoCtxFor(slotId){const slot=slotId?document.getElementById(slotId):document.getElementById('sb-photo-slot');
  return{slot:slot,ctx:(slot&&slot._sbPhotoCtx)||sbCurrentPhotos}}
-function sbPhotoStep(d,slotId){const f=sbPhotoCtxFor(slotId);if(!f.slot||!f.ctx)return;
+function sbPhotoStep(d,slotId){sbNewestFor='';const f=sbPhotoCtxFor(slotId);if(!f.slot||!f.ctx)return;
  const n=f.ctx.urls.filter(Boolean).length;if(n<2)return;
  f.ctx.index=((f.ctx.index||0)+d+n)%n;sbCurrentPhotos=f.ctx;
  sbRenderPhotoGrid(f.slot,f.ctx.urls,f.ctx)}
-function sbPhotoGo(k,slotId){const f=sbPhotoCtxFor(slotId);if(!f.slot||!f.ctx)return;
+function sbPhotoGo(k,slotId){sbNewestFor='';const f=sbPhotoCtxFor(slotId);if(!f.slot||!f.ctx)return;
  f.ctx.index=k;sbCurrentPhotos=f.ctx;
  sbRenderPhotoGrid(f.slot,f.ctx.urls,f.ctx)}
 function sbViewPhoto(i,slotId){const f=sbPhotoCtxFor(slotId);sbCurrentPhotos=f.ctx;
@@ -28537,8 +28593,11 @@ async function sbPhoto(id,input){const raw=input.files&&input.files[0];input.val
   const v=sbVisits();const entry=v[id]||{};const keys=sbPhotoKeys(id,entry);keys.push(key);
   v[id]=Object.assign({},entry,{photo:true,photos:keys});if(!await sbSaveVisits(v))throw new Error('not saved');
   let here=0;for(const k of keys)if(await new Promise(res=>{const q=db.transaction('photos').objectStore('photos').getKey(k);q.onsuccess=()=>res(q.result!==undefined);q.onerror=()=>res(false)}))here++;
-  const slot=input&&input.closest?input.closest('[id^="sb-photo-slot"]'):null;
-  sbShowPhoto(id,slot||undefined);if(slot&&slot.id!=='sb-photo-slot')sbFillCardPhotos(true);try{if(typeof bkCopySoon==='function')bkCopySoon()}catch(e){}
+  /* V1.99.8: redraw every place this monument's photos are on screen. The button that was tapped may be
+     gone by now (the card redraws after each photo of a batch), so it cannot be used to find the card. */
+  sbShowNewestPhoto('monument:'+id);
+  if(sbDetailId===String(id))sbShowPhoto(id);
+  sbFillCardPhotos(true);try{if(typeof bkCopySoon==='function')bkCopySoon()}catch(e){}
   if(typeof showMessage==='function')showMessage('Photo saved. You now have '+here+' photo'+(here===1?'':'s')+' here.','success')}
  catch(e){if(typeof showMessage==='function')showMessage('That photo could not be saved. Your older photos are untouched.','error')}}
 async function sbRepairMonumentPhotos(){
@@ -28590,10 +28649,12 @@ function sbTrackUrls(slot,urls){
   if((x.slot===slot||!x.slot.isConnected)&&!x.urls.some(u=>busy.has(u))){x.urls.forEach(u=>URL.revokeObjectURL(u));sbPhotoUrls.splice(i,1)}}
  const mine=urls.filter(u=>String(u).startsWith('blob:'));if(mine.length)sbPhotoUrls.push({slot:slot,urls:mine})}
 async function sbShowPhoto(id,slotArg){const slot=slotArg||document.getElementById('sb-photo-slot');if(!slot)return;
+ const turn=slot._sbTurn=(slot._sbTurn||0)+1;
  try{const keys=sbPhotoKeys(id,sbVisits()[id]);if(!keys.length){sbRenderPhotoGrid(slot,[],{kind:'monument',id:String(id)});return}
   const db=await sbPhotoDb();const urls=[];
   for(const key of keys){const f=await new Promise(res=>{const rq=db.transaction('photos').objectStore('photos').get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)});
    urls.push(f?URL.createObjectURL(f):MISSING_PHOTO_SVG)}
+  if(slot._sbTurn!==turn){urls.forEach(u=>{if(String(u).startsWith('blob:'))URL.revokeObjectURL(u)});return}
   if(slot.isConnected)sbRenderPhotoGrid(slot,urls,{kind:'monument',id:String(id)});sbTrackUrls(slot,urls)}catch(e){}}
 /* V1.40 (Laurence): “I think the photos should be on the first panel
    not in the extra details.” The expanded Monuments card (first panel)
