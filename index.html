@@ -1526,7 +1526,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.6';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.7';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -2985,6 +2985,8 @@ function renderFsControls() {
             ${btn('exitMapFullscreen()', '<i class="fas fa-compress"></i>', 'Leave full screen')}
             ${btn('fsCentreOnMe()', '<i class="fas fa-crosshairs"></i>', 'Go to my position')}
             ${btn('fsFitAll()', '<i class="fas fa-expand-arrows-alt"></i>', 'Show everything')}
+            <button type="button" id="fs-gps-btn" onclick="toggleUserPositionBtn()" title="${showUserPosition ? 'Hide' : 'Show'} my position" aria-pressed="${!!showUserPosition}"
+                class="fs-ctl w-12 h-12 rounded-xl font-bold text-lg flex items-center justify-center ${showUserPosition ? 'fs-ctl-on' : ''}"><i class="fas fa-location-arrow"></i></button>
             ${mapLockBtnHtml('', true)}
         </div>
         ${cross ? `<div id="sb-fs-cross" aria-hidden="true" style="position:fixed;left:50%;top:50%;top:50dvh;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:46;">
@@ -5601,7 +5603,7 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
     { page: 'Compass', target: () => document.querySelector('[onclick="resetMapView(event)"]'),
       text: "Tap this to show everything: the map fits all your plan's places, routes and journeys on the screen, and anything you have searched for. Useful when you've zoomed in and lost your bearings." },
     { page: 'Compass', target: () => document.getElementById('toggle-gps-btn'),
-      text: "The arrow shows or hides your position, the blue dot. When it's dark, your position is shown and the map can centre on you." },
+      text: "The arrow shows or hides your position, the blue dot. When it's dark, your position is shown. The map itself stays where it is." },
     { page: 'Compass', target: () => tourVisible('#lock-ctl-btn'),
       text: "The padlock locks the map, so it can't be moved or zoomed by accident. Tap it again to unlock. The map starts locked. The button under it, a phone with a padlock, is Pocket lock, which locks the whole screen." },
     { page: 'Compass', setup: () => { try { if (!isMapFullscreen) enterMapFullscreen(); } catch (e) {} }, target: () => tourVisible('[onclick="exitMapFullscreen()"]'),
@@ -5610,6 +5612,8 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
       text: "Centre on me moves the map to where you are." },
     { page: 'Compass', target: () => tourVisible('[onclick="fsFitAll()"]'),
       text: "Show everything fits all your places and routes on the screen." },
+    { page: 'Compass', target: () => tourVisible('#fs-gps-btn'),
+      text: "The arrow shows or hides your position, the blue dot, as on the normal map." },
     { page: 'Compass', target: () => tourVisible('[onclick="sbAddPlaceFromFullscreen()"]'),
       text: "Add a place leaves full screen and puts the crosshair on the Map, starting at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here." },
     { page: 'Compass', setup: () => { try { if (isMapFullscreen) exitMapFullscreen(); } catch (e) {} }, target: () => document.getElementById('map-layers-details'),
@@ -6185,7 +6189,7 @@ function renderHelpPage() {
       <!-- FULL SCREEN, COPY, PLANNING -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-expand"></i> Full-screen map</h3>
-        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, go to my position, show everything, lock, Pocket lock, <strong>Coordinates</strong> (the red cross, with the details along the bottom), <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when your position is showing and there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
+        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, go to my position, show everything, show or hide my position, lock, Pocket lock, <strong>Coordinates</strong> (the red cross, with the details along the bottom), <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when your position is showing and there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-copy"></i> Copying a position</h3>
@@ -6232,7 +6236,7 @@ function renderHelpPage() {
       <!-- MAP PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-compass"></i> Map Page</h3>
-        <p class="text-sm text-gray-700 mb-3">The main field screen: a map of the open plan's places and routes, with your GPS position as a pulsing dot. Drag to move the map and pinch to zoom; the buttons in the map's corner are: <i class="fas fa-expand"></i> full screen, <i class="fas fa-crosshairs"></i> go to my position, <i class="fas fa-expand-arrows-alt"></i> fit everything, <i class="fas fa-location-arrow"></i> show or hide your position, <i class="fas fa-lock"></i> <strong>lock</strong> the map, and under it <strong>Pocket lock</strong>.</p>
+        <p class="text-sm text-gray-700 mb-3">The main field screen: a map of the open plan's places and routes, with your GPS position as a pulsing dot. It opens on the whole plan and stays still when the GPS finds you. Drag to move the map and pinch to zoom; the buttons in the map's corner are: <i class="fas fa-expand"></i> full screen, <i class="fas fa-crosshairs"></i> go to my position, <i class="fas fa-expand-arrows-alt"></i> fit everything, <i class="fas fa-location-arrow"></i> show or hide your position, <i class="fas fa-lock"></i> <strong>lock</strong> the map, and under it <strong>Pocket lock</strong>.</p>
         <p class="text-sm text-gray-700 mb-3">The pale blue circle round your position shows how accurate the GPS says it is — you are probably somewhere inside it. The map switches between tabs without losing your zoom and position; <i class="fas fa-expand-arrows-alt"></i> fit everything shows the open plan’s places, the routes and journeys ticked to show, and anything a search found. The map's credit (OpenFreeMap / OpenStreetMap) is the small line on the map.</p>
         <p class="text-sm text-gray-700 mb-3"><strong>Lock</strong> stops touches moving or zooming the map, so it can't be knocked in a pocket or on a bike mount. Tapping a place still opens it, and a finger on the map scrolls the page. The map <strong>locks itself when you start recording a journey</strong>; tap the padlock to unlock it. <strong>Pocket lock</strong>, the button under it, locks the whole screen.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Map pictures and no signal</p>
@@ -11548,6 +11552,7 @@ async function loadMapsFromDataDbAtStartup() {
     await flushMapsSave();
     setTimeout(checkPhotoSafety, 1500);
     try { lgSetupHooks(); lgDiff(); } catch (e) { console.warn('Log setup', e); }
+    _mlStartWaited = true; clearTimeout(_mlStartTimer);   // V2.2.7: now the map may be built, once
     try { render(); } catch (_) {}
 }
 
@@ -17865,8 +17870,16 @@ function setMapLibreStyle(style) {
 }
 let _mlMap = null;          // MapLibre map instance
 let _mlMapReady = false;    // true once the map has loaded its style
-let _mlPendingBounds = null; // bounds to fit once map is ready
 let _mlLastBounds = null;   // last fitBounds call — used for reset
+let _mlStartWaited = false, _mlStartTimer = null;
+/* V2.2.7 (Laurence): where the map opens: the whole open plan, routes included (all of England for the Master plan).
+   With nothing in the plan, the spot the page worked out. Only this, once: the blue dot arriving never moves the map. */
+function mlOpeningBox(empty) {
+    let b = null;
+    try { b = sbMasterOpen() && !sbOnly() ? [SB_ENGLAND.w, SB_ENGLAND.s, SB_ENGLAND.e, SB_ENGLAND.n] : sbEverythingBox(); } catch (e) {}
+    return b ? [[b[0], b[1]], [b[2], b[3]]] : empty;
+}
+const ML_OPENING_FIT = { padding: { top: 35, left: 35, right: 80, bottom: 40 }, maxZoom: 15, duration: 0 };   // as Show everything
 let _mlSkipInit = false;    // true during inner-layer-only updates
 let _mlUserInteracted = false; // true once user has manually panned/zoomed
 let _mlBaseZoom = null;     // MapLibre zoom level when mapZoom === 1 (after fitBounds)
@@ -18319,6 +18332,8 @@ function keepUserOnMap(userCoord) {
         // V2.033: while designing/editing a route, never pull the view back
         // to the GPS dot. That refit fought one-finger panning and changed zoom.
         if (!_mlMap || !_mlMapReady || _mlUserInteracted) return;
+        // V2.2.7 (Laurence): only while you are navigating, following a route or recording. Otherwise the map stays still.
+        if (!navigationPlaceId && !followRouteId && !isAnyRouteRecording()) return;
         try { if (typeof plannedRouteDesign !== 'undefined' && plannedRouteDesign) return; } catch (e) {}
         if (!userCoord || !isFinite(userCoord.lat) || !isFinite(userCoord.lon)) return;
         const b = _mlMap.getBounds();
@@ -18507,6 +18522,30 @@ function toggleMapLock() { setMapLocked(!mapLocked); }
     }, { passive: true, capture: true });
 })();
 
+/* V2.2.7: the arrow button, on the map and in full screen. It switches the blue dot and nothing else: the map stays where it is. */
+function toggleUserPositionBtn() {
+        showUserPosition = !showUserPosition;
+        sbSaveShowPosition();
+        const gpsBtn = document.getElementById('toggle-gps-btn');
+        if (gpsBtn) updateGpsBtnLook(gpsBtn);
+        if (showUserPosition) {
+            if (!liveMapWatchId) {
+                startLiveMapLocationWatch();
+                if (smoothedUserCoords || currentUserCoords) {
+                    if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
+                }
+            } else {
+                if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
+            }
+        } else {
+            if (!needsGpsNow()) {
+                if (typeof stopLiveMapLocationWatch === 'function') stopLiveMapLocationWatch();
+            }
+            if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
+        }
+        if (isMapFullscreen) renderFsControls();
+        showMessage(showUserPosition ? 'Showing your position.' : 'Hiding your position.', 'info');
+}
 /** The position button in the map's corner: highlighted while your position is shown. */
 function updateGpsBtnLook(btn) {
     btn.innerHTML = '<i class="fas fa-location-arrow"></i>';
@@ -18534,6 +18573,12 @@ function initOrSyncMapLibre(centerLon, centerLat, minLon, minLat, maxLon, maxLat
 
     const mapContainer = document.getElementById('place-map-container');
     if (!mapContainer) return;
+    // V2.2.7 (Laurence): at start-up wait for the saved plans, so the map is built once, already in the right place.
+    // (If they cannot be read within 4 seconds, build it anyway.)
+    if (!_mlMap && !_mlStartWaited) {
+        if (!_mlStartTimer) _mlStartTimer = setTimeout(() => { _mlStartWaited = true; if (!_mlMap && currentPage === 'Compass') render(); }, 4000);
+        return;
+    }
 
     // Get or create the persistent MapLibre div
     let mlContainer = document.getElementById('maplibre-container');
@@ -18552,14 +18597,7 @@ function initOrSyncMapLibre(centerLon, centerLat, minLon, minLat, maxLon, maxLat
         if (_mlMapReady) {
             try {
                 _mlMap.resize();
-                if (!_mlUserInteracted) {
-                    const bounds = [[minLon, minLat], [maxLon, maxLat]];
-                    _mlLastBounds = bounds;
-                    _mlMap.fitBounds(bounds, { animate: false, padding: 0 });
-                }
             } catch(e) {}
-        } else {
-            _mlPendingBounds = [[minLon, minLat], [maxLon, maxLat]];
         }
         return;
     }
@@ -18575,11 +18613,13 @@ function initOrSyncMapLibre(centerLon, centerLat, minLon, minLat, maxLon, maxLat
 
     // Create new MapLibre instance
     try {
+        const openPlan = sbOpenPlan(), kept = _mlSavedView && openPlan && _mlSavedView.mapId === openPlan.id ? _mlSavedView : null;
+        const empty = [[minLon, minLat], [maxLon, maxLat]];
+        sbCentredForMapId = openPlan ? String(openPlan.id) : null;
         _mlMap = new maplibregl.Map({
             container: mlContainer,
             style: getMaptilerStyleUrl(mapTilerStyle),
-            center: [centerLon, centerLat],
-            zoom: 14,
+            ...(kept ? { center: kept.center, zoom: kept.zoom, bearing: kept.bearing || 0 } : { bounds: mlOpeningBox(empty), fitBoundsOptions: ML_OPENING_FIT }),
             interactive: true,   // native touch: drag to pan, pinch to zoom, double-tap to zoom in
             attributionControl: false
         });
@@ -18590,11 +18630,9 @@ function initOrSyncMapLibre(centerLon, centerLat, minLon, minLat, maxLon, maxLat
 
         _mlMap.on('load', () => {
             _mlMapReady = true;
-            const bounds = _mlPendingBounds || [[minLon, minLat], [maxLon, maxLat]];
-            _mlLastBounds = bounds;
+            _mlLastBounds = mlOpeningBox(empty);
             _mlMap.resize();
-            _mlMap.fitBounds(bounds, { animate: false, padding: 0 });
-            _mlPendingBounds = null;
+            if (!kept && !_mlUserInteracted) _mlMap.fitBounds(_mlLastBounds, ML_OPENING_FIT);
             // Mark user interaction on any native gesture so GPS refresh doesn't reset view
             _mlMap.on('dragstart', () => { _mlUserInteracted = true; });
             _mlMap.on('dragend', () => { _mlUserInteracted = true; });
@@ -19185,7 +19223,6 @@ function destroyMapLibre() {
         _mlMap.remove();
         _mlMap = null;
         _mlMapReady = false;
-        _mlPendingBounds = null;
     }
 }
 
@@ -19394,7 +19431,7 @@ function renderPlacePlot(places, userCoordsOrNull = null) {
         // render on that place even with no GPS fix and nothing in the open plan;
         // the waiting-for-position placeholder must never blank it.
         try {
-            const v = (!allCoords.length && typeof _mlSavedView !== 'undefined') ? _mlSavedView : null;
+            const v = (!allCoords.length && _mlSavedView && openMapForMap && _mlSavedView.mapId === openMapForMap.id) ? _mlSavedView : null;   // this plan's own view only
             if (v && Array.isArray(v.center) && isFinite(v.center[0]) && isFinite(v.center[1])) {
                 const dLat = 400 / M_PER_DEG_LAT, dLon = 400 / (M_PER_DEG_LON_AT_EQUATOR * Math.cos(v.center[1] * Math.PI / 180));
                 addBound(v.center[1] - dLat, v.center[0] - dLon); addBound(v.center[1] + dLat, v.center[0] + dLon);
@@ -24247,29 +24284,7 @@ function attachPageEventListeners() {
 
     const gpsBtn = document.getElementById('toggle-gps-btn');
 if (gpsBtn) {
-    gpsBtn.onclick = () => {
-        showUserPosition = !showUserPosition;
-        sbSaveShowPosition();
-        // Update button text immediately without waiting for re-render
-        updateGpsBtnLook(gpsBtn);
-        if (showUserPosition) {
-            if (!liveMapWatchId) {
-                startLiveMapLocationWatch();
-                if (smoothedUserCoords || currentUserCoords) {
-                    if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
-                }
-            } else {
-                if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
-            }
-        } else {
-            if (!needsGpsNow()) {
-                if (typeof stopLiveMapLocationWatch === 'function') stopLiveMapLocationWatch();
-            }
-            if (typeof rerenderCompassIfActive === 'function') rerenderCompassIfActive();
-        }
-        if (typeof sbPositionToggled === 'function') sbPositionToggled();
-        showMessage(showUserPosition ? 'Showing your position.' : 'Hiding your position.', 'info');
-    };
+    gpsBtn.onclick = toggleUserPositionBtn;
 }
 
     
@@ -27281,7 +27296,7 @@ function sbFindClear(){sbRes=null;sbFindOpen=false;sbOnlyExtra='';sbSearch='';sb
 function sbMapPage(view,then){mapCanvasExpanded=true;
  if(!sbOpenPlan()){sbMasterEnsure(true);const m=maps.find(p=>p&&p.master);if(m){m.status='Open';saveMapsToLocalStorage();sbMasterSync()}}
  const open=sbOpenPlan();
- if(open){sbFramedPlanId=String(open.id);sbCentredForMapId=String(open.id)}
+ if(open)sbCentredForMapId=String(open.id);
  if(currentPage==='Compass'&&_mlMap&&_mlMapReady&&document.getElementById('maplibre-container')){fullRerenderCompass();try{then()}catch(e){}return}
  if(view)_mlSavedView={mapId:open?open.id:null,center:[view.lon,view.lat],zoom:view.zoom,bearing:0};
  currentPage='Compass';try{updateGpsWaitBadge(false)}catch(e){}try{updateActiveNavButtons()}catch(e){}render();
@@ -28227,71 +28242,14 @@ function sbHomeHeaderHtml(){const total=sbVisitCount();
  return `<div class="px-4 pt-4"><p class="text-base font-bold text-gray-600" id="sb-total"><span class="text-2xl font-extrabold text-gray-900">${total}</span> ${SB().doneWord} of ${sbLoaded?sbList.length.toLocaleString('en-GB'):'…'}</p></div>`}
 /* Opening a map centres the Map tab on its places, once per open. */
 let sbCentredForMapId=null;
-/* V1.25 (Laurence): Map page, when my location is hidden it should zoom
-   in on the open plan. Hiding position frames the open plan (intended
-   destinations, places, routes and journeys, with padding) at once.
-   Pan/zoom afterwards is respected until the toggle or the open plan
-   changes. Showing position keeps the existing GPS behaviour. */
-let sbFramedPlanId=null;
-function sbPlanBbox(open){
- let bb=(typeof routesPanelMapBbox==='function')?routesPanelMapBbox(open):null;
- bb=bb?bb.slice():null;
- try{const ids=(typeof journeyMapIds==='function')?journeyMapIds(open):[];
-  (Array.isArray(journeys)?journeys:[]).forEach(j=>{
-   if(!j||!ids.includes(String(j.id)))return;
-   const jb=(typeof journeyBboxCached==='function')?journeyBboxCached(j):null;
-   if(!jb)return;
-   if(!bb)bb=jb.slice();
-   else{bb[0]=Math.min(bb[0],jb[0]);bb[1]=Math.min(bb[1],jb[1]);bb[2]=Math.max(bb[2],jb[2]);bb[3]=Math.max(bb[3],jb[3])}})}catch(e){}
- return bb}
-function sbFrameOpenPlan(announce,attempt){
- if(currentPage!=='Compass')return false;
- const open=sbOpenPlan();
- if(!open){sbFramedPlanId=null;
-  if(announce&&typeof showMessage==='function')showMessage('No plan is open, so the map stays where it is.','info');
-  return false}
- if(typeof _mlMap==='undefined'||!_mlMap){
-  if((attempt||0)<10)setTimeout(()=>sbFrameOpenPlan(announce,(attempt||0)+1),200);
-  return false}
- const bb=sbPlanBbox(open);
- sbFramedPlanId=String(open.id);sbCentredForMapId=String(open.id);
- if(!bb){if(announce&&typeof showMessage==='function')
-   showMessage('Your open plan '+(open.name||'')+' has nothing in it yet, so the map stays where it is.','info');
-  return false}
- try{_mlUserInteracted=true}catch(e){}
- try{
-  if(Math.abs(bb[2]-bb[0])<0.002&&Math.abs(bb[3]-bb[1])<0.002)
-   _mlMap.jumpTo({center:[(bb[0]+bb[2])/2,(bb[1]+bb[3])/2],zoom:15});
-  else _mlMap.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:60,maxZoom:15,duration:0});
- }catch(e){return false}
- return true}
-function sbPositionToggled(){
- if(showUserPosition){sbFramedPlanId=null;return}
- setTimeout(()=>sbFrameOpenPlan(true),350)}
 function sbToggleUserPosition(){
  showUserPosition=!showUserPosition;sbSaveShowPosition();
  if(typeof rerenderCompassIfActive==='function')rerenderCompassIfActive();
- sbPositionToggled()}
-function sbPlanFrameTick(){
- try{if(currentPage!=='Compass'||showUserPosition)return;
-  const open=sbOpenPlan();if(!open)return;
-  if(sbFramedPlanId===String(open.id))return;
-  if(sbFramedPlanId===null&&(typeof _mlUserInteracted!=='undefined'&&_mlUserInteracted))return;
-  sbFrameOpenPlan(false)}catch(e){}}
-function sbCentreOpenMap(){try{const open=(Array.isArray(maps)?maps:[]).find(m=>m&&m.status==='Open');
- if(!open){sbCentredForMapId=null;return}
- if(currentPage!=='Compass')return;
- if(sbCentredForMapId===String(open.id))return;
- if(typeof _mlUserInteracted!=='undefined'&&_mlUserInteracted){sbCentredForMapId=String(open.id);return} /* V1.15: never override Centre Map */
- const pts=(open.targets||[]).filter(t=>t&&!t.deleted&&t.coordinates&&String(t.coordinates).includes(','))
-  .map(t=>String(t.coordinates).split(',').map(Number)).filter(c=>isFinite(c[0])&&isFinite(c[1]));
- if(!pts.length){sbCentredForMapId=String(open.id);return}
- if(typeof _mlMap==='undefined'||!_mlMap)return;
- sbCentredForMapId=String(open.id);
- const lats=pts.map(c=>c[0]),lons=pts.map(c=>c[1]);
- if(pts.length===1)_mlMap.jumpTo({center:[lons[0],lats[0]],zoom:15});
- else _mlMap.fitBounds([[Math.min(...lons),Math.min(...lats)],[Math.max(...lons),Math.max(...lats)]],
-  {padding:60,maxZoom:15,duration:0})}catch(e){}}
+ if(isMapFullscreen)renderFsControls()}
+/* another plan opened while the map is on the screen: show that one, once */
+function sbCentreOpenMap(){if(currentPage!=='Compass'||!_mlMap||!_mlMapReady)return;
+ const open=sbOpenPlan(),id=open?String(open.id):null;if(sbCentredForMapId===id)return;sbCentredForMapId=id;
+ if(!open||_mlUserInteracted||sbDesigning())return;const b=mlOpeningBox(null);if(b){_mlLastBounds=b;_mlMap.fitBounds(b,ML_OPENING_FIT)}}
 function sbVisitHere(){const pos=sbPos();if(!pos){if(typeof showMessage==='function')showMessage('Waiting for your position first.','warning');return}
  const near=sbNearest(pos.lat,pos.lon,null,1)[0];
  if(near&&near.d<=500){sbOpenDetail(near.m.id)}else if(typeof showMessage==='function')showMessage('No '+SB().placeOne+' within 500 m of you.','warning')}
@@ -29158,7 +29116,7 @@ const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 
 sbLoad().then(sbFindRestore);sbMigrateIntended();sbKeptRefresh().then(()=>{sbLinkDates();sbCheckMonumentPhotos()});
-setInterval(()=>{try{sbCentreOpenMap()}catch(e){}try{sbPlanFrameTick()}catch(e){}
+setInterval(()=>{try{sbCentreOpenMap()}catch(e){}
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
   if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')||!_mlMap.getLayer('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
   else if(currentPage==='Compass')sbMapMoved(_mlMap,'map')}}catch(e){}
