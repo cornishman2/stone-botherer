@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.3.3';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.4';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -4460,6 +4460,7 @@ async function journeyOpenOwnMap(id, showRoute) {
     const map = journeyEnsureMap(j);
     expandedMapIds.add(map.id);
     await openMap(map.id);
+    if (!mapIsOpen(map.id)) return;
     if (showRoute) journeyShowRoute(j); else { currentPage = 'Home'; render(); try { updateActiveNavButtons(); } catch (e) {} }
 }
 function journeyShowRoute(j) {
@@ -6400,7 +6401,7 @@ function renderHelpPage() {
           <div><strong>Export as ZIP</strong> — packages plan, places, routes and photos. Recommended backup method.</div>
           <div><strong>Export as GPX</strong> — standard GPX format for Google Maps, OsmAnd etc.</div>
           <div><strong>Import Plan (ZIP or JSON)</strong> — restores a previously exported plan, for example on a new phone. Tap <strong>Choose file</strong>, check the name, then tap <strong>Import</strong>. It arrives closed, on the Home tab. If that plan is already on this phone, it comes in as a separate copy with “(imported)” after its name, and nothing is overwritten.</div>
-          <div><strong>Backing up when you close a plan</strong> — if a plan has changes that haven't been backed up, Daze Out asks <em>Back up before closing?</em> (Back up then close / Close without backing up / Cancel). Turn on Settings → Backups to back up automatically without being asked.</div>
+          <div><strong>Backing up when you close a plan</strong>, or open another one, which closes it — if a plan has changes that haven't been backed up, Daze Out asks <em>Back up before closing?</em> (Back up then close / Close without backing up / Cancel). Turn on Settings → Backups to back up automatically without being asked.</div>
           <div><strong>Import GPX</strong> — imports waypoints as Places and tracks or planned routes as routes, from a GPX file or GPX text you paste in (for example from an AI chat). A recorded track with complete real times arrives as a journey. Tap <strong>Choose GPX file</strong>: it tells you which plan the file will be added to, and nothing is added until you tap <strong>Import</strong>.</div>
         </div>
       </div>
@@ -8102,7 +8103,7 @@ function _tkHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h <
 /** A fingerprint of a map's contents (places, routes, details, its favourites) - not when it was opened or closed. */
 function mapBackupFingerprint(map) {
     if (!map) return '';
-    const skip = new Set(['dateLastChanged', 'status', 'lastExportedAt', 'lastExportedSig', 'isRecording']);
+    const skip = new Set(['dateLastChanged', 'status', 'lastOpenedAt', 'removedPhotoIds', 'lastExportedAt', 'lastExportedSig', 'isRecording']);   // only looking at it is not a change
     const replacer = (k, v) => {
         if (skip.has(k)) return undefined;
         if (typeof v === 'string' && v.length > 300 && v.startsWith('data:')) return 'len' + v.length;
@@ -8132,14 +8133,27 @@ function mapNeedsBackup(map) {
     return mapBackupFingerprint(map) !== map.lastExportedSig;
 }
 /** V1.909: "Back up before closing?" - Back up first / Close without backing up / Cancel. */
-function askBackupBeforeClose(map, name) {
+/** V2.3.4: opening, making or importing another plan closes the open one, so it offers the same backup as Close does.
+ *  Resolves false if you cancel, or the backup is not saved: then nothing changes. */
+async function leaveOpenMapOk(nextId) {
+    const cur = (maps || []).find(m => m && m.status === 'Open');
+    if (!cur || cur.id === '__tour' || String(cur.id) === String(nextId) || !mapNeedsBackup(cur)) return true;
+    const name = cur.name || 'this plan';
+    if (!isAutoBackupOnCloseEnabled()) return new Promise(done => askBackupBeforeClose(cur, name, done));
+    showMessage(`Backing up '${name}'…`, 'info');
+    let ok = false; try { ok = (await actuallyExportOpenMap()) === true; } catch (e) { console.warn('Backup failed', e); }
+    if (!ok) showMessage(`The backup of '${name}' was not saved, so the plan is still open.`, 'warning');
+    return ok;
+}
+/** With "done", another plan is about to close this one: the answer goes back to it. */
+function askBackupBeforeClose(map, name, done) {
     const old = document.getElementById('backup-ask'); if (old) old.remove();
     const safe = escapeHtml(name || map.name || 'this plan');
     const html = `
     <div id="backup-ask" class="fixed inset-0 z-[3000] flex items-center justify-center p-4" style="background:rgba(0,0,0,0.5);">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5">
         <h3 class="text-lg font-bold text-gray-800 mb-1"><i class="fas fa-file-archive text-green-600 mr-1"></i> Back up before closing?</h3>
-        <p class="text-sm text-gray-600 mb-4">'${safe}' has changes that haven't been backed up. A backup is a ZIP file with the map, places, routes and photos.</p>
+        <p class="text-sm text-gray-600 mb-4">${done ? `This will close '${safe}', which` : `'${safe}'`} has changes that haven't been backed up. A backup is a ZIP file with the map, places, routes and photos.</p>
         <button type="button" id="backup-ask-yes" class="w-full py-3 mb-2 rounded-xl bg-green-600 text-white font-bold">Back up, then close</button>
         <button type="button" id="backup-ask-no" class="w-full py-3 mb-2 rounded-xl bg-gray-100 text-gray-800 font-semibold border border-gray-300">Close without backing up</button>
         <button type="button" id="backup-ask-cancel" class="w-full py-2 rounded-xl text-gray-600 font-semibold">Cancel</button>
@@ -8149,16 +8163,17 @@ function askBackupBeforeClose(map, name) {
     document.body.insertAdjacentHTML('beforeend', html);
     const box = document.getElementById('backup-ask');
     const close = () => { try { box.remove(); } catch (e) {} };
-    const doClose = () => handleMapAction({ dataset: { id: map.id, action: 'close', name, skipBackup: '1' } });
-    document.getElementById('backup-ask-cancel').onclick = close;
-    box.addEventListener('click', e => { if (e.target === box) close(); });
+    const doClose = () => done ? done(true) : handleMapAction({ dataset: { id: map.id, action: 'close', name, skipBackup: '1' } });
+    const cancel = () => { close(); if (done) done(false); };
+    document.getElementById('backup-ask-cancel').onclick = cancel;
+    box.addEventListener('click', e => { if (e.target === box) cancel(); });
     document.getElementById('backup-ask-no').onclick = () => { close(); doClose(); };
     document.getElementById('backup-ask-yes').onclick = async () => {
         close();
         showMessage(`Backing up '${name}'…`, 'info');
-        const ok = await actuallyExportOpenMap();
+        let ok = false; try { ok = await actuallyExportOpenMap(); } catch (e) { console.warn('Backup failed', e); }
         if (ok === true) await doClose();
-        else showMessage(`The backup of '${name}' was not saved, so the map is still open.`, 'warning');
+        else { showMessage(`The backup of '${name}' was not saved, so the plan is still open.`, 'warning'); if (done) done(false); }
     };
 }
 
@@ -8958,9 +8973,11 @@ function resetAllAppData() {
     try {
         // V1.54: remove Daze Out's own keys only. Trekta and Detekta share this
         // web address, so localStorage.clear() reached into their data too.
+        const lastPhoto = photoLastNumber();
         Object.keys(localStorage)
             .filter(k => k.startsWith('stonebotherer') || k.startsWith('sb_'))
             .forEach(k => localStorage.removeItem(k));
+        photoKeepLast(lastPhoto);        // old copies stay in the backup folder, so their numbers stay used
 
         // Clear IndexedDB photo database
         indexedDB.deleteDatabase('stoneBothererDB');
@@ -9011,20 +9028,32 @@ function openPhotoDB() {
  * Save a Blob (photo) into IndexedDB.
  * Resolves to the numeric ID.
  */
+/* V2.3.4, as in Detekta: a photo number is never used twice. The phone starts counting at 1 again if it loses the photos, and a
+   new photo could then turn up in place of a lost one, or be thought copied already. */
+const PHOTO_LAST_KEY = 'stonebotherer_photo_last';
+function photoLastNumber() {
+    let n = 0; const up = v => { const k = Number(v); if (Number.isSafeInteger(k) && k > n) n = k; };
+    try { up(localStorage.getItem(PHOTO_LAST_KEY)); } catch (e) {}
+    try { collectAllPhotoIdsInUse().forEach(up); photoDeletedSet().forEach(up); bkCopiedSet().forEach(up); } catch (e) {}
+    const rem = o => { if (o && Array.isArray(o.removedPhotoIds)) o.removedPhotoIds.forEach(up); };
+    try { (maps || []).forEach(d => { rem(d); ((d && d.targets) || []).forEach(rem); }); (favourites || []).forEach(rem); } catch (e) {}
+    return n;
+}
+function photoKeepLast(n) { try { if (Number.isSafeInteger(n) && n > (Number(localStorage.getItem(PHOTO_LAST_KEY)) || 0)) localStorage.setItem(PHOTO_LAST_KEY, String(n)); } catch (e) {} }
 async function savePhotoBlob(blob) {
-    const db = await openPhotoDB();
+    const db = await openPhotoDB(), last = photoLastNumber();
     return new Promise((resolve, reject) => {
         const tx    = db.transaction(PHOTO_STORE_NAME, 'readwrite');
         const store = tx.objectStore(PHOTO_STORE_NAME);
 
-        const request = store.add({
-            blob,
-            createdAt: Date.now()
-        });
         let newId = null;
-        request.onsuccess = () => { newId = request.result; };
+        const request = store.openKeyCursor(IDBKeyRange.upperBound(Number.MAX_SAFE_INTEGER), 'prev');   // the highest number stored now
+        request.onsuccess = () => {
+            newId = Math.max(last, request.result ? Math.floor(request.result.key) : 0) + 1;
+            store.add({ id: newId, blob, createdAt: Date.now() });
+        };
         // Only report success once the photo is really written to storage
-        tx.oncomplete = () => { resolve(newId); try { bkCopySoon(); } catch (e) {} };   // and a copy in Downloads/StoneBotherer
+        tx.oncomplete = () => { photoKeepLast(newId); resolve(newId); try { bkCopySoon(); } catch (e) {} };   // and a copy in Downloads/StoneBotherer
         tx.onerror    = () => reject(tx.error || request.error);
         tx.onabort    = () => reject(tx.error || new Error('Photo save aborted'));
     });
@@ -9161,7 +9190,7 @@ async function bkChooseFolder() {
 /** Photos counted as copied whose copy is not in this folder (a new folder, or copies deleted from it) are copied again. */
 async function bkRecheckCopies() {
     const d = await bkDir.getDirectoryHandle('Photos', { create: true }), here = new Set();
-    for await (const [name, h] of d.entries()) { const m = h.kind === 'file' && name.match(/\[([^\]]+)\]\.[a-z0-9]+$/i); if (m) here.add(m[1]); }
+    for await (const [name, h] of d.entries()) { const m = h.kind === 'file' && name.match(/\[([^\]]+)\]\.[a-z0-9]+$/i); if (m) { here.add(m[1]); photoKeepLast(Number(m[1])); } }
     bkSaveCopiedSet(new Set([...bkCopiedSet()].filter(id => here.has(bkFileId(id))))); bkCountPending();
 }
 /** V1.993: the phone will not let Daze Out allow the folder by itself. Ask at the moment
@@ -9521,12 +9550,14 @@ function bkPhotoOwners() {
 }
 function bkCountPending() {
     const owners = bkPhotoOwners(), done = bkCopiedSet();
-    bkPending = [...owners.keys()].filter(id => !done.has(id)).length;
+    const gone = new Set(); try { (photoSafety.goneIds || []).forEach(id => gone.add(String(id))); sbMissingKeys.forEach(k => gone.add("sbm:" + k)); } catch (e) {}
+    bkPending = [...owners.keys()].filter(id => !done.has(id) && !gone.has(id)).length;   // V2.3.4: a missing photo has nothing to copy
     return bkPending;
 }
 /** Copy every photo not yet copied: verified, logged, remembered. Runs after photos are taken, at start, and on return. */
 async function bkCopyPending(opts = {}) {
     await _mapsFresh;
+    if (!photoSafety.checked) await checkPhotoSafety();   // so missing photos are not counted as waiting
     try { lgFlush(); } catch (e) {}
     if (bkBusy) return;
     try { await bkTrackRemovals(); } catch (e) { console.warn(e); }
@@ -10132,6 +10163,8 @@ async function checkPhotoSafety() {
             if (!gone.size && photoLocked() && / missing$/.test(localStorage.getItem('stonebotherer_photo_lock_why') || '')) setPhotoLock(false);
             try { bkSoftRender(); } catch (e) {}
         }
+        // V2.3.4: nothing is missing any more, and that was the only reason photos were off: switch them on again
+        if (!gone.size && photoLocked() && / missing$/.test(localStorage.getItem('stonebotherer_photo_lock_why') || '')) setPhotoLock(false);
         // which digs lost photos
         const digs = new Map();
         const note = (digId, ids) => { const n = [...(ids || [])].filter(x => gone.has(String(x))).length; if (n) digs.set(String(digId), (digs.get(String(digId)) || 0) + n); };
@@ -10142,6 +10175,7 @@ async function checkPhotoSafety() {
         const prev = photoSafety;
         photoSafety = { checked: true, persisted, missing: gone.size, total: inUse.size, goneIds: [...gone],
             digs: [...digs.entries()].map(([id, n]) => ({ id, name: ((maps || []).find(d => String(d.id) === id) || {}).name || 'A plan', n })) };
+        try { bkCountPending(); } catch (e) {}
         if (prev.missing !== photoSafety.missing || prev.persisted !== photoSafety.persisted || !prev.checked) { try { if (currentPage === 'Home' || currentPage === 'Settings') bkSoftRender(); } catch (e) {} }
     } catch (e) { console.warn('Photo safety check failed', e); }
 }
@@ -11615,6 +11649,7 @@ async function loadMapsFromDataDbAtStartup() {
     try { localStorage.removeItem('stonebothererFavourites'); } catch (_) {}   // old, no longer used
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(() => checkPhotoSafety()); } catch (_) {}
     await flushMapsSave();
+    photoKeepLast(photoLastNumber());
     setTimeout(checkPhotoSafety, 1500);
     try { lgSetupHooks(); lgDiff(); } catch (e) { console.warn('Log setup', e); }
     // V2.2.9 (Laurence): with a search kept from last time, wait a moment for the places list, so the page is drawn once
@@ -13057,6 +13092,7 @@ async function handleGpxImport(event) {
                 }
 
                 // Close any open plan
+                if (!(await leaveOpenMapOk(null))) { appendLog('Import cancelled. Nothing was changed.'); return; }   // V2.3.4
                 maps.forEach(s => {
                     if (s.status === 'Open') {
                         s.status = 'Active';
@@ -13742,8 +13778,6 @@ async function handleNewMapSubmit(event) {
         return;
     }
 
-    // ✅ CRITICAL: new plan must start "clean" (no leftover routing/recording)
-    resetLiveRoutingAndRecordingState();
 
     // --- Photos: parse JSON array (or single string) from hidden field ---
     let photosDataUrls = [];
@@ -13776,14 +13810,6 @@ async function handleNewMapSubmit(event) {
 
     const primaryDataUrl = photosDataUrls[0] || '';
     const primaryRef     = photoRefs[0] || '';
-
-    // 1. Close any currently open plan
-    maps.forEach(s => {
-        if (s.status === 'Open') {
-            s.status = 'Active';
-            s.dateLastChanged = now;
-        }
-    });
 
     // 2. Create the new plan object
     
@@ -13880,6 +13906,17 @@ const permissionNotes = (document.getElementById('map-permission-notes')?.value 
     };
 
     if (folder) { newMap.folder = folder; mapFolderSaveList(mapFolderNames().concat([folder])); }
+
+    // V2.3.4: offer a backup of the open plan first. The form is already read, so nothing typed can be lost
+    if (!(await leaveOpenMapOk(null))) { for (const ref of photoRefs) await deletePhotoRefIfUnused(ref); return; }
+    resetLiveRoutingAndRecordingState();   // a new plan starts clean
+    // Close any currently open plan
+    maps.forEach(s => {
+        if (s.status === 'Open') {
+            s.status = 'Active';
+            s.dateLastChanged = now;
+        }
+    });
 
     // 3. Add the new plan to the start of the list
     maps.unshift(newMap);
@@ -15486,6 +15523,8 @@ function handleEditProfileSubmit(event) {
 // These wrappers delegate into handleMapAction() so behaviour is consistent.
 // ============================================================
 
+/** V2.3.4: false when opening it was cancelled at the backup question. */
+function mapIsOpen(id) { return (maps || []).some(m => m && String(m.id) === String(id) && m.status === 'Open'); }
 async function openMap(id) {
     const map = (Array.isArray(maps) ? maps : []).find(s => String(s.id) === String(id));
     if (!map) return;
@@ -15506,6 +15545,7 @@ async function closeMap(id) {
 
 async function editMap(id) {
     await openMap(id);
+    if (!mapIsOpen(id)) return;
     setTimeout(() => {
         if (typeof showEditMapModal === 'function') showEditMapModal();
     }, 50);
@@ -15795,6 +15835,10 @@ async function handleMapAction(button) {
     if (map.master && action !== 'open' && action !== 'close') { showMessage('The Master plan cannot be changed or deleted.', 'info'); return; }
 
     const executeAction = async () => {
+        if (action === 'open') {                                              // V2.3.4
+            if (!(await leaveOpenMapOk(id))) return;
+            if (!maps.includes(map)) return handleMapAction(button);          // read again meanwhile
+        }
         const now = Date.now();
         // V1.28: an unsaved route design belongs to its plan. Switching,
         // closing, archiving or deleting plans abandons it honestly —
@@ -15991,6 +16035,7 @@ case 'edit': {
     await handleMapAction({
         dataset: { id: String(id), action: 'open', name: name || '' }
     });
+    if (!mapIsOpen(id)) return;            // you cancelled
     setTimeout(() => {
         if (typeof showEditMapModal === 'function') showEditMapModal();
     }, 50);
@@ -27591,9 +27636,8 @@ function sbToggleUserIntended(planId,placeId,btn){const u=sbFindUserPlace(planId
      This place belongs to another plan, so open that plan first. */
   sbUserSaveNotes(planId,placeId,btn);
   const done=()=>{if(currentPage==='Home'){render()}else{sbUserDetail={planId:String(planId),placeId:String(placeId)};sbRenderUserDetail(true)}};
-  if(typeof openMap==='function'){Promise.resolve(openMap(planId)).then(done).catch(done)}
+  if(typeof openMap==='function'){Promise.resolve(openMap(planId)).catch(()=>{}).then(()=>{if(!mapIsOpen(planId))return;done();showMessage('Opened your plan '+(u.plan.name||'')+'. Now add or remove this place.','info')})}
   else done();
-  if(typeof showMessage==='function')showMessage('Opened your plan '+(u.plan.name||'')+'. Now add or remove this place.','info');
   return}
  sbUserSaveNotes(planId,placeId,btn);
  u.t.intendedDestination=!sbIsIntended(u.t);delete u.t.alsoTrips;
@@ -28158,7 +28202,7 @@ function sbMasterTap(mp,pt){const {items,squares}=sbMasterHits(mp,pt);
   .setHTML('<div style="max-height:220px;overflow:auto;">'+rows.map((x,i)=>`<div style="padding:4px 14px 4px 0;${i?'border-top:1px solid #e5e7eb;':''}"><div style="font-weight:800;font-size:14px;color:#111;">${escapeHtml(x.title)}</div><div style="font-size:12px;color:#4b5563;">${escapeHtml(x.sub)}</div>${sbOpenBtn(x.p.id)}</div>`).join('')+'</div>').addTo(mp);
  return true}
 async function sbOpenFromMaster(id){if(sbMasterPopup){sbMasterPopup.remove();sbMasterPopup=null}
- await openMap(id);if(sbMasterUnlocked){sbMasterUnlocked=false;setMapLocked(true,true)}const p=maps.find(m=>String(m.id)===String(id));if(!p)return;
+ await openMap(id);if(!mapIsOpen(id))return;if(sbMasterUnlocked){sbMasterUnlocked=false;setMapLocked(true,true)}const p=maps.find(m=>String(m.id)===String(id));if(!p)return;
  sbMasterSync();currentPage='Compass';render();fullRerenderCompass();window.scrollTo(0,0);
  const b=sbPlanBounds(sbPlanContent(p));if(b)setTimeout(()=>sbFit(b,15),700)}
 function sbFit(b,max){if(!_mlMap)return;_mlUserInteracted=true;
@@ -28178,7 +28222,7 @@ function sbMasterCard(m){const open=m.status==='Open';
   <i class="fas fa-map" style="color:#6d28d9;font-size:20px;"></i><span class="flex-1 text-lg font-bold text-gray-800">Master plan</span>
   ${open?'<span class="px-2 py-1 rounded-lg text-xs font-bold bg-yellow-100 text-yellow-800">OPEN</span>':''}<span class="font-bold" style="color:#6d28d9;">Map <i class="fas fa-chevron-right"></i></span></button>`}
 let sbMasterUnlocked=false;
-async function sbOpenMaster(){if(!sbMasterOpen())await openMap(SB_MASTER);if(mapLocked){sbMasterUnlocked=true;setMapLocked(false,true)}sbMasterSync();currentPage='Compass';render();fullRerenderCompass();window.scrollTo(0,0);setTimeout(()=>{sbFit(SB_ENGLAND,9);sbRedrawDots()},700)}
+async function sbOpenMaster(){if(!sbMasterOpen())await openMap(SB_MASTER);if(!sbMasterOpen())return;if(mapLocked){sbMasterUnlocked=true;setMapLocked(false,true)}sbMasterSync();currentPage='Compass';render();fullRerenderCompass();window.scrollTo(0,0);setTimeout(()=>{sbFit(SB_ENGLAND,9);sbRedrawDots()},700)}
 document.addEventListener('click',e=>{if(currentPage!=='Compass'||!_mlMap||!sbMasterOpen()||sbMapCrosshair)return;
  const t=e.target;if(!t||!t.closest||!t.closest('#place-map-container'))return;
  if(t.closest('button, a, .map-pin, .maplibregl-ctrl, .maplibregl-popup, #sb-detail'))return;
@@ -28519,19 +28563,19 @@ async function sbRepairMonumentPhotos(){
  }catch(e){if(typeof showMessage==='function')showMessage('Repair stopped: '+(e.message||e.name)+'. Nothing was deleted.','error')}}
 /* V1.99.2: photos missing from the phone's storage show a "missing" picture and a warning on Home,
    as Trekta does, instead of just not being there. */
-let sbMissing=[];
+let sbMissing=[],sbMissingKeys=[];
 async function sbCheckMonumentPhotos(){try{
  const db=await sbPhotoDb();
  const have=new Set((await new Promise((res,rej)=>{const q=db.transaction('photos').objectStore('photos').getAllKeys();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})).map(String));
- const v=sbVisits(),copied=bkCopiedSet(),del=photoDeletedSet(),out=[];let tidy=false;
+ const v=sbVisits(),copied=bkCopiedSet(),del=photoDeletedSet(),out=[],lost=[];let tidy=false;
  for(const [id,e] of Object.entries(v)){let keys=sbPhotoKeys(id,e);
   /* a photo number older versions added by mistake: there never was such a photo, on the phone or in the copies */
   if(Array.isArray(e.photos)&&keys.includes(id)&&!have.has(id)&&!copied.has('sbm:'+id)){keys=keys.filter(k=>k!==id);e.photos=keys;e.photo=keys.length>0;tidy=true;
    if(!e.date&&!e.notes&&!keys.length)delete v[id]}
   if(keys.some(k=>!have.has(k)&&del.has('sbm:'+k))){keys=keys.filter(k=>have.has(k)||!del.has('sbm:'+k));e.photos=keys;e.photo=keys.length>0;tidy=true}
-  const n=keys.filter(k=>!have.has(k)).length;if(n)out.push({id:id,n:n})}
+  const miss=keys.filter(k=>!have.has(k)),n=miss.length;if(n){out.push({id:id,n:n});lost.push(...miss)}}
  if(tidy)await sbSaveVisits(v);
- const was=JSON.stringify(sbMissing);sbMissing=out;
+ const was=JSON.stringify(sbMissing);sbMissing=out;sbMissingKeys=lost;bkCountPending();
  if(was!==JSON.stringify(out)&&currentPage==='Home')render();
  }catch(e){console.warn('Monument photo check failed',e)}}
 function sbMissingBannerHtml(){if(!sbMissing.length)return '';
