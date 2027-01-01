@@ -25,3 +25,7 @@
 - Licence: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Attribution: © OpenStreetMap contributors. attractions.json is an adapted extract and is offered under the same licence.
 - attractions.json: 4277 entries [OSM id, name, lat, lng, kind letter, nearest town, website]. Chosen by tags (tourism, leisure, historic, preserved railways) and names; rides, shops, private gardens and near-duplicates removed, and a few places known to have closed.
 - Visited records key on 'att:' + OSM id. On a refresh, keep the ids of places already listed where OSM has given them a new one.
+
+## Towns (test copy 1.99.15)
+- Source: OpenStreetMap, the same England extract (2026-12-13), ODbL 1.0, © OpenStreetMap contributors; offered under the same licence.
+- towns.json: 17,383 entries [name, lat, lng, rank (0 city, 1 town, 2 village, 3 suburb), nearest other town when the name is not unique]. Used by the Places search, so place names work with no signal.
