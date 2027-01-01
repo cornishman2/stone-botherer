@@ -1464,7 +1464,19 @@ if ('serviceWorker' in navigator) {
   // V2.038: finishing a design (or recording) can ask for the waiting
   // update at once, instead of leaving the old page running for minutes.
   window.__trektaReloadForUpdate = () => { if (updatePending) reloadForUpdate(); };
-  if (hadController) navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
+  // V2.2.9 (Laurence): the page is always fetched fresh, so after an update it is usually the new version already.
+  // Reload only if the version on the screen differs from the one just installed: no needless jump at start-up.
+  async function reloadIfOlder() {
+    try {
+      // the newest saved copy: the old one is still there for a moment when this runs
+      const num = k => Number((/^stone-botherer-cache-v(\d+)$/.exec(k) || [])[1] || 0);
+      const newest = (await caches.keys()).sort((a, b) => num(b) - num(a))[0];
+      const saved = await (await caches.open(newest)).match('./index.html'), v = saved && /const APP_VERSION = '([\d.]+)'/.exec(await saved.text());
+      if (v && v[1] === APP_VERSION) return;
+    } catch (e) {}
+    reloadForUpdate();
+  }
+  if (hadController) navigator.serviceWorker.addEventListener('controllerchange', reloadIfOlder);
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then(reg => {
@@ -1526,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.8';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.9';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5508,10 +5520,10 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
       text: "There are three tabs along the bottom: Home, Map and More. The tab you're on is lit up." },
     { page: 'Home', target: () => document.querySelector('[onclick="sbOpenMaster()"]'),
       text: "This is Home, where your plans are. A plan holds a day out or a holiday. The Master plan shows all your plans on one map." },
-    { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons]'),
+    { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons="map"]'),
       text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, Trig Points, Attractions, Nature and Country Parks, and Beaches. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
     { page: 'Compass', setup: () => { sbRes = null; sbFindOpen = true; sbFindRedraw(); }, target: () => document.getElementById('sb-find'),
-      text: "To find places, tap Search for places, above the map. Look near you, or near a town, and choose how many miles. To narrow it down, type a word or two in Containing, such as stone circle. Then tap Search." },
+      text: "To find places, tap Search for places, above the map. Look near you, or near a town, and choose how many miles. To narrow it down, type a word or two in Containing, such as stone circle. Under What to show, the coloured buttons choose the kinds of place. Then tap Search." },
     { page: 'Compass', setup: () => sbTourShow('castle'), target: () => document.getElementById('sb-find'),
       text: "The map now shows only what was found, with the places in your open plan. The same places are listed under the map, nearest first. Clear search brings everything back." },
     { page: 'Compass', setup: () => sbTourShow('castle'), target: () => sbTourFirstCard(),
@@ -5567,7 +5579,7 @@ SB_TOUR_KINDS.forEach(([id, kind, title, icon, mark, intro, care]) => {
     const card = target => ({ page: 'Compass', setup: () => sbTourExpand(kind), target });
     TOURS[id] = { title, mins: 2, icon, steps: [
         { text: intro },
-        { page: 'Compass', target: () => tourVisible('[data-sb-cat-btn="' + kind + '"]'),
+        { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons="map"] [data-sb-cat-btn="' + kind + '"]'),
           text: "This button under the map shows or hides them. Switch the other kinds off to see only what interests you." },
         { page: 'Compass', setup: () => sbTourShow(kind), target: () => sbTourFirstCard(),
           text: "A search lists the nearest first, under the map. Tap Search for places to look near you or near a town, or to find one by name." },
@@ -11570,6 +11582,8 @@ function sbRemoveDemo() {
     });
 }
 async function loadMapsFromDataDbAtStartup() {
+    // V2.2.9: the plans can be read before the last of the app's own code has loaded, and this needs all of it
+    if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     const waited = localStorage.getItem('stonebothererMapsInIdb') === '1';
     let readFailed = false;
     try {
@@ -11603,6 +11617,11 @@ async function loadMapsFromDataDbAtStartup() {
     await flushMapsSave();
     setTimeout(checkPhotoSafety, 1500);
     try { lgSetupHooks(); lgDiff(); } catch (e) { console.warn('Log setup', e); }
+    // V2.2.9 (Laurence): with a search kept from last time, wait a moment for the places list, so the page is drawn once
+    if (!readFailed && currentPage === 'Compass' && localStorage.getItem(SB_FIND_KEY)) {
+        await Promise.race([sbListReady, new Promise(r => setTimeout(r, 2000))]);
+        if (sbLoaded) sbFindRestore(true);
+    }
     _mlStartWaited = true; clearTimeout(_mlStartTimer);   // V2.2.7: now the map may be built, once
     try { render(); } catch (_) {}
 }
@@ -18622,12 +18641,6 @@ function initOrSyncMapLibre(centerLon, centerLat, minLon, minLat, maxLon, maxLat
 
     const mapContainer = document.getElementById('place-map-container');
     if (!mapContainer) return;
-    // V2.2.7 (Laurence): at start-up wait for the saved plans, so the map is built once, already in the right place.
-    // (If they cannot be read within 4 seconds, build it anyway.)
-    if (!_mlMap && !_mlStartWaited) {
-        if (!_mlStartTimer) _mlStartTimer = setTimeout(() => { _mlStartWaited = true; if (!_mlMap && currentPage === 'Compass') render(); }, 4000);
-        return;
-    }
 
     // Get or create the persistent MapLibre div
     let mlContainer = document.getElementById('maplibre-container');
@@ -21701,6 +21714,12 @@ function renderRoutesPanel(openMap) {
 }
 
 function renderCompassPage(isAutoRefresh = false) {
+    // V2.2.9 (Laurence): nothing is drawn until the plans (and a kept search) are ready, so the page appears once, complete.
+    // (If they cannot be read within 4 seconds, it is drawn anyway.)
+    if (!_mlStartWaited) {
+        if (!_mlStartTimer) _mlStartTimer = setTimeout(() => { _mlStartWaited = true; if (currentPage === 'Compass') render(); }, 4000);
+        return '<div class="p-4"><h2 class="text-3xl font-bold text-primary mb-2">Map</h2></div>';
+    }
     if (typeof sbMasterSync === "function") sbMasterSync();
     const openMap = maps.find(s => s.status === 'Open');
 
@@ -27239,9 +27258,9 @@ function sbResWords(r){const n=r.items.length,f=r.form,num=n.toLocaleString('en-
 function sbContainWords(f){return !!sbNorm(f.contain)}
 function sbFindSave(){try{if(sbRes&&!tourState)localStorage.setItem(SB_FIND_KEY,JSON.stringify({form:sbRes.form,c:sbRes.c}));else if(!sbRes)localStorage.removeItem(SB_FIND_KEY)}catch(e){}}
 /* a search survives closing the app, from the same spot */
-function sbFindRestore(){try{localStorage.removeItem('sb_map_only');localStorage.removeItem('sb_find_cats');
+function sbFindRestore(quiet){try{localStorage.removeItem('sb_map_only');localStorage.removeItem('sb_find_cats');
   const o=JSON.parse(localStorage.getItem(SB_FIND_KEY)||'null');if(!o||!o.form||tourState||sbRes&&!sbRes.wait)return;
-  sbFormPut(o.form);sbRes=sbFindRun(o.form.mode!=='place'?o.c:null);if(currentPage==='Compass'){if(_mlMap)fullRerenderCompass();else render()}}catch(e){console.warn('[find]',e)}}
+  sbFormPut(o.form);sbRes=sbFindRun(o.form.mode!=='place'?o.c:null);if(!quiet&&currentPage==='Compass'){if(_mlMap)fullRerenderCompass();else render()}}catch(e){console.warn('[find]',e)}}
 /* the same search again: a place changed, or a kind was switched */
 function sbResAgain(){if(!sbRes)return;const draft=sbFormNow(),old=sbRes;sbFormPut(old.form);
  try{sbRes=sbFindRun(old.form.mode!=='place'?old.c:null)}finally{sbFormPut(draft)}
@@ -27347,7 +27366,8 @@ function sbFindHtml(){
     <button type="button" id="sb-contain-clear" onclick="sbContainClear()" aria-label="Clear Containing" style="position:absolute;right:2px;top:0;bottom:0;width:48px;display:${sbContain?'flex':'none'};align-items:center;justify-content:center;color:#4b5563;font-size:18px;"><i class="fas fa-times"></i></button></div>
    <span class="block text-sm font-bold text-gray-700 mb-1 mt-3">Only show</span>
    <div class="flex gap-2">${[['visited',SB().doneCap],['favourites','♥ Favourites']].map(([k,l])=>`<label class="flex-1 border border-gray-300 rounded-lg font-semibold cursor-pointer" style="display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 10px;font-size:15px;"><input type="checkbox" data-sb-check="${k}" ${sbChecks[k]?'checked':''} onchange="sbCheckToggle('${k}',this.checked)" style="width:22px;height:22px;flex:0 0 auto"><span>${l}</span></label>`).join('')}</div>
-   <p class="text-xs text-gray-500 mt-2">Choose the kinds of place with the coloured buttons under the map.</p>
+   <span class="block text-sm font-bold text-gray-700 mb-1 mt-3">What to show</span>
+   ${sbLayerButtonsOnly('find')}
    ${sbHidden.size?`<button type="button" data-sb-unhide class="w-full py-2 mt-2 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm" onclick="sbUnhideAll()">Bring back ${sbHidden.size} hidden place${sbHidden.size===1?'':'s'}</button>`:''}
    <button type="button" data-sb-go onclick="sbFindGo()" class="${big} mt-3" style="min-height:50px;font-size:17px;background:#15803d;color:#fff;"><i class="fas fa-search mr-2"></i>Search</button>
    ${gps?'':`<button type="button" data-sb-there onclick="sbGoThere()" class="${big} mt-2" style="min-height:48px;font-size:16px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-plus mr-2" style="color:#dc2626;"></i>Just go there</button>
@@ -29112,7 +29132,7 @@ setTimeout(sbCopyVisitsSoon,4000);
 const sbTrektaHomePage=renderHomePage;
 renderHomePage=function(){return sbHomeHeaderHtml()+sbTrektaHomePage()};
 
-sbLoad().then(sbFindRestore);sbMigrateIntended();sbKeptRefresh().then(()=>{sbLinkDates();sbCheckMonumentPhotos()});
+const sbListReady=sbLoad();sbListReady.then(()=>{if(_mlStartWaited)sbFindRestore()});sbMigrateIntended();sbKeptRefresh().then(()=>{sbLinkDates();sbCheckMonumentPhotos()});
 setInterval(()=>{try{sbCentreOpenMap()}catch(e){}
  try{if(typeof _mlMap!=='undefined'&&_mlMap){sbHookMap(_mlMap,'map');
   if(_mlMap.isStyleLoaded&&_mlMap.isStyleLoaded()&&(!_mlMap.getSource('sb-sm')||!_mlMap.getSource('sb-monuments')||!_mlMap.getLayer('sb-monuments')))_mlMap._sbSetup&&_mlMap._sbSetup();
