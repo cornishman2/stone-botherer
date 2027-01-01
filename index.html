@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.9';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5521,7 +5521,7 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { page: 'Home', target: () => document.querySelector('[onclick="sbOpenMaster()"]'),
       text: "This is Home, where your plans are. A plan holds a day out or a holiday. The Master plan shows all your plans on one map." },
     { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons="map"]'),
-      text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, Trig Points, Attractions, Nature and Country Parks, and Beaches. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
+      text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, Trig Points, Attractions, Nature and Landmarks, and Beaches. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
     { page: 'Compass', setup: () => { sbRes = null; sbFindOpen = true; sbFindRedraw(); }, target: () => document.getElementById('sb-find'),
       text: "To find places, tap Search for places, above the map. Look near you, or near a town, and choose how many miles. To narrow it down, type a word or two in Containing, such as stone circle. Under What to show, the coloured buttons choose the kinds of place. Then tap Search." },
     { page: 'Compass', setup: () => sbTourShow('castle'), target: () => document.getElementById('sb-find'),
@@ -5529,7 +5529,7 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { page: 'Compass', setup: () => sbTourShow('castle'), target: () => sbTourFirstCard(),
       text: "Tap a place in the list to see it on the map, with a pink ring, and its details underneath. There you can add it to a route. Places in your open plan have an amber background." },
     { page: 'Compass', target: () => tourTabButton('More'),
-      text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals, trig bagging, attractions, nature and country parks, and beaches. Enjoy your days out!" }
+      text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals, trig bagging, attractions, nature and landmarks, and beaches. Enjoy your days out!" }
 ] };
 /* V1.57: one tour for each interest, on the real lists. */
 const SB_TOUR_KINDS = [
@@ -5551,8 +5551,8 @@ const SB_TOUR_KINDS = [
  ['attractions','attraction','Attractions','fa-ticket','Mark visited',
   "This tour is for days out: museums, zoos, gardens, theme parks, steam railways, caves and historic houses. Daze Out has more than 4,000 of them in England, from OpenStreetMap.",
   "Some may have closed since they were mapped, so check before you go. If one has gone, open it and tap Closed? Hide this. Prices and opening times are not shown, but many have a link to their website."],
- ['nature','nature','Nature & Country Parks','fa-tree','Mark visited',
-  "This tour is for fresh air and wildlife. Daze Out has more than 2,800 nature reserves and country parks in England, from OpenStreetMap.",
+ ['nature','nature','Nature & Landmarks','fa-tree','Mark visited',
+  "This tour is for fresh air, wildlife and wild places. Daze Out has more than 2,800 nature reserves and country parks in England, and about 600 natural landmarks: tors, waterfalls, and rocks such as the Cheesewring. They come from OpenStreetMap.",
   "Some reserves are on private land or open only at certain times, so check access before you go. If one has closed, open it and tap Closed? Hide this."],
  ['beaches','beach','Beaches','fa-umbrella-beach','Mark visited',
   "This tour is for beach lovers. Daze Out has about 1,000 beaches and coves in England, from OpenStreetMap.",
@@ -6223,8 +6223,8 @@ function renderHelpPage() {
            ['castle','Castles','castles','<p>Castles from Historic England Listed Buildings, with their grade. Chosen by name, so some are private homes and a few castles may be missing. Check opening times before you go.</p>'],
            ['abbey','Abbeys &amp; priories','abbeys','<p>Abbeys and priories from Historic England Listed Buildings. Some are private houses with those names, so check access.</p>'],
            ['cathedral','Cathedrals','cathedrals','<p>Cathedrals from Historic England Listed Buildings. They are working places of worship, so check opening and service times.</p>'],
-           ['attraction','Attractions','attractions','<p>More than 4,000 places for a day out in England: museums, zoos, gardens, theme parks, steam railways, caves, historic houses, follies and towers, from OpenStreetMap. Search near you or near a town. Many have a link to their website. Prices and opening times are not shown. If one has closed, open it and tap <strong>Closed? Hide this</strong>. To bring hidden ones back, open Search for places on the Map.</p>'],
-           ['nature','Nature &amp; country parks','nature','<p>More than 2,800 nature reserves and country parks in England, from OpenStreetMap. Some reserves are on private land or open only at certain times, so check access before you go. If one has closed, open it and tap <strong>Closed? Hide this</strong>.</p>'],
+           ['attraction','Attractions','attractions','<p>More than 4,000 places for a day out in England: museums, zoos, gardens, theme parks, steam railways, caves, historic houses, follies and towers, from OpenStreetMap. It also has a few stone circles and standing stones that are not on the Scheduled Monuments list. Search near you or near a town. Many have a link to their website. Prices and opening times are not shown. If one has closed, open it and tap <strong>Closed? Hide this</strong>. To bring hidden ones back, open Search for places on the Map.</p>'],
+           ['nature','Nature &amp; landmarks','nature','<p>More than 2,800 nature reserves and country parks in England, and about 600 natural landmarks: tors, waterfalls and notable rocks, such as the Cheesewring, from OpenStreetMap. To find only one sort, type <strong>tor</strong>, <strong>waterfall</strong> or <strong>rock</strong> in Containing. Some landmarks are on private land or hard to reach. Some reserves are on private land or open only at certain times, so check access before you go. If one has closed, open it and tap <strong>Closed? Hide this</strong>.</p>'],
            ['beach','Beaches','beaches','<p>About 1,000 beaches and coves in England, from OpenStreetMap. Where the map has no name for a beach, it is listed by the nearest place, such as <strong>Beach at Skegness</strong>. Check tide times and local signs before you go: some are cut off or covered at high tide, and not all can be reached safely on foot. Rules for dogs and metal detecting vary.</p>']]
           .map(([k,title,tour,body])=>`<details class="border border-gray-200 rounded-xl p-3 mb-2"><summary class="font-bold text-gray-900 cursor-pointer">${title}</summary><div class="text-sm text-gray-700 mt-2 space-y-2">${body}<button type="button" onclick="tourStart('${tour}')" class="w-full py-2 rounded-lg text-white font-bold" style="background:#15803d;"><i class="fas fa-play mr-1"></i> Spoken tour</button></div></details>`).join('')}
         <p class="text-sm text-gray-700 mt-2"><strong>For every kind:</strong> switch on only the buttons you care about. Open a place to add photos and notes, mark it visited or bagged, make it a favourite, add it to a route, plan a route or find parking. Visits are not shared between two entries for the same place in different layers.</p>
@@ -26767,11 +26767,13 @@ function sbNearTown(key){const t=sbTowns.find(x=>sbTownKey(x)===key);if(!t)retur
 function sbWordsIn(text,words){const t=' '+text;return words.every(w=>t.includes(' '+w))}
 const sbCats={scheduled:true,castle:true,abbey:true,cathedral:true,trig:true,attraction:true,nature:true,beach:true};
 try{Object.assign(sbCats,JSON.parse(localStorage.getItem('sb_cats')||'{}'))}catch(e){}
-const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys & Priories'],['cathedral','Cathedrals'],['trig','Trig Points'],['attraction','Attractions'],['nature','Nature & Country Parks'],['beach','Beaches']];
+const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey','Abbeys & Priories'],['cathedral','Cathedrals'],['trig','Trig Points'],['attraction','Attractions'],['nature','Nature & Landmarks'],['beach','Beaches']];
 /* V1.99.19: nature reserves and country parks are in the same OpenStreetMap file, with a kind of their own. */
 function sbOsm(m){return !!m&&(m.cat==='attraction'||m.cat==='nature'||m.cat==='beach')}
 /* Attractions: from OpenStreetMap only, in attractions.json (ODbL). Never mixed with the Historic England lists. */
-const SB_ATT_KINDS={m:'Museum',h:'Historic place',a:'Animals and wildlife',g:'Garden',f:'Family fun',r:'Railway',l:'Art gallery',i:'Mill, mine or industry',c:'Cave',n:'Nature reserve',p:'Country park',b:'Beach',t:'Folly or tower',o:'Attraction'};
+const SB_ATT_KINDS={m:'Museum',h:'Historic place',a:'Animals and wildlife',g:'Garden',f:'Family fun',r:'Railway',l:'Art gallery',i:'Mill, mine or industry',c:'Cave',n:'Nature reserve',p:'Country park',b:'Beach',t:'Folly or tower',k:'Rock formation',v:'Tor',w:'Waterfall',s:'Stone circle',d:'Standing stone',e:'Ancient stones',o:'Attraction'};
+/* V2.3 (Laurence): landmarks nobody opens or closes: rocks, tors, waterfalls and old stones */
+function sbLandmark(m){return sbOsm(m)&&'kvwsde'.includes(m.kind)}
 /* Attractions you have hidden because they have closed. */
 const sbHidden=new Set();try{(JSON.parse(localStorage.getItem('sb_hidden')||'[]')||[]).forEach(x=>sbHidden.add(String(x)))}catch(e){}
 function sbHiddenSave(){try{localStorage.setItem('sb_hidden',JSON.stringify([...sbHidden]))}catch(e){}
@@ -27011,11 +27013,11 @@ function sbPos(){/* V1.39/V1.42.1 (Laurence screenshots): distances showed
  if(typeof currentUserAccuracy!=='undefined'&&currentUserAccuracy!=null&&isFinite(currentUserAccuracy)&&currentUserAccuracy>200)return null;
  const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;
  return u&&isFinite(u.lat)&&isFinite(u.lon!=null?u.lon:u.lng)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
-async function sbLoad(){if(sbLoaded)return;try{const [r,r2,r3,r4,r5]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null),fetch('trigs.json').catch(()=>null),fetch('attractions.json').catch(()=>null),fetch('towns.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];const trigs=r3&&r3.ok?await r3.json().catch(()=>[]):[];const towns=r5&&r5.ok?await r5.json().catch(()=>[]):[];sbTowns=(Array.isArray(towns)?towns:[]).map(x=>({name:x[0],lat:x[1],lon:x[2],near:x[4]||'',n:sbNorm(x[0])}));const atts=r4&&r4.ok?await r4.json().catch(()=>[]):[];
+async function sbLoad(){if(sbLoaded)return;try{const [r,r2,r3,r4,r5]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null),fetch('trigs.json').catch(()=>null),fetch('attractions.json?v=2.3.0').catch(()=>null),fetch('towns.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];const trigs=r3&&r3.ok?await r3.json().catch(()=>[]):[];const towns=r5&&r5.ok?await r5.json().catch(()=>[]):[];sbTowns=(Array.isArray(towns)?towns:[]).map(x=>({name:x[0],lat:x[1],lon:x[2],near:x[4]||'',n:sbNorm(x[0])}));const atts=r4&&r4.ok?await r4.json().catch(()=>[]):[];
  sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:'scheduled',nameLower:String(x[1]).toLowerCase()}))
   .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:sbNameCase(x[1]),lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})))
   .concat((Array.isArray(trigs)?trigs:[]).map(x=>({id:'trig:'+x[0],name:x[1],lat:x[2],lon:x[3],cat:'trig',height:x[4],nameLower:String(x[1]).toLowerCase()})))
-  .concat((Array.isArray(atts)?atts:[]).map(x=>({id:'att:'+x[0],name:x[1],lat:x[2],lon:x[3],cat:x[4]==='b'?'beach':x[4]==='n'||x[4]==='p'?'nature':'attraction',kind:x[4],town:x[5],web:x[6],nameLower:(x[1]+', '+x[5]).toLowerCase()})));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbByKey=new Map(sbList.map(m=>[(m.cat||'scheduled')+':'+m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}try{sbFindDups()}catch(e){console.warn('dups',e)}sbLoaded=true;sbLinkDates();try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
+  .concat((Array.isArray(atts)?atts:[]).map(x=>({id:'att:'+x[0],name:x[1],lat:x[2],lon:x[3],cat:x[4]==='b'?'beach':'npkvw'.includes(x[4])?'nature':'attraction',kind:x[4],town:x[5],web:x[6],nameLower:(x[1]+', '+x[5]).toLowerCase()})));sbAlpha=sbList.slice().sort((p,q)=>p.name.localeCompare(q.name));sbById=new Map(sbList.map(m=>[m.id,m]));sbByKey=new Map(sbList.map(m=>[(m.cat||'scheduled')+':'+m.id,m]));sbCells=new Map();for(const m of sbList){const k=Math.floor(m.lat/SB_CELL)+'/'+Math.floor(m.lon/SB_CELL);if(!sbCells.has(k))sbCells.set(k,[]);sbCells.get(k).push(m)}try{sbFindDups()}catch(e){console.warn('dups',e)}sbLoaded=true;sbLinkDates();try{if(typeof _mlMap!=='undefined'&&_mlMap)sbMapMoved(_mlMap,'map')}catch(e){}try{if(typeof exploreMap!=='undefined'&&exploreMap)sbMapMoved(exploreMap,'explore')}catch(e){}if(currentPage==='Home'||currentPage==='Places')render();}catch(e){sbLoaded=false;setTimeout(()=>{if(!sbLoaded)sbLoad()},3000)}}
 /* Nearest via expanding grid rings — never scans all 20,007 per render. */
 function sbNearest(lat,lon,filterFn,limit){limit=limit||5;const ci=Math.floor(lat/SB_CELL),cj=Math.floor(lon/SB_CELL);let found=[];
  for(let ring=0;ring<40;ring++){for(let i=ci-ring;i<=ci+ring;i++)for(let j=cj-ring;j<=cj+ring;j++){if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==ring)continue;const cell=sbCells.get(i+'/'+j);if(!cell)continue;for(const m of cell){if(filterFn&&!filterFn(m))continue;found.push({m,d:sbDist(lat,lon,m.lat,m.lon)})}}
@@ -27079,8 +27081,8 @@ function sbMonumentBodyHtml(m,photoSlotHtml){const v=sbVisits()[m.id]||{};const 
  ${sbGoogleHereHtml(m,true)}
  ${sbParkingHtml(m.id)}
  ${m.cat==='trig'?`<p class="text-xs text-gray-500 mt-2">Ordnance Survey trig pillar${m.height?', '+m.height+' m':''}. The OS archive is no longer maintained, so a pillar may have been destroyed since it was recorded, and many stand on private land with no public access. Check access, paths and signs.</p>`
- :sbOsm(m)?`${sbAlsoHtml(m)}${/^https?:\/\//i.test(m.web||'')?`<p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(m.web)}">Website</a></p>`:''}<p class="text-xs text-gray-500 mt-2">From <a class="underline" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. It may have closed since it was mapped, so check that it is open before you go.${m.kind==='b'?' Check tide times and local signs: some beaches are cut off or covered at high tide, and not all can be reached safely on foot.':''}${m.kind==='n'||m.kind==='t'?' Some are on private land.':''}</p>
- <button type="button" class="w-full py-2 mt-2 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm" data-sb-hide onclick="sbHide('${m.id}')">Closed? Hide this</button>`
+ :sbOsm(m)?`${sbAlsoHtml(m)}${/^https?:\/\//i.test(m.web||'')?`<p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="${escapeHtml(m.web)}">Website</a></p>`:''}<p class="text-xs text-gray-500 mt-2">From <a class="underline" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. ${sbLandmark(m)?'Check access and paths before you go: some are on private land or hard to reach.'+(m.kind==='w'?' Rocks near waterfalls are slippery.':''):'It may have closed since it was mapped, so check that it is open before you go.'}${m.kind==='b'?' Check tide times and local signs: some beaches are cut off or covered at high tide, and not all can be reached safely on foot.':''}${m.kind==='n'||m.kind==='t'?' Some are on private land.':''}</p>
+ <button type="button" class="w-full py-2 mt-2 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm" data-sb-hide onclick="sbHide('${m.id}')">${sbLandmark(m)?'Hide this place':'Closed? Hide this'}</button>`
  :sbAlsoHtml(m)+`<p class="text-sm mt-3"><a class="underline font-bold" target="_blank" rel="noopener" href="https://historicengland.org.uk/listing/the-list/list-entry/${m.id}">Official Historic England record</a></p>`}
  ${m.cat&&m.cat!=='scheduled'&&m.cat!=='trig'&&!sbOsm(m)?`<p class="text-xs text-gray-500 mt-2">${escapeHtml(sbCatLabel(m))} — a Listed Building entry in its own right. The same place may also appear as a Scheduled Monument, with its red boundary, when that layer is on. Check opening times and access before you go; some are private homes.</p>`:m.cat==='scheduled'?`<p class="text-xs text-gray-500 mt-2">Protection is not permission to enter. Some sites are on private land or buried with nothing to see. Check access, paths and signs.</p>`:''}`}
 function sbUserPlanWords(planId,placeId){const f=sbFindUserPlace(planId,placeId);return f?sbPlanWords(f.plan,'u:'+f.t.id,{lat:f.lat,lon:f.lon}):'Want to visit'}
@@ -28213,7 +28215,7 @@ function sbOpenPlanFirst(){sbCloseDetail();currentPage='Home';render();window.sc
  if(typeof showMessage==='function')showMessage('Open the plan you are using, then plan this place.','info')}
 function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
  intendedDestination:true,
- description:sbShort(m.name),category:'',rating:'',type:sbOsm(m)?(m.kind==='m'?'Museum':m.kind==='p'?'Park':m.kind==='b'?'Beach':'Visitor Attraction'):'Historic Site',status:'Not visited',
+ description:sbShort(m.name),category:'',rating:'',type:sbOsm(m)?(m.kind==='m'?'Museum':m.kind==='p'?'Park':m.kind==='b'?'Beach':m.kind==='k'||m.kind==='v'?'Rock outcrop':'sde'.includes(m.kind)?'Standing Stones':'Visitor Attraction'):'Historic Site',status:'Not visited',
  time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
  accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
  notes:sbCatLabel(m)+(m.cat==='trig'?' station '+m.id.slice(5):sbOsm(m)?'':' list entry '+m.id),deleted:false}}
