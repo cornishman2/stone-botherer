@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.3.0';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -6223,7 +6223,7 @@ function renderHelpPage() {
            ['castle','Castles','castles','<p>Castles from Historic England Listed Buildings, with their grade. Chosen by name, so some are private homes and a few castles may be missing. Check opening times before you go.</p>'],
            ['abbey','Abbeys &amp; priories','abbeys','<p>Abbeys and priories from Historic England Listed Buildings. Some are private houses with those names, so check access.</p>'],
            ['cathedral','Cathedrals','cathedrals','<p>Cathedrals from Historic England Listed Buildings. They are working places of worship, so check opening and service times.</p>'],
-           ['attraction','Attractions','attractions','<p>More than 4,000 places for a day out in England: museums, zoos, gardens, theme parks, steam railways, caves, historic houses, follies and towers, from OpenStreetMap. It also has a few stone circles and standing stones that are not on the Scheduled Monuments list. Search near you or near a town. Many have a link to their website. Prices and opening times are not shown. If one has closed, open it and tap <strong>Closed? Hide this</strong>. To bring hidden ones back, open Search for places on the Map.</p>'],
+           ['attraction','Attractions','attractions','<p>More than 4,000 places for a day out in England: museums, zoos, gardens, theme parks, steam railways, caves, historic houses, follies and towers, from OpenStreetMap. It also has white horses and other hill figures (type <strong>hill figure</strong> in Containing), and a few stone circles and standing stones that are not on the Scheduled Monuments list. Search near you or near a town. Many have a link to their website. Prices and opening times are not shown. If one has closed, open it and tap <strong>Closed? Hide this</strong>. To bring hidden ones back, open Search for places on the Map.</p>'],
            ['nature','Nature &amp; landmarks','nature','<p>More than 2,800 nature reserves and country parks in England, and about 600 natural landmarks: tors, waterfalls and notable rocks, such as the Cheesewring, from OpenStreetMap. To find only one sort, type <strong>tor</strong>, <strong>waterfall</strong> or <strong>rock</strong> in Containing. Some landmarks are on private land or hard to reach. Some reserves are on private land or open only at certain times, so check access before you go. If one has closed, open it and tap <strong>Closed? Hide this</strong>.</p>'],
            ['beach','Beaches','beaches','<p>About 1,000 beaches and coves in England, from OpenStreetMap. Where the map has no name for a beach, it is listed by the nearest place, such as <strong>Beach at Skegness</strong>. Check tide times and local signs before you go: some are cut off or covered at high tide, and not all can be reached safely on foot. Rules for dogs and metal detecting vary.</p>']]
           .map(([k,title,tour,body])=>`<details class="border border-gray-200 rounded-xl p-3 mb-2"><summary class="font-bold text-gray-900 cursor-pointer">${title}</summary><div class="text-sm text-gray-700 mt-2 space-y-2">${body}<button type="button" onclick="tourStart('${tour}')" class="w-full py-2 rounded-lg text-white font-bold" style="background:#15803d;"><i class="fas fa-play mr-1"></i> Spoken tour</button></div></details>`).join('')}
@@ -26771,9 +26771,9 @@ const SB_CATS=[['scheduled','Scheduled Monuments'],['castle','Castles'],['abbey'
 /* V1.99.19: nature reserves and country parks are in the same OpenStreetMap file, with a kind of their own. */
 function sbOsm(m){return !!m&&(m.cat==='attraction'||m.cat==='nature'||m.cat==='beach')}
 /* Attractions: from OpenStreetMap only, in attractions.json (ODbL). Never mixed with the Historic England lists. */
-const SB_ATT_KINDS={m:'Museum',h:'Historic place',a:'Animals and wildlife',g:'Garden',f:'Family fun',r:'Railway',l:'Art gallery',i:'Mill, mine or industry',c:'Cave',n:'Nature reserve',p:'Country park',b:'Beach',t:'Folly or tower',k:'Rock formation',v:'Tor',w:'Waterfall',s:'Stone circle',d:'Standing stone',e:'Ancient stones',o:'Attraction'};
+const SB_ATT_KINDS={m:'Museum',h:'Historic place',a:'Animals and wildlife',g:'Garden',f:'Family fun',r:'Railway',l:'Art gallery',i:'Mill, mine or industry',c:'Cave',n:'Nature reserve',p:'Country park',b:'Beach',t:'Folly or tower',k:'Rock formation',v:'Tor',w:'Waterfall',s:'Stone circle',d:'Standing stone',e:'Ancient stones',x:'Hill figure',o:'Attraction'};
 /* V2.3 (Laurence): landmarks nobody opens or closes: rocks, tors, waterfalls and old stones */
-function sbLandmark(m){return sbOsm(m)&&'kvwsde'.includes(m.kind)}
+function sbLandmark(m){return sbOsm(m)&&'kvwsdex'.includes(m.kind)}
 /* Attractions you have hidden because they have closed. */
 const sbHidden=new Set();try{(JSON.parse(localStorage.getItem('sb_hidden')||'[]')||[]).forEach(x=>sbHidden.add(String(x)))}catch(e){}
 function sbHiddenSave(){try{localStorage.setItem('sb_hidden',JSON.stringify([...sbHidden]))}catch(e){}
@@ -27013,7 +27013,7 @@ function sbPos(){/* V1.39/V1.42.1 (Laurence screenshots): distances showed
  if(typeof currentUserAccuracy!=='undefined'&&currentUserAccuracy!=null&&isFinite(currentUserAccuracy)&&currentUserAccuracy>200)return null;
  const u=(typeof smoothedUserCoords!=='undefined'&&smoothedUserCoords)||(typeof currentUserCoords!=='undefined'&&currentUserCoords)||null;
  return u&&isFinite(u.lat)&&isFinite(u.lon!=null?u.lon:u.lng)?{lat:u.lat,lon:(u.lon!=null?u.lon:u.lng)}:null}
-async function sbLoad(){if(sbLoaded)return;try{const [r,r2,r3,r4,r5]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null),fetch('trigs.json').catch(()=>null),fetch('attractions.json?v=2.3.0').catch(()=>null),fetch('towns.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];const trigs=r3&&r3.ok?await r3.json().catch(()=>[]):[];const towns=r5&&r5.ok?await r5.json().catch(()=>[]):[];sbTowns=(Array.isArray(towns)?towns:[]).map(x=>({name:x[0],lat:x[1],lon:x[2],near:x[4]||'',n:sbNorm(x[0])}));const atts=r4&&r4.ok?await r4.json().catch(()=>[]):[];
+async function sbLoad(){if(sbLoaded)return;try{const [r,r2,r3,r4,r5]=await Promise.all([fetch(SB().listFile),fetch('listed.json').catch(()=>null),fetch('trigs.json').catch(()=>null),fetch('attractions.json?v=2.3.1').catch(()=>null),fetch('towns.json').catch(()=>null)]);const a=await r.json();const listed=r2&&r2.ok?await r2.json().catch(()=>[]):[];const trigs=r3&&r3.ok?await r3.json().catch(()=>[]):[];const towns=r5&&r5.ok?await r5.json().catch(()=>[]):[];sbTowns=(Array.isArray(towns)?towns:[]).map(x=>({name:x[0],lat:x[1],lon:x[2],near:x[4]||'',n:sbNorm(x[0])}));const atts=r4&&r4.ok?await r4.json().catch(()=>[]):[];
  sbList=a.map(x=>({id:String(x[0]),name:x[1],lat:x[2],lon:x[3],cat:'scheduled',nameLower:String(x[1]).toLowerCase()}))
   .concat((Array.isArray(listed)?listed:[]).map(x=>({id:String(x[0]),name:sbNameCase(x[1]),lat:x[2],lon:x[3],cat:x[4],grade:x[5],nameLower:String(x[1]).toLowerCase()})))
   .concat((Array.isArray(trigs)?trigs:[]).map(x=>({id:'trig:'+x[0],name:x[1],lat:x[2],lon:x[3],cat:'trig',height:x[4],nameLower:String(x[1]).toLowerCase()})))
@@ -28215,7 +28215,7 @@ function sbOpenPlanFirst(){sbCloseDetail();currentPage='Home';render();window.sc
  if(typeof showMessage==='function')showMessage('Open the plan you are using, then plan this place.','info')}
 function sbMonumentPlace(m){return{id:'sbmon-'+m.id+'-'+Date.now().toString(36),monumentId:String(m.id),
  intendedDestination:true,
- description:sbShort(m.name),category:'',rating:'',type:sbOsm(m)?(m.kind==='m'?'Museum':m.kind==='p'?'Park':m.kind==='b'?'Beach':m.kind==='k'||m.kind==='v'?'Rock outcrop':'sde'.includes(m.kind)?'Standing Stones':'Visitor Attraction'):'Historic Site',status:'Not visited',
+ description:sbShort(m.name),category:'',rating:'',type:sbOsm(m)?(m.kind==='m'?'Museum':m.kind==='p'?'Park':m.kind==='b'?'Beach':m.kind==='k'||m.kind==='v'?'Rock outcrop':'sde'.includes(m.kind)?'Standing Stones':m.kind==='x'?'Historic Site':'Visitor Attraction'):'Historic Site',status:'Not visited',
  time:Date.now(),dateCreated:Date.now(),coordinates:m.lat.toFixed(6)+', '+m.lon.toFixed(6),
  accuracy:'',centerOnMap:false,photos:[],placePhotoRef:'',placePhotoData:'',
  notes:sbCatLabel(m)+(m.cat==='trig'?' station '+m.id.slice(5):sbOsm(m)?'':' list entry '+m.id),deleted:false}}

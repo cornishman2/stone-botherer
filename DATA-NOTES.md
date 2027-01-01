@@ -25,6 +25,7 @@
 - Licence: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Attribution: © OpenStreetMap contributors. attractions.json is an adapted extract and is offered under the same licence.
 - attractions.json: 8450 entries [OSM id, name, lat, lng, kind letter, nearest town, website]. Chosen by tags (tourism, leisure, historic, preserved railways; from 1 Jan 2027 also nature reserves, country parks, follies, towers and beaches; a beach with no name is given the name of its cove or "Beach at" the nearest place) and names; rides, shops, private gardens and near-duplicates removed, and a few places known to have closed.
 - V2.3 (1 Jan 2027): 638 landmarks added at the end of the file, from the extract dated 2027-01-01: k notable rocks (those with a Wikipedia/Wikidata link or tagged as an attraction), v tors, w named waterfalls, and s/d/e stone circles, standing stones and other old stones not on the Scheduled Monuments list, chosen by hand. Left out: caves and potholes, hills, crags, sea rocks, climbers' boulders, weirs. File now 9088 entries.
+- V2.3.1: 23 hill figures (x). Four of them (Cerne Abbas, Uffington, Wilmington, Osmington) are also Scheduled Monuments under official names; they carry the scheduled entry's position so the app merges the two. File now 9111 entries.
 - Visited records key on 'att:' + OSM id. On a refresh, keep the ids of places already listed where OSM has given them a new one.
 
 ## Towns (test copy 1.99.15)
