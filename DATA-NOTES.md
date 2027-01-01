@@ -23,7 +23,7 @@
 ## Attractions (test copy 1.99.14)
 - Source: OpenStreetMap only, England extract dated 2026-12-13 (download.openstreetmap.fr), no other data mixed in. Kept in its own file.
 - Licence: Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Attribution: © OpenStreetMap contributors. attractions.json is an adapted extract and is offered under the same licence.
-- attractions.json: 7437 entries [OSM id, name, lat, lng, kind letter, nearest town, website]. Chosen by tags (tourism, leisure, historic, preserved railways; from 1 Jan 2027 also nature reserves, country parks, follies and towers) and names; rides, shops, private gardens and near-duplicates removed, and a few places known to have closed.
+- attractions.json: 8450 entries [OSM id, name, lat, lng, kind letter, nearest town, website]. Chosen by tags (tourism, leisure, historic, preserved railways; from 1 Jan 2027 also nature reserves, country parks, follies, towers and beaches; a beach with no name is given the name of its cove or "Beach at" the nearest place) and names; rides, shops, private gardens and near-duplicates removed, and a few places known to have closed.
 - Visited records key on 'att:' + OSM id. On a refresh, keep the ids of places already listed where OSM has given them a new one.
 
 ## Towns (test copy 1.99.15)
