@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.3.2';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.3';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5639,7 +5639,7 @@ TOURS.navigate = { title: 'Getting there', mins: 2, icon: 'fa-location-arrow', s
     { page: 'Compass', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[data-sb-google-here]'),
       text: "Google Maps to here gives directions from where you are now. It takes you to the nearest road Google knows, which may not be the way in, so check parking and access." },
     { page: 'Compass', setup: () => sbTourExpand('castle'), target: () => sbTourIn('[data-sb-parking-btn]'),
-      text: "Nearest parking looks for car parks close by. Directions opens Google Maps to drive there. It needs an internet connection, and you should check the signs when you arrive." },
+      text: "Nearest parking looks for car parks close by. Drive to parking opens Google Maps to take you there, and Walk from parking gives the walk from the car park to the place. It needs an internet connection, and you should check the signs when you arrive." },
     { img: TOUR_GM_PICTURE,
       text: "In Google Maps, choose driving, walking or public transport, then tap Start. When you get there, come back to Daze Out. Enjoy your visit." }
 ] };
@@ -6204,7 +6204,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Days out around England</h3>
         <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. To put a place on your open plan, open its card and use <strong>Plan to visit</strong>: choose a trip number, or <strong>Want to visit</strong>, shown with a star. <strong>Not planned</strong> takes it off again. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. Search for places, on the Map, looks in all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, trig points from the Ordnance Survey archive, and more than 4,000 attractions, 2,800 nature reserves and country parks, and 1,000 beaches from OpenStreetMap. Buttons under the map turn each kind on or off, for the map and the search, several at once, and are remembered between visits. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button. On the Map, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. When you use Coordinates, the short red warning means the crosshair is inside one.</p>
-        <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, tap <strong>Drive to parking</strong> for Google Maps directions to it, or <strong>Walk from parking</strong> for the walk from there to the place. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
           <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#374151;border:2px solid #fff;box-shadow:0 0 0 1px #9ca3af;vertical-align:-1px;margin-right:6px;"></span><strong>Dark grey</strong> — not visited</div>
@@ -28597,9 +28597,10 @@ function sbParkingListHtml(m,rows,radius){
    <span class="block font-bold text-gray-900">${escapeHtml(r.name)}</span>
    <span class="block text-sm text-gray-700 mt-1">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of this place${r.note?' · '+escapeHtml(r.note):''}</span>
   </button>
-  <a class="block w-full text-center mt-2 py-3 px-3 rounded-xl bg-sky-700 text-white font-bold" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}">Directions</a>
+  <div class="flex gap-2 mt-2">${[['car','Drive to parking',`destination=${r.lat},${r.lon}&travelmode=driving`],['walking','Walk from parking',`origin=${r.lat},${r.lon}&destination=${m.lat},${m.lon}&travelmode=walking`]].map(([ico,words,q])=>`<a class="flex-1 text-center py-3 px-2 rounded-xl bg-sky-700 text-white font-bold" style="display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;line-height:1.2;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&${q}"><i class="fas fa-${ico}"></i><span>${words}</span></a>`).join('')}</div>
  </div>`).join('')}
- <p class="text-xs text-gray-600 mt-2">Parking from OpenStreetMap — a hint, not a promise. Tap a description to centre the map on it. Check signs, restrictions and charges on the ground.</p></div>`}
+ <p class="text-xs text-gray-600 mt-2">Parking from OpenStreetMap — a hint, not a promise. Tap a description to centre the map on it. Check signs, restrictions and charges on the ground.</p>
+ <p class="text-xs text-gray-600 mt-2">The buttons open Google Maps. It does not know every footpath, so for the last stretch use the map here, with your blue dot.</p></div>`}
 function sbShowParkingOnMap(lat,lon){sbCloseDetail();
  if(currentPage==='Explore'&&typeof exploreMap!=='undefined'&&exploreMap){exploreMap.jumpTo({center:[lon,lat],zoom:16});return}
  const open=sbEnsureOpenMap(true);
