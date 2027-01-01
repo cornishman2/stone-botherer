@@ -299,6 +299,8 @@ return maplibregl$1;
   #places-list .place-card { background: #fff; border: 1px solid #e7dcc8; border-left: 6px solid var(--pc, #15803d); border-radius: 14px;
                              box-shadow: 0 2px 6px rgba(80, 60, 20, 0.12); }
   #places-list:not(:has(.place-card:not([data-sb-hidden-by-detail]))):not(:has([data-sb-none])) { display: none; }   /* V2.0.1: its only card is open under the map */
+  /* V2.2.5 (Laurence): the nearest place is text you can tap, so no black box round it in Sunlight mode */
+  html.hc [data-sb-near-lines] button { border: 0 !important; box-shadow: none !important; }
   body.sb-designing #sb-map-tools, body.sb-designing #sb-offline { display: none; }
   #places-list .place-card.sb-selected { outline: 4px solid #ff1493; outline-offset: 1px; }   /* V2.0.2: matches the ring on the map */
   #places-list .place-card.sb-in-plan { background: #fde7a3; border-color: #e0b04a; border-left-color: var(--pc, #15803d); }   /* V1.99.22 (Laurence): in the open plan; amber as on the map */
@@ -1523,7 +1525,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.4';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.5';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -2992,7 +2994,7 @@ function renderFsControls() {
             ${mapLocked ? '<p class="text-sm font-semibold text-gray-800 mb-1">The map is locked: tap the padlock to move it.</p>' : ''}
             <div id="sb-fs-cross-readout" class="text-sm text-gray-900 mb-2"></div>
             <div class="flex gap-2">
-                <button type="button" onclick="sbAddPlaceHereMap()" class="flex-1 h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
+                <button type="button" onclick="sbAddPlaceHereMap()" class="h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm" style="flex:1.7 1 0;min-width:0;padding:0 4px;white-space:nowrap;"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
                 <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">Close</button>
             </div>
         </div>` : ''}
@@ -18372,6 +18374,7 @@ function setMapLocked(on, quiet) {
     if (!quiet) showMessage(mapLocked ? 'Map locked — touches can’t move it. Tap a place to see it.' : 'Map unlocked — drag to move, pinch to zoom.', 'info');
     try { if (typeof currentPage !== 'undefined' && currentPage === 'Explore') render(); else rerenderCompassIfActive(); } catch (e) { try { render(); } catch (_) {} }
     try { renderFsControls(); } catch (e) {}
+    try { if (sbMapCrosshair && sbMapCrosshairStart === 'look' && !isMapFullscreen) refreshCompassPanels(); } catch (e) {}
 }
 
 // ---------------------------------------------------------------------
@@ -21825,10 +21828,10 @@ if (!openMap) {
                 </div>` : ''}
                 ${mapCanvasExpanded ? `<div class="px-4 pt-3 pb-3">${sbLayerButtonsHtml('map')}</div>` : ''}
                 ${sbMapCrosshair ? `<div class="px-4 pb-3" id="sb-map-cross-panel">
-                    <p class="text-sm font-semibold text-gray-800 mb-1">${sbMapCrosshairStart === 'look' ? 'This is the spot under the cross. Drag the map to move it.' + (mapLocked ? ' The map is locked: tap the padlock to unlock it.' : '') : sbMapCrosshairStart === 'gps' ? 'The crosshair starts at your GPS position. Drag the map to adjust it, then tap Add a place here.' : (sbMapCrosshairStart === 'hidden' ? 'Your position is hidden, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.' : 'No GPS fix yet, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.')}</p>
+                    ${sbMapCrosshairStart === 'look' ? (mapLocked ? '<p class="text-sm font-semibold text-gray-800 mb-1" data-sb-locked>The map is locked: tap the padlock to move it.</p>' : '') : `<p class="text-sm font-semibold text-gray-800 mb-1">${sbMapCrosshairStart === 'gps' ? 'The crosshair starts at your GPS position. Drag the map to adjust it, then tap Add a place here.' : (sbMapCrosshairStart === 'hidden' ? 'Your position is hidden, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.' : 'No GPS fix yet, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.')}</p>`}
                     <div id="sb-map-cross-readout" class="text-sm text-gray-900 mb-2">—</div>
                     <div class="flex gap-2">
-                        <button type="button" onclick="sbAddPlaceHereMap()" class="flex-1 h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
+                        <button type="button" onclick="sbAddPlaceHereMap()" class="h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm" style="flex:1.7 1 0;min-width:0;padding:0 4px;white-space:nowrap;"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
                         <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">${sbMapCrosshairStart === 'look' ? 'Close' : 'Cancel'}</button>
                     </div>
                 </div>` : `<div class="px-4 pb-3">
