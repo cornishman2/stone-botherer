@@ -1,4 +1,4 @@
-const CACHE_NAME = "stone-botherer-cache-v133"; // <-- bump this on every deployment
+const CACHE_NAME = "stone-botherer-cache-v134"; // <-- bump this on every deployment
 const TILE_CACHE = "stone-botherer-tiles-v1";  // OpenFreeMap pictures you have viewed, kept for use without signal (v2 held MapTiler pictures and is removed)
 const OFFLINE_CACHE = "stone-botherer-offline-areas-v1";  // V1.919: areas you saved for offline use - never trimmed
 const TILE_CACHE_MAX = 4000;            // about 100-200 MB; the oldest are removed first
@@ -14,7 +14,9 @@ const APP_SHELL = [
       "./privacy.html",
   "./monuments.json",
   "./listed.json",
-  "./trigs.json"
+  "./trigs.json",
+  "./attractions.json",
+  "./towns.json"
 ];
 
 // Install: pre-cache the app. Each file is added on its own, so one missing
