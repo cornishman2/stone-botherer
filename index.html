@@ -1517,7 +1517,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.99.17';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.18';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -26930,7 +26930,7 @@ function sbAskPos(){if(sbPosAsk.busy||Date.now()-sbPosAsk.at<(sbPosAsk.err?15000
   e=>{const was=sbPosAsk.err;sbPosAsk.busy=false;sbPosAsk.err=e&&e.code||2;if(was!==sbPosAsk.err&&currentPage==='Places'&&!sbNearShown&&!sbExpanded.size)sbUpdateMonumentsList()},
   {enableHighAccuracy:true,maximumAge:60000,timeout:20000})}
 let sbTowns=[],sbLastPos=null,sbNearShown=null,sbNearFixed=null;
-function sbNorm(t){return String(t||'').toLowerCase().replace(/&/g,' and ').replace(/[\u2018\u2019'`.]/g,'').replace(/\bsaint\b/g,'st').replace(/[^a-z0-9\u00e0-\u00ff]+/g,' ').trim()}
+function sbNorm(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[\u2018\u2019'`.]/g,'').replace(/\bsaint\b/g,'st').replace(/[^a-z0-9\u00e0-\u00ff]+/g,' ').trim()}
 function sbTownKey(t){return t.lat+','+t.lon}
 function sbTownLabel(t){return t.name+(t.near?' (near '+t.near+')':'')}
 /* where you are, or where you were up to half an hour ago */
