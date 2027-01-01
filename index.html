@@ -427,7 +427,7 @@ return maplibregl$1;
      body.stone-botherer-fs rule below is more specific and wins in full screen. */
   #place-map-container { height: min(calc(100vw - 32px), 480px) !important; }
   body.stone-botherer-fs { overflow: hidden; }
-  body.stone-botherer-fs #map-fs-btn, body.stone-botherer-fs #map-explore-btn, body.stone-botherer-fs #map-corner-more { display: none; }
+  body.stone-botherer-fs #map-fs-btn, body.stone-botherer-fs #map-me-btn, body.stone-botherer-fs #map-corner-more { display: none; }
   body.stone-botherer-fs #place-map-container { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
       height: 100dvh !important; max-height: none !important; z-index: 45 !important; border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
   /* V1.12: monument detail is a panel under the map, in page flow,
@@ -639,9 +639,6 @@ return maplibregl$1;
                     </button>
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Compass" title="Map">
                         <i class="fas fa-map-marked-alt text-xl"></i>
-                    </button>
-                    <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Explore" title="Explore">
-                        <i class="fas fa-binoculars text-xl"></i>
                     </button>
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="More" title="More">
                         <i class="fas fa-ellipsis-h text-xl"></i>
@@ -1526,7 +1523,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.0.2';         // change whenever you publish; header follows this
+const APP_VERSION = '2.1.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -2984,7 +2981,6 @@ function renderFsControls() {
             ${btn('exitMapFullscreen()', '<i class="fas fa-compress"></i>', 'Leave full screen')}
             ${btn('fsCentreOnMe()', '<i class="fas fa-location-arrow"></i>', 'Centre on me')}
             ${btn('fsFitAll()', '<i class="fas fa-expand-arrows-alt"></i>', 'Show everything')}
-            ${btn('exploreFromMap()', '<i class="fas fa-binoculars"></i>', 'Explore from here')}
             ${mapLockBtnHtml('', true)}
         </div>
         <div style="position:fixed;left:8px;right:8px;bottom:calc(124px + env(safe-area-inset-bottom));z-index:47;${designing ? 'display:none;' : ''}">
@@ -3015,7 +3011,7 @@ let offlineSeenDirty = false, offlineSeenTimer = null;
 function offlineAreas() { try { const a = JSON.parse(localStorage.getItem('stonebotherer_offline_areas') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function offlineSetAreas(a) { try { localStorage.setItem('stonebotherer_offline_areas', JSON.stringify(a)); } catch (e) {} }
 function offlineAutoOn() { try { return localStorage.getItem('stonebotherer_offline_auto') !== '0'; } catch (e) { return true; } }
-function offlineSetAuto(on) { try { localStorage.setItem('stonebotherer_offline_auto', on ? '1' : '0'); } catch (e) {} if (currentPage === 'Explore') render(); }
+function offlineSetAuto(on) { try { localStorage.setItem('stonebotherer_offline_auto', on ? '1' : '0'); } catch (e) {} offlineRedraw(); }
 function offlineNorm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function offlineAddName(name, lat, lon, kind, src) {
     if (!name || name.length < 2 || !isFinite(lat) || !isFinite(lon)) return;
@@ -3187,12 +3183,12 @@ async function offlineSaveArea(area, quiet) {
         const autos = list.filter(a => a.auto); if (autos.length > 8) { const drop = autos.slice(8).map(a => a.id); list = list.filter(a => !drop.includes(a.id)); }
         offlineSetAreas(list);
         if (!quiet) showMessage(`${area.name} saved for offline use (${rec.mb} MB${names.length ? ', ' + names.length + ' names to search' : ''}).`, 'success');
-        if (currentPage === 'Explore') render();
+        offlineRedraw();
         return true;
     } catch (e) {
         if (!quiet) showMessage('Could not save the area. Check the signal and try again.', 'error');
         return false;
-    } finally { offlineBusy = false; }
+    } finally { offlineBusy = false; offlineRedraw(); }
 }
 async function offlineDeleteArea(id) {
     const list = offlineAreas(); const a = list.find(x => x.id === id); if (!a) return;
@@ -3208,22 +3204,22 @@ async function offlineDeleteArea(id) {
     offlineSetAreas(rest);
     offlineLoadNames();
     showMessage(`${a.name} removed from offline maps.`, 'info');
-    if (currentPage === 'Explore') render();
+    offlineRedraw();
 }
-function offlineSaveExploreView() {
-    if (!exploreMap) return;
-    const b = exploreMap.getBounds();
+function offlineSaveMapView() {
+    if (!_mlMap) return;
+    const b = _mlMap.getBounds();
     const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-    const c = exploreMap.getCenter();
+    const c = _mlMap.getCenter();
     const name = (qlNearby && qlNearby.town && qlDistM(c.lat, c.lng, qlNearby.townLat || 0, qlNearby.townLon || 0) < 8000) ? qlNearby.town : ('Area at ' + c.lat.toFixed(3) + ', ' + c.lng.toFixed(3));
     offlineSaveArea({ name, bbox });
 }
 function offlineEstimate() {
-    if (!exploreMap) return 0;
-    const b = exploreMap.getBounds(); return offlineTilesFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], 8, 14).length;
+    if (!_mlMap) return 0;
+    const b = _mlMap.getBounds(); return offlineTilesFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], 8, 14).length;
 }
 function offlineOpenGoogle() {
-    const c = exploreMap ? exploreMap.getCenter() : null; if (!c) return;
+    const c = _mlMap ? _mlMap.getCenter() : null; if (!c) return;
     window.open(`https://www.google.com/maps/@${c.lat.toFixed(5)},${c.lng.toFixed(5)},13z`, '_blank', 'noopener');
 }
 // --- the area around you, saved quietly when there's signal ---
@@ -3253,18 +3249,22 @@ async function offlineMaybeSaveForNewMap(name) {
         offlineSaveArea({ name: p.name || name, bbox: [w, s, e, n] }, false);
     } catch (e) {}
 }
+function offlineEstText(est) { return est > OFFLINE_MAX_TILES ? 'Too big to save: zoom in a little.' : 'About ' + Math.max(1, Math.round(est * 0.03)) + ' MB. The map, street names and place names then work with no signal.'; }
+function offlineRedraw() { if (currentPage === 'Compass') { const e = document.getElementById('sb-offline'); if (e) e.innerHTML = offlineSheetHtml(); } }
+function offlineToggle() { offlineSheetOpen = !offlineSheetOpen; refreshCompassPanels(); }
+function offlineShowArea(w, s, e, n) { try { _mlUserInteracted = true; _mlMap.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0 }); } catch (x) {} const mc = document.getElementById('place-map-container'); if (mc) sbScrollTop(mc); }
 function offlineSheetHtml() {
     const areas = offlineAreas(); const est = offlineEstimate();
     const fmtD = t => new Date(t).toLocaleDateString();
-    return `<div class="ql-sheet" onclick="event.stopPropagation()"><div class="bg-white px-3 pt-3 pb-3 rounded-xl border border-gray-200">
+    return `<div onclick="event.stopPropagation()"><div class="bg-white px-3 pt-3 pb-3 rounded-xl border border-gray-200">
         <div class="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200">
             <i class="fas fa-download text-sky-700"></i>
             <span class="flex-1 text-sm font-semibold text-gray-900">Offline maps</span>
-            <button type="button" onclick="offlineSheetOpen=false;render()" class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-gray-700" title="Close"><i class="fas fa-times"></i></button>
+            <button type="button" onclick="offlineToggle()" class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-gray-700" title="Close"><i class="fas fa-times"></i></button>
         </div>
-        <button type="button" onclick="offlineSaveExploreView()" ${offlineBusy ? 'disabled' : ''}
-            class="w-full py-2 rounded-lg font-bold text-sm text-white shadow bg-sky-700">${offlineBusy ? '<i class="fas fa-spinner fa-spin mr-1"></i> Saving…' : '<i class="fas fa-download mr-1"></i> Save the area on screen'}</button>
-        <p class="text-xs text-gray-600 mt-1">${est > OFFLINE_MAX_TILES ? 'Too big to save: zoom in a little.' : 'About ' + Math.max(1, Math.round(est * 0.03)) + ' MB. The map, street names and place names then work with no signal.'}</p>
+        <button type="button" onclick="offlineSaveMapView()" ${offlineBusy ? 'disabled' : ''}
+            class="w-full py-2 rounded-lg font-bold text-sm text-white shadow bg-sky-700">${offlineBusy ? '<i class="fas fa-spinner fa-spin mr-1"></i> Saving…' : '<i class="fas fa-download mr-1"></i> Save the area the map shows'}</button>
+        <p id="offline-est" class="text-xs text-gray-600 mt-1">${offlineEstText(est)}</p>
         <label class="flex items-start gap-2 mt-3 text-sm text-gray-800"><input type="checkbox" class="mt-1 h-4 w-4" ${offlineAutoOn() ? 'checked' : ''} onchange="offlineSetAuto(this.checked)">
             <span>Save the area around me automatically when there's signal (about 6 × 6 km), and a place when I name a new plan after it</span></label>
         ${areas.length ? `<div class="mt-3 text-xs font-bold text-gray-700 uppercase tracking-wide">Saved areas</div>
@@ -3272,12 +3272,12 @@ function offlineSheetHtml() {
             <div class="flex items-center gap-2 py-2">
                 <div class="flex-1 min-w-0"><div class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(a.name)}</div>
                     <div class="text-xs text-gray-600">${fmtD(a.saved)} · ${a.mb} MB${a.names ? ' · ' + a.names + ' names' : ''}${a.auto ? ' · automatic' : ''}</div></div>
-                <button type="button" onclick="offlineSheetOpen=false;exploreMap&&exploreMap.fitBounds([[${a.bbox[0]},${a.bbox[1]}],[${a.bbox[2]},${a.bbox[3]}]],{padding:30});render()" class="px-2 py-1 rounded-md border border-sky-700 text-sky-800 text-xs font-bold">Show</button>
+                <button type="button" onclick="offlineShowArea(${a.bbox.join(',')})" class="px-2 py-1 rounded-md border border-sky-700 text-sky-800 text-xs font-bold">Show</button>
                 <button type="button" onclick="offlineDeleteArea('${a.id}')" class="px-2 py-1 rounded-md border border-red-600 text-red-700 text-xs font-bold" title="Remove"><i class="fas fa-trash"></i></button>
             </div>`).join('')}</div>` : ''}
         <button type="button" onclick="offlineOpenGoogle()" class="w-full mt-3 py-2 rounded-lg font-semibold text-sm bg-white text-gray-800 border-2 border-gray-300">
             <i class="fas fa-external-link-alt mr-1"></i> Get Google's offline map of this area</button>
-        <p class="text-xs text-gray-600 mt-1">Opens Google Maps here. Then tap your picture → <strong>Offline maps</strong> → <strong>Select your own plan</strong> → Download.</p>
+        <p class="text-xs text-gray-600 mt-1">Opens Google Maps here. Then tap your picture → <strong>Offline maps</strong> → <strong>Select your own map</strong> → Download.</p>
     </div></div>`;
 }
 
@@ -4436,13 +4436,7 @@ async function journeyOpenOwnMap(id, showRoute) {
 function journeyShowRoute(j) {
     if (!showJourneys) journeysSetShow(true);
     const bb = journeyBbox(j);
-    openExplore('Home');
-    let tries = 0;
-    const go = () => {
-        if (exploreMap && exploreMap.loaded && exploreMap.loaded()) { try { refreshJourneyLayers(); exploreMap.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, maxZoom: 15, duration: 0 }); } catch (e) {} return; }
-        if (++tries < 40) setTimeout(go, 150);
-    };
-    setTimeout(go, 100);
+    sbMapPage({ lat: (bb[1] + bb[3]) / 2, lon: (bb[0] + bb[2]) / 2, zoom: 10 }, () => { refreshJourneyLayers(); _mlUserInteracted = true; _mlMap.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 50, maxZoom: 15, duration: 0 }); });
 }
 function journeysClearOlder(days) {
     days = Number(days); if (!days) return;
@@ -4964,13 +4958,6 @@ function getExploreView() {
 function saveExploreView(lat, lon, zoom) {
     try { localStorage.setItem('stonebotherer_explore_view', JSON.stringify({ lat, lon, zoom })); } catch (e) {}
 }
-function openExplore(fromPage) {
-    exploreFromPage = fromPage || currentPage || 'More';
-    offlineSheetOpen = false;
-    exploreResults = []; exploreAddBoxOpen = false;
-    currentPage = 'Explore';
-    render();
-}
 // --- Your position on the Explore map (blue dot) ---
 // Explore follows the GPS itself while it is open (the Map page's GPS may be switched off meanwhile).
 let exploreWatchId = null, exploreUserMarker = null, exploreLastUser = null;
@@ -5057,21 +5044,6 @@ function fitExploreBetweenBars() {
     try { if (exploreMap) exploreMap.resize(); } catch (e) {}
 }
 window.addEventListener('resize', () => { if (currentPage === 'Explore') fitExploreBetweenBars(); });
-
-/** Binoculars on the map: open Explore looking at exactly the same place and zoom. */
-function exploreFromMap() {
-    const v = getMapViewForExplore();
-    if (typeof isMapFullscreen !== 'undefined' && isMapFullscreen) { try { exitMapFullscreen(false); } catch (e) { try { exitMapFullscreen(); } catch (_) {} } }
-    if (v && isFinite(v.lat) && isFinite(v.lon) && isFinite(v.zoom)) {
-        saveExploreView(v.lat, v.lon, v.zoom);
-        try { if (exploreMap) exploreMap.jumpTo({ center: [v.lon, v.lat], zoom: v.zoom }); } catch (e) {}
-    }
-    exploreFromPage = currentPage;
-    exploreResults = [];
-    currentPage = 'Explore';
-    render();
-    try { updateActiveNavButtons(); } catch (e) {}
-}
 
 let exploreSelectedPlace = null;   // id of a tapped place (V1.895)
 function exploreSelectedPlaceObj() {
@@ -5228,16 +5200,6 @@ function syncExploreMap() {
     refreshExplorePlaces();
     updateExploreReadout();
 }
-function exploreZoom(dz) { if (exploreMap) exploreMap.easeTo({ zoom: exploreMap.getZoom() + dz, duration: 250 }); }
-function exploreGoToMe() {
-    const go = (lat, lon) => { if (exploreMap) exploreMap.flyTo({ center: [lon, lat], zoom: Math.max(exploreMap.getZoom(), 15) }); };
-    const c = smoothedUserCoords || currentUserCoords || exploreLastUser || null;
-    if (c && isFinite(c.lat)) { go(c.lat, c.lon); return; }
-    if (!navigator.geolocation) { showMessage('No GPS on this device.', 'error'); return; }
-    showMessage('Finding your position…', 'info');
-    navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude),
-        () => showMessage('Could not get your position.', 'error'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-}
 // Explore's bottom panel can be shrunk to a thin bar (V1.897); remembered between visits
 let explorePanelMin = (() => { try { return localStorage.getItem('stonebotherer_explore_panel_min') === '1'; } catch (e) { return false; } })();
 function setExplorePanelMin(on) {
@@ -5268,162 +5230,6 @@ function parseCoordinateText(text) {
     }
     return null;
 }
-async function exploreSearch(ev) {
-    if (ev) ev.preventDefault();
-    const input = document.getElementById('explore-search-input');
-    const q = (input ? input.value : '').trim();
-    exploreSearchText = q;
-    if (input) input.blur();
-    if (!q) return;
-    const g = OSGB.parseGridRef(q);
-    if (g) {
-        const [lat, lon] = OSGB.enToWgs84(g[0], g[1]);
-        const zoom = g[2] >= 1000 ? 14 : g[2] >= 100 ? 16 : 18;
-        exploreResults = []; render(); if (exploreMap) exploreMap.flyTo({ center: [lon, lat], zoom });
-        return;
-    }
-    const c = parseCoordinateText(q);
-    if (c) { exploreResults = []; render(); if (exploreMap) exploreMap.flyTo({ center: [c.lon, c.lat], zoom: 16 }); return; }
-    // V1.919: names saved on this phone (areas saved for offline use, and anywhere you've looked) - works with no signal
-    const ctr = exploreMap ? exploreMap.getCenter() : null;
-    const local = offlineSearchNames(q, ctr ? { lat: ctr.lat, lon: ctr.lng } : null);
-    if (navigator.onLine === false) {
-        exploreResults = local; render();
-        if (!local.length) showMessage('No saved names match. With no signal, search finds places in areas you have saved or looked at.', 'info');
-        return;
-    }
-    exploreSearching = true; exploreResults = local.slice(0, 3); render();
-    try {
-        const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=' + encodeURIComponent(q);
-        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-        const list = res.ok ? await res.json() : [];
-        exploreResults = (Array.isArray(list) ? list : []).map(r => ({
-            name: r.name || String(r.display_name || '').split(',')[0],
-            detail: String(r.display_name || ''),
-            lat: Number(r.lat), lon: Number(r.lon),
-            bbox: Array.isArray(r.boundingbox) ? r.boundingbox.map(Number) : null
-        })).filter(r => isFinite(r.lat) && isFinite(r.lon));
-        const lk = new Set(local.slice(0, 3).map(r => offlineNorm(r.name)));
-        exploreResults = local.slice(0, 3).concat(exploreResults.filter(r => !lk.has(offlineNorm(r.name))));
-        if (!exploreResults.length) showMessage('No places found. Try a grid reference or coordinates.', 'info');
-    } catch (e) {
-        exploreResults = local;
-        if (!local.length) showMessage('Place search needs signal. Names in saved areas, grid references and coordinates work without it.', 'error');
-    }
-    exploreSearching = false;
-    render();
-}
-function exploreGoToResult(i) {
-    const r = exploreResults[i]; if (!r || !exploreMap) return;
-    exploreResults = [];
-    render();
-    if (r.bbox && r.bbox.length === 4 && r.bbox.every(isFinite)) {
-        exploreMap.fitBounds([[r.bbox[2], r.bbox[0]], [r.bbox[3], r.bbox[1]]], { padding: 40, maxZoom: 16, duration: 1200 });
-    } else exploreMap.flyTo({ center: [r.lon, r.lat], zoom: 15 });
-}
-function exploreAddPlace() {
-    if (!exploreMap) return;
-    const open = maps.find(s => s.status === 'Open');
-    if (!open) { showMessage('Open a plan first (Home tab), then add places to it here.', 'error'); return; }
-    const nameEl = document.getElementById('explore-place-name');
-    const name = (nameEl ? nameEl.value.trim() : '') || nextPlaceName(open);   // V2.041
-    if (nameEl) nameEl.blur();
-    const c = exploreMap.getCenter();
-    const now = Date.now();
-    if (!Array.isArray(open.targets)) open.targets = [];
-    open.targets.unshift({
-        id: generateId(), description: name, category: '', rating: '', type: 'Unknown', status: 'Not visited',
-        favourite: false, time: now, coordinates: `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`, accuracy: 'N/A', altitude: null,
-        user: userProfile.name, device: '', centerOnMap: false, photos: [], placePhotoRef: '', placePhotoData: '', fromExplore: true
-    });
-    open.dateLastChanged = now;
-    saveMapsToLocalStorage();
-    exploreAddBoxOpen = false;
-    render();
-    showMessage(`"${name}" added to ${open.name || 'the open plan'}.`, 'success');
-}
-function renderExplorePage() {
-    const open = maps.find(s => s.status === 'Open');
-    return `
-    <div id="explore-page" style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;background:#e5e7eb;">
-        <div id="explore-map-wrap">
-        <div id="explore-map-slot" style="position:absolute;inset:0;"></div>
-        <div style="position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;">
-            <div style="position:absolute;left:21px;top:0;width:2px;height:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
-            <div style="position:absolute;top:21px;left:0;height:2px;width:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
-        </div>
-        <div style="position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:6;">
-            <form onsubmit="exploreSearch(event)" class="flex gap-2">
-                <input id="explore-search-input" type="search" enterkeyhint="search" autocomplete="off" value="${escapeHtml(exploreSearchText)}" oninput="exploreSearchText=this.value"
-                       placeholder="Place, grid ref (SW 7654 4321) or lat, lon"
-                       class="fs-ctl flex-1 min-w-0 h-11 rounded-xl px-3 text-sm">
-                <button type="submit" title="Search" class="fs-ctl w-11 h-11 rounded-xl flex items-center justify-center flex-none ${exploreSearching ? 'fs-ctl-on' : ''}">
-                    <i class="fas ${exploreSearching ? 'fa-spinner fa-spin' : 'fa-search'}"></i></button>
-            </form>
-            ${exploreResults.length ? `
-            <div class="fs-panel rounded-xl mt-2 overflow-hidden" style="max-height:45vh;overflow-y:auto;">
-                ${exploreResults.map((r, i) => `
-                <button type="button" onclick="exploreGoToResult(${i})" class="w-full text-left px-3 py-2 border-b border-gray-200 hover:bg-white">
-                    <span class="block text-sm font-bold text-gray-900">${escapeHtml(r.name)}</span>
-                    <span class="block text-xs text-gray-600 truncate">${escapeHtml(r.detail)}</span>
-                </button>`).join('')}
-                <button type="button" onclick="exploreResults=[];render()" class="w-full px-3 py-2 text-sm font-semibold text-gray-700">Close list</button>
-            </div>` : ''}
-        </div>
-        <div style="position:absolute;right:8px;top:calc(60px + env(safe-area-inset-top));z-index:5;" class="flex flex-col gap-2">
-            <button type="button" onclick="toggleExploreFullscreen()" title="${exploreFullscreen ? 'Leave full screen' : 'Full screen'}" class="fs-ctl w-12 h-12 rounded-xl flex items-center justify-center ${exploreFullscreen ? 'fs-ctl-on' : ''}"><i class="fas ${exploreFullscreen ? 'fa-compress' : 'fa-expand'}"></i></button>
-            <button type="button" onclick="exploreGoToMe()" title="Go to my position" class="fs-ctl w-12 h-12 rounded-xl flex items-center justify-center"><i class="fas fa-location-arrow"></i></button>
-            ${mapLockBtnHtml('', true)}
-        </div>
-        <div style="position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;">
-            <div class="fs-panel rounded-xl p-2 mb-2">${sbLayerButtonsHtml('explore')}</div>
-            ${(() => {
-                const p = exploreSelectedPlaceObj();
-                if (!p) return '';
-                const c = parseLatLonStr(p.coordinates);
-                const sub = [p.type || '', p.rating ? '★'.repeat(Number(p.rating)) : '', p.status || 'Not visited'].filter(Boolean).join(' · ');
-                return `
-            <div id="explore-place-card" class="fs-panel rounded-xl p-3 mb-2">
-                <div class="flex items-start gap-2">
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-gray-600 uppercase truncate">Place · ${escapeHtml(open ? (open.name || 'Map') : '')}</p>
-                        <p class="text-lg font-bold text-gray-900 truncate"><i class="fas ${getPlaceTypeIcon(p.type)} mr-1" style="color:${getPlaceCategoryColor(p.type)};"></i>${(p.isFavourite || p.favourite) ? '<span class="text-red-500 mr-1">♥</span>' : ''}${escapeHtml(p.description || 'Unnamed Place')}</p>
-                        <p class="text-xs text-gray-600">${escapeHtml(sub)}</p>
-                    </div>
-                    <button type="button" onclick="exploreSelectedPlace=null;render()" class="fs-ctl w-9 h-9 rounded-full flex items-center justify-center flex-none" title="Close"><i class="fas fa-times"></i></button>
-                </div>
-                ${c ? renderCopyCoordsHtml(c.lat, c.lon, { cls: 'mt-2' }) : ''}
-                <button type="button" onclick="exploreOpenSelectedPlace()" class="w-full mt-2 py-2 rounded-lg bg-primary text-white font-bold text-sm"><i class="fas fa-pen mr-1"></i>Open on the Map</button>
-            </div>`;
-            })()}
-            ${explorePanelMin ? `
-            <div class="fs-panel rounded-xl p-2 flex items-center gap-2" ${exploreSelectedPlaceObj() ? 'style="display:none"' : ''}>
-                <div id="explore-readout" class="flex-1 min-w-0 text-sm text-gray-900">—</div>
-                <button type="button" onclick="setExplorePanelMin(false)" title="Show the full panel (grid reference, Google Maps, nearest monument)"
-                        class="fs-ctl w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"><i class="fas fa-chevron-up"></i></button>
-            </div>` : `
-            <div class="fs-panel rounded-xl p-2" ${exploreSelectedPlaceObj() ? 'style="display:none"' : ''}>
-                <div class="flex items-start gap-2 mb-2">
-                    <div id="explore-readout" class="flex-1 min-w-0 text-sm text-gray-900">—</div>
-                    <button type="button" onclick="setExplorePanelMin(true)" title="Shrink this panel"
-                            class="fs-ctl w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"><i class="fas fa-chevron-down"></i></button>
-                </div>
-                <button type="button" onclick="sbStartAddPlaceExplore()" title="Add a place at the crosshair"
-                        class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm mb-2"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
-                <button type="button" onclick="if(qlPanelOpen)closeQlPanel();offlineSheetOpen=true;render();qlMeasureNav()" title="Offline maps"
-                        class="w-full h-10 rounded-xl font-bold shadow bg-sky-700 text-white text-sm"><i class="fas fa-download mr-2"></i>Offline maps</button>
-                <p class="text-center mt-1" style="font-size:10px;line-height:1.3;color:#374151;">
-                    <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ·
-                    Data &amp; search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
-            </div>`}
-        </div>
-        ${qlPanelOpen === 'ex-' ? `<div class="ql-sheet-wrap" style="z-index:60;">${qlPanelHtml('ex-')}</div>` : ''}
-        ${offlineSheetOpen ? `<div class="ql-sheet-wrap" style="z-index:61;">${offlineSheetHtml()}</div>` : ''}
-        </div>
-        <div id="sb-detail-slot-explore"></div>
-    </div>`;
-}
-
 // No limits: Daze Out has no caps on plans, places or favourites, and no expiry date.
 // canCreate() and loadAppLimits() are kept so existing call sites stay simple; they always allow.
 function canCreate(type) {
@@ -5438,16 +5244,15 @@ function loadAppLimits() {
  *  when you tap Map or explicitly open a plan; starting never jumps there. */
 function startupLastTab() {
     let t = ''; try { t = localStorage.getItem('stonebotherer_last_tab') || ''; } catch (e) {}
-    if (t === 'Places') return 'Compass';   // V2.0: Places is part of the Map
-    return ['Home', 'Compass', 'Explore', 'More'].includes(t) ? t : 'Home';
+    if (t === 'Places' || t === 'Explore') return 'Compass';   // V2.0, V2.1: both are part of the Map
+    return ['Home', 'Compass', 'More'].includes(t) ? t : 'Home';
 }
 function startupChooseTab() {
     currentPage = startupLastTab();
 }
 function getNavTabForPage(page) {
     if (page === 'Home' || page === 'Compass') return page;
-    if (page === 'Favourites' || page === 'Places') return 'Compass';
-    if (page === 'Explore') return 'Explore';
+    if (page === 'Favourites' || page === 'Places' || page === 'Explore') return 'Compass';
     return 'More';
 }
 
@@ -5463,12 +5268,12 @@ function tourDone() { try { return JSON.parse(localStorage.getItem('stonebothere
 function tourMarkDone(id) { const d = tourDone(); if (!d.includes(id)) { d.push(id); try { localStorage.setItem('stonebotherer_tours_done', JSON.stringify(d)); } catch (e) {} } }
 function tourVisible(sel) { return [...document.querySelectorAll(sel)].find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }) || null; }
 function tourGoPage(p) {
-    if (currentPage !== p) { if (p === 'Explore') openExplore(currentPage); else { currentPage = p; render(); } }
+    if (currentPage !== p) { currentPage = p; render(); }
     window.scrollTo(0, 0);
 }
 // V1.933: which tab at the bottom each page belongs to
-const TOUR_TAB_OF = { Home: 'Home', Compass: 'Compass', Explore: 'Explore', More: 'More', Export: 'More', Settings: 'More', Help: 'More', Tours: 'More' };
-const TOUR_TAB_INFO = { Home: ['Home', 'fa-home'], Compass: ['Map', 'fa-map-marked-alt'], Explore: ['Explore', 'fa-binoculars'], More: ['More', 'fa-ellipsis-h'] };
+const TOUR_TAB_OF = { Home: 'Home', Compass: 'Compass', More: 'More', Export: 'More', Settings: 'More', Help: 'More', Tours: 'More' };
+const TOUR_TAB_INFO = { Home: ['Home', 'fa-home'], Compass: ['Map', 'fa-map-marked-alt'], More: ['More', 'fa-ellipsis-h'] };
 const TOUR_SUBPAGE = { Export: 'Export & Import', Settings: 'Settings', Help: 'Help', Tours: 'Guided tours' };
 function tourTabButton(tab) { return tourVisible(`nav .nav-btn[data-page="${tab}"]`) || tourVisible(`.nav-btn[data-page="${tab}"]`); }
 function tourTabText(page) {
@@ -5683,7 +5488,7 @@ const TOUR_GM_PICTURE = `<svg viewBox="0 0 320 150" style="width:100%;height:aut
 TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', steps: [
     { text: "Welcome to Daze Out. Are you a trig bagger? Do you love castles, or ancient monuments, abbeys or cathedrals? Daze Out helps you find them, visit them and keep your own history of where you have been in England. This tour uses a practice plan, so nothing of yours is changed." },
     { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
-      text: "There are four tabs along the bottom: Home, Map, Explore and More. The tab you're on is lit up." },
+      text: "There are three tabs along the bottom: Home, Map and More. The tab you're on is lit up." },
     { page: 'Home', target: () => document.querySelector('[onclick="sbOpenMaster()"]'),
       text: "This is Home, where your plans are. A plan holds one trip or day out. The Master plan shows all your plans on one map." },
     { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons]'),
@@ -5775,8 +5580,8 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
     { text: "This tour explains the buttons on the map itself, down its right-hand side, and the buttons you get when the map fills the screen." },
     { page: 'Compass', target: () => document.getElementById('map-fs-btn'),
       text: "Tap this button to make the map fill the whole screen. It's the best way to look around, or to keep an eye on where you are on a walk or a train." },
-    { page: 'Compass', target: () => document.getElementById('map-explore-btn'),
-      text: "The binoculars open Explore at the same spot. Explore lets you look anywhere, search for places, and save areas to use with no internet connection." },
+    { page: 'Compass', target: () => document.getElementById('map-me-btn'),
+      text: "This one moves the map to where you are." },
     { page: 'Compass', target: () => document.querySelector('[onclick="resetMapView(event)"]'),
       text: "Tap this to show everything: the map zooms out to fit all your places and routes on the screen. Useful when you've zoomed in and lost your bearings." },
     { page: 'Compass', target: () => document.getElementById('toggle-gps-btn'),
@@ -5851,22 +5656,22 @@ TOURS.pocket = { title: 'Pocket lock', mins: 2, icon: 'fa-lock', steps: [
     { page: 'Settings', target: () => { const c = document.querySelector('input[onchange="setPocketBuzzOn(this.checked)"]'); return c ? c.closest('label') : null; },
       text: "Tick Buzz when the countdown starts, and the phone gives one short buzz, so you notice even when you're not looking. Journeys use the pocket lock too, set in the Journeys settings. That's the pocket lock." }
 ] };
-TOURS.explore = { title: 'Explore & Offline', mins: 3, icon: 'fa-binoculars', steps: [
-    { text: "Explore lets you look anywhere in the world, add places from the map, and save areas so the map works with no internet connection." },
-    { page: 'Explore', target: () => { const i = document.getElementById('explore-search-input'); return i ? i.closest('form') : null; },
-      text: "Tap the search box and type a town, a street, a postcode, a grid reference or coordinates, then tap the magnifying glass. Names in areas you've saved can be found even with no internet connection." },
-    { page: 'Explore', target: () => document.getElementById('explore-page'),
-      text: "Drag the map to put the red cross on the spot you want. The cross is where things are added, and its position is shown below." },
-    { page: 'Explore', target: () => document.querySelector('[onclick="sbStartAddPlaceExplore()"]'),
-      text: "Tap Add a place here to save the spot under the cross into your open plan. It's how you add somewhere you've read about, before you go." },
-    { page: 'Explore', target: () => document.querySelector('[onclick^="if(qlPanelOpen)closeQlPanel();offlineSheetOpen=true"]'),
-      text: "Tap the blue download button for offline maps." },
-    { page: 'Explore', setup: () => { offlineSheetOpen = true; }, target: () => document.querySelector('[onclick="offlineSaveExploreView()"]'),
-      text: "Tap Save the area on screen before you go somewhere with a poor internet connection. The map, street names and place names in that area then work with no internet connection at all." },
-    { page: 'Explore', target: () => { const c = document.querySelector('input[onchange="offlineSetAuto(this.checked)"]'); return c ? c.closest('label') : null; },
+TOURS.explore = { title: 'Going anywhere & offline maps', mins: 2, icon: 'fa-crosshairs', steps: [
+    { text: "This tour shows how to look anywhere in the world on the Map, and how to keep maps working with no internet connection." },
+    { page: 'Compass', setup: () => { sbRes = null; sbFindOpen = true; sbNear.mode = 'place'; sbFindRedraw(); }, target: () => document.querySelector('[data-sb-there]'),
+      text: "Tap Search for places, choose Place name, and type a town, a street, a postcode, a grid reference or coordinates. Just go there moves the map to it, and hides nothing." },
+    { page: 'Compass', setup: () => { sbFindOpen = false; sbFindRedraw(); }, target: () => document.getElementById('sb-coords-btn'),
+      text: "Coordinates puts a red cross on the map. Drag the map to move it. Underneath are the coordinates and grid reference, which you can copy, a Google Maps button and the nearest place. You can add a place of your own there too." },
+    { page: 'Compass', target: () => document.getElementById('map-me-btn'),
+      text: "This button brings the map back to where you are." },
+    { page: 'Compass', target: () => document.getElementById('sb-offline-btn'),
+      text: "Tap Offline maps before you go somewhere with a poor internet connection." },
+    { page: 'Compass', setup: () => { offlineSheetOpen = true; refreshCompassPanels(); }, target: () => document.querySelector('[onclick="offlineSaveMapView()"]'),
+      text: "Save the area the map shows. The map, street names and place names in that area then work with no internet connection at all." },
+    { page: 'Compass', target: () => { const c = document.querySelector('input[onchange="offlineSetAuto(this.checked)"]'); return c ? c.closest('label') : null; },
       text: "With this ticked, Daze Out saves the area around you by itself whenever there's an internet connection, and a whole town when you name a new plan after it." },
-    { page: 'Explore', target: () => document.querySelector('[onclick="offlineOpenGoogle()"]'),
-      text: "This opens Google Maps at the same spot, so you can download Google's own offline map too, for road directions with no internet connection. That's Explore." }
+    { page: 'Compass', target: () => document.querySelector('[onclick="offlineOpenGoogle()"]'),
+      text: "This opens Google Maps at the same spot, so you can download Google's own offline map too, for road directions with no internet connection. That's it." }
 ] };
 TOURS.sharing = { title: 'Sharing & Reports', mins: 3, icon: 'fa-share-alt', steps: [
     { text: "This tour shows how to make a report of a plan, keep a backup, and share plans with other people." },
@@ -5964,7 +5769,7 @@ function tourEnd(finished) {
     if (st.prevOpenId) { const m = maps.find(x => x.id === st.prevOpenId); if (m) m.status = 'Open'; }
     expandedMapIds = st.prevExpanded || expandedMapIds;
     if (st.ui) { mapRoutingExpanded = st.ui.mapRoutingExpanded; mapPlanRouteExpanded = st.ui.mapPlanRouteExpanded; routesPanelExpanded = st.ui.routesPanelExpanded; journeysPanelExpanded = st.ui.journeysPanelExpanded; quickLogMin = st.ui.quickLogMin; placesFilterExpanded = st.ui.placesFilterExpanded; expandedPlaceIds = st.ui.expandedPlaceIds; }
-    offlineSheetOpen = false;
+    offlineSheetOpen = false; if (currentPage === 'Compass') refreshCompassPanels();
     const el = document.getElementById('tour-layer'); if (el) el.remove();
     window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true);
     if (finished) tourMarkDone(st.id);
@@ -6316,7 +6121,7 @@ function renderHelpPage() {
       <h2 class="text-3xl font-bold text-primary mb-2">Help &amp; Getting Started</h2>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="font-extrabold text-gray-900">Days out around England</h3>
-        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. To put a place on your open plan, open its card and use <strong>Plan to visit</strong>: choose a trip number, or <strong>Want to visit</strong>, shown with a star. <strong>Not planned</strong> takes it off again. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. Search for places, on the Map, looks in all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, trig points from the Ordnance Survey archive, and more than 4,000 attractions, 2,800 nature reserves and country parks, and 1,000 beaches from OpenStreetMap. Buttons under the Map and Explore maps turn each kind on or off on the map, several at once, and are remembered between visits. In Places you choose where to look, how many miles, and which kinds to list. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button. On the Map and in Explore, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. In Explore the short red warning under the coordinates means the crosshair is inside one.</p>
+        <p class="text-sm text-gray-700 mt-2">Home is your plans, as in Trekta: create a plan for one or more places of interest, put plans in folders, and open the plan you are using. The line at the top of Home shows how many places you have visited. A plan is a layer over the map, not the map itself: places in the area show on the map whether or not they are on your plan. To put a place on your open plan, open its card and use <strong>Plan to visit</strong>: choose a trip number, or <strong>Want to visit</strong>, shown with a star. <strong>Not planned</strong> takes it off again. To use a different plan, open that plan first. A place is never blocked from a plan merely because it already shows on the map. Search for places, on the Map, looks in all 20,007 Scheduled Monuments in England, plus castles, abbeys, priories and cathedrals from Historic England Listed Buildings, trig points from the Ordnance Survey archive, and more than 4,000 attractions, 2,800 nature reserves and country parks, and 1,000 beaches from OpenStreetMap. Buttons under the map turn each kind on or off, for the map and the search, several at once, and are remembered between visits. A place planned for a trip is marked with its trip number. Zoom in on the map and each mark shows its type: the same picture as its button. On the Map, red areas are Scheduled Monuments: tap a red area for a small card over the map, then Details opens the full information in a panel under the map, which expands and collapses from its heading. When you use Coordinates, the short red warning means the crosshair is inside one.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>England only.</strong> Protection is not permission to enter. Some sites are on private land, and some are buried with nothing to see. Check access, paths and signs on the ground. No red area does not mean a place is unimportant or free to disturb. Tap Nearest parking on a place card to expand it and search OpenStreetMap for parking near it, nearest first; tap it again to contract it; tap a result to centre the map on it, or Directions for driving directions. Parking from OpenStreetMap is a hint, not a promise — check signs, restrictions and charges.</p>
         <p class="text-sm font-bold text-gray-700 mt-3 mb-1">Place markers — one marker per monument</p>
         <div class="text-sm text-gray-700 space-y-1">
@@ -6351,33 +6156,33 @@ function renderHelpPage() {
       <!-- NAVIGATION -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-bars"></i> Navigation</h3>
-        <p class="text-sm text-gray-700 mb-2">The four tabs along the bottom are:</p>
+        <p class="text-sm text-gray-700 mb-2">The three tabs along the bottom are:</p>
         <div class="space-y-1 text-sm text-gray-700">
           <div><i class="fas fa-home text-primary mr-2"></i><strong>Home</strong> — create, open and manage your plans</div>
-          <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — live field view, journey recording, adding your own places</div>
+          <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — your places and routes, journey recording, searching, adding your own places, coordinates and offline maps</div>
           <div><i class="fas fa-search text-primary mr-2"></i><strong>Search for places</strong> — at the top of the Map. Look near you or near a town for monuments, castles, attractions, trig points and your own places. The map then shows only what was found, with the places in your open plan, and lists them underneath. Tap one in the list to see it on the map with its details. <strong>Clear search</strong> brings everything back</div>
-          <div><i class="fas fa-binoculars text-primary mr-2"></i><strong>Explore</strong> — search anywhere and plan places to visit</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
         </div>
         <p class="text-sm text-gray-700 mt-2">When you start Daze Out, it opens on the tab you last used. It goes to the Map only when you tap Map or open a plan.</p>
       </div>
 
-      <!-- FULL SCREEN, COPY, EXPLORE -->
+      <!-- FULL SCREEN, COPY, PLANNING -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-expand"></i> Full-screen map</h3>
-        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, centre on me, show everything, Explore from here, lock, <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when your position is showing and there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
+        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, centre on me, show everything, lock, <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when your position is showing and there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-copy"></i> Copying a position</h3>
-        <p class="text-sm text-gray-700">Wherever a position is shown — a place card, your current GPS, the Explore cross — tap the <i class="fas fa-copy"></i> chip to copy it. The first chip copies the coordinates (e.g. <em>50.338840, -5.142500</em>) for Google Maps, What3words or most map apps. In Great Britain a second chip copies the OS grid reference. Below them, the blue <strong>Google Maps</strong> button opens that spot in Google Maps (on Android, in the Google Maps app) — handy for directions by road.</p>
+        <p class="text-sm text-gray-700">Wherever a position is shown — a place card, your current GPS, the cross on the map — tap the <i class="fas fa-copy"></i> chip to copy it. The first chip copies the coordinates (e.g. <em>50.338840, -5.142500</em>) for Google Maps, What3words or most map apps. In Great Britain a second chip copies the OS grid reference. Below them, the blue <strong>Google Maps</strong> button opens that spot in Google Maps (on Android, in the Google Maps app) — handy for directions by road.</p>
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
-        <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-binoculars"></i> Explore — plan ahead</h3>
-        <p class="text-sm text-gray-700">The <strong>Explore</strong> tab is a map for planning. It reopens where you last left it. To explore from the area you are looking at on the Map tab, tap the <i class="fas fa-binoculars"></i> button on the map (also in full screen): Explore opens on exactly the same place and zoom. Search for a place name (needs signal), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em> (these two work without signal). Move the map so the red cross is on a spot: the panel shows the coordinates, grid reference and nearest place, and a short red warning when the cross is inside a Scheduled Monument. Tap the nearest place line to open its card.</p>
-        <p class="text-sm text-gray-700"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. Both use the same form — name, type, notes, photo and a Want to visit tick — and save into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and they also appear in the Places list, marked “Your place”, so you can find them there too. Tap a place or one of your own places in the Places list to expand it: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete asks first, then removes it from your plan, the Places list and the map; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: they are shown large, one at a time. Swipe to see the others, or tap one to see it full screen. Tap the dustbin on a photo, then the red Delete button, to remove just that one.</p>
+        <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-crosshairs"></i> Planning ahead</h3>
+        <p class="text-sm text-gray-700"><strong>Just go there.</strong> On the Map, tap <strong>Search for places</strong>, choose <strong>Place name</strong>, type where you want to look, then tap <strong>Just go there</strong>. The map moves without hiding anything. It takes a town, street or postcode anywhere in the world (these need signal, apart from English towns and names saved on your phone), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em>. <i class="fas fa-crosshairs"></i> on the map brings you back to your own position.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>Coordinates.</strong> Tap it under the map for a red cross. Move the map so the cross is on a spot: underneath are its coordinates, grid reference, a Google Maps button and the nearest place, with a short red warning when the cross is inside a Scheduled Monument. <strong>Add a place here</strong> saves the spot into your open plan. Tap <strong>Close</strong> when you have finished.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap it under the map, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved areas are listed there, to show or remove.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. The form has a name, type, notes, photo and a Want to visit tick, and saves into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and a search lists them too, marked “Your place”. Tap a place to open its details under the map: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete asks first, then removes it from your plan and the map; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: they are shown large, one at a time. Swipe to see the others, or tap one to see it full screen. Tap the dustbin on a photo, then the red Delete button, to remove just that one.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Taking photos</p>
         <p class="text-sm text-gray-700 mb-3"><strong>Photo</strong> in the Add a place form, or <strong>Add Photo</strong> on a card, opens Daze Out's own camera. Tap the round white button, then <strong>Use photo</strong>, or <strong>Take again</strong>. <strong>Light</strong> turns on the phone's light, if it has one. <strong>Gallery</strong> uses photos already on the phone instead: you can pick several at once when adding to a place or a plan, or one from the Add a place form. Gallery photos do not get the name, date and position stamp. If the camera will not start, tap <strong>Use the phone's camera</strong>. Photos are made smaller to save space (Settings → Photo Settings).</p>
-        <p class="text-sm text-gray-700 mt-2">Explore also shows the open plan's places, routes and journeys, apart from any you have hidden with their tick boxes. <strong>Tap a place</strong> to see its name, coordinates and Google Maps button; <strong>Open on the Map</strong> takes you to it, ready to edit. Tap <i class="fas fa-chevron-down"></i> on the bottom panel to shrink it to a thin bar with just the coordinates, and <i class="fas fa-chevron-up"></i> to bring it back. Pinch, or double-tap, to zoom. <i class="fas fa-expand"></i> makes Explore <strong>full screen</strong> (no tabs); tap <i class="fas fa-compress"></i> or use the phone's Back gesture to leave it.</p>
       </div>
 
       <!-- SUNLIGHT -->
@@ -6411,7 +6216,7 @@ function renderHelpPage() {
       <!-- MAP PAGE -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-compass"></i> Map Page</h3>
-        <p class="text-sm text-gray-700 mb-3">The main field screen: a map of the open plan's places and routes, with your GPS position as a pulsing dot. Drag to move the map and pinch to zoom; the buttons in the map's corner are: <i class="fas fa-expand"></i> full screen, <i class="fas fa-binoculars"></i> Explore from here, <i class="fas fa-expand-arrows-alt"></i> fit everything, <i class="fas fa-location-arrow"></i> show or hide your position, and <i class="fas fa-lock"></i> <strong>lock</strong>.</p>
+        <p class="text-sm text-gray-700 mb-3">The main field screen: a map of the open plan's places and routes, with your GPS position as a pulsing dot. Drag to move the map and pinch to zoom; the buttons in the map's corner are: <i class="fas fa-expand"></i> full screen, <i class="fas fa-crosshairs"></i> go to my position, <i class="fas fa-expand-arrows-alt"></i> fit everything, <i class="fas fa-location-arrow"></i> show or hide your position, and <i class="fas fa-lock"></i> <strong>lock</strong>.</p>
         <p class="text-sm text-gray-700 mb-3">The pale blue circle round your position shows how accurate the GPS says it is — you are probably somewhere inside it. The map switches between tabs without losing your zoom and position; <i class="fas fa-expand-arrows-alt"></i> fit everything shows the whole map again. The map's credit (OpenFreeMap / OpenStreetMap) is the small line on the map.</p>
         <p class="text-sm text-gray-700 mb-3"><strong>Lock</strong> stops touches moving or zooming the map, so it can't be knocked in a pocket or on a bike mount. Tapping a place still opens it, and a finger on the map scrolls the page. The map <strong>locks itself when you start recording a journey</strong>; tap the padlock and choose Unlock map.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Map pictures and no signal</p>
@@ -6439,7 +6244,7 @@ function renderHelpPage() {
         <hr class="border-t border-gray-100 my-3">
         <p class="text-sm font-bold text-gray-700 mb-1">Add a place</p>
         <div class="text-sm text-gray-700 space-y-1 mb-3">
-          <div>Tap <strong>Add a place</strong> under the Map. The crosshair starts at your GPS position when your position is showing and there is a fix; when your position is hidden or there is no fix yet it stays at the centre of the current map, and the panel says so. Drag the map to adjust the crosshair, then tap <strong>Add a place here</strong>. In Explore, put the crosshair on the spot and tap <strong>Add a place here</strong>.</div>
+          <div>Tap <strong>Add a place</strong> under the Map. The crosshair starts at your GPS position when your position is showing and there is a fix; when your position is hidden or there is no fix yet it stays at the centre of the current map, and the panel says so. Drag the map to adjust the crosshair, then tap <strong>Add a place here</strong>. To add a spot you have looked up, tap <strong>Coordinates</strong>, put the cross on it and tap <strong>Add a place here</strong>.</div>
           <div><strong>Name</strong> — optional. If you leave it blank, Daze Out calls it Place 1, Place 2, and so on in that plan.</div>
           <div><strong>Photo</strong> — opens the camera. The photo is held ready and the button turns green. The place is not saved yet.</div>
           <div><strong>Save place</strong> — saves the place at the crosshair, with the photo if you took one, into your open plan only, marked Not visited. Tick <strong>Want to visit</strong> if it is somewhere you mean to go.</div>
@@ -6567,7 +6372,7 @@ function renderHelpPage() {
       <!-- PRIVACY -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-shield-alt"></i> Privacy &amp; Data</h3>
-        <p class="text-sm text-gray-700 mb-3">Daze Out has no accounts, no analytics and no servers of its own. Your plans, places, routes and photos are stored only on your device and are never sent anywhere. If you set up the backup folder, copies of your photos, backups and Daze Out's log are kept in ${bkPlace()} on your phone. The log records what you do in Daze Out, including plan names, places and their descriptions. It stays on your phone unless you send it. To show the map, Daze Out downloads map pictures from OpenFreeMap; place-name searches in Explore go to OpenStreetMap. Like any website, those services see your internet address and the area or words you look up. Full details: Settings → Privacy &amp; Legal.</p>
+        <p class="text-sm text-gray-700 mb-3">Daze Out has no accounts, no analytics and no servers of its own. Your plans, places, routes and photos are stored only on your device and are never sent anywhere. If you set up the backup folder, copies of your photos, backups and Daze Out's log are kept in ${bkPlace()} on your phone. The log records what you do in Daze Out, including plan names, places and their descriptions. It stays on your phone unless you send it. To show the map, Daze Out downloads map pictures from OpenFreeMap; names you look up with Just go there are sent to OpenStreetMap. Like any website, those services see your internet address and the area or words you look up. Full details: Settings → Privacy &amp; Legal.</p>
         <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
           <p class="text-sm font-bold text-amber-800 mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> Sharing discloses your location</p>
           <p class="text-sm text-amber-900">Exported plans and shared photos contain GPS coordinates. Only share with people you trust.</p>
@@ -11861,6 +11666,7 @@ function loadDataFromLocalStorage() {
             /* V1.77: at start-up, wait until the whole app has loaded before drawing */
             if (typeof sbLayerButtonsHtml !== 'function' && document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => render(), { once: true }); return; }
             if (typeof sbMasterSync === 'function') sbMasterSync();
+    if (currentPage === 'Explore') currentPage = 'Compass';   // V2.1
     if (currentPage === 'Places') { currentPage = 'Compass'; const k = [...sbExpanded].pop(); sbExpanded.clear(); if (k) setTimeout(() => sbGoPlace(String(k).replace(/^user:user:/, 'user:')), 0); }   // V2.0
     try { if (!document.getElementById('tour-layer')) localStorage.setItem('stonebotherer_last_tab', getNavTabForPage(currentPage)); } catch (e) {}   // V1.950
     if (typeof exploreFullscreen !== 'undefined' && exploreFullscreen && currentPage !== 'Explore') exitExploreFullscreen(false);
@@ -11977,9 +11783,6 @@ switch (currentPage) {
     case 'Tours':
         contentHtml = renderToursPage();
         break;
-    case 'Explore':
-        contentHtml = renderExplorePage();
-        break;
         
     default:
         contentHtml = `<div class="p-4 text-center">Page Not Found</div>`;
@@ -12010,7 +11813,6 @@ switch (currentPage) {
                     try { _n.setSelectionRange(_focusState.start, _focusState.end); } catch (e) {}
                 }
             }
-            if (currentPage === 'Explore') setTimeout(syncExploreMap, 0);
             if (isMapFullscreen) renderFsControls();
             // Subtle fade-in on each render for a smoother feel (non-blocking, no layout impact)
             appContent.style.opacity = '0';
@@ -18596,10 +18398,9 @@ function buttonTipText(b) {
         [/toggleExploreFullscreen/, () => (typeof exploreFullscreen !== 'undefined' && exploreFullscreen) ? "Leave full screen." : "Full screen: hide the bars, to see more of the map."],
         [/enterMapFullscreen|^map-fs-btn$/, () => "Full screen: the map fills the whole screen."],
         [/exitMapFullscreen/, () => "Leave full screen."],
-        [/exploreFromMap|^map-explore-btn$/, () => 'Explore: look anywhere, search, and save areas to use with no internet connection.'],
         [/resetMapView|fsFitAll/, () => "Show everything: zoom out to fit your places and routes."],
         [/^toggle-gps-btn$|toggleGps|toggleUserPosition/, () => "Show or hide your position, the blue dot."],
-        [/exploreGoToMe|fsCentreOnMe|centreOnMe/, () => "Go to my position."],
+        [/sbGoToMe|fsCentreOnMe|centreOnMe/, () => "Go to my position."],
         [/setShowMonuments/, () => "Scheduled Monuments: show or hide them. Red means they are showing."],
         [/^explore-base-btn$|exploreBasePick/, () => "Map background: Outdoor, Satellite or Old map."],
         [/^explore-stake-btn$/, () => "Stake here: tap to put a stake at the cross. Hold for more choices."],
@@ -18619,7 +18420,7 @@ function buttonTipText(b) {
     return b.getAttribute('title') || b.getAttribute('aria-label') || '';
 }
 (function () {
-    const SEL = 'button.fs-ctl, button.pocket-btn, #explore-stake-btn, button#map-fs-btn, button#map-explore-btn, button#toggle-gps-btn, button[onclick="toggleMapLock()"]';   // buttons only: a long press in the search box still pastes
+    const SEL = 'button.fs-ctl, button.pocket-btn, #explore-stake-btn, button#map-fs-btn, button#map-me-btn, button#toggle-gps-btn, button[onclick="toggleMapLock()"]';   // buttons only: a long press in the search box still pastes
     let timer = null, held = false, src = null, x0 = 0, y0 = 0, hideT = null;
     const hide = () => { const t = document.getElementById('btn-tip'); if (t) t.classList.remove('show'); };
     const show = (b, text) => {
@@ -18673,7 +18474,7 @@ function updateGpsWaitBadge(waiting) {
 function gpsFixOrWarn() {
     const g = (typeof getBestLiveGpsCoordsOrNull === 'function' ? getBestLiveGpsCoordsOrNull() : null) || currentUserCoords || smoothedUserCoords;
     if (g && isFinite(g.lat) && isFinite(g.lon)) return true;
-    showMessage("No GPS fix yet. Wait for your blue dot, or use Explore to put the place on the map by hand.", 'error');
+    showMessage("No GPS fix yet. Wait for your blue dot, or tap Add a place on the Map to put it there by hand.", 'error');
     return false;
 }
 function toggleMapLock() { setMapLocked(!mapLocked); }
@@ -22049,9 +21850,9 @@ if (!openMap) {
                     <button type="button" onclick="enterMapFullscreen()" title="Full screen map" id="map-fs-btn"
                             class="fs-ctl absolute w-11 h-11 rounded-xl flex items-center justify-center" style="top:8px;right:8px;z-index:3;">
                         <i class="fas fa-expand"></i></button>
-                    <button type="button" onclick="exploreFromMap()" title="Explore from here" id="map-explore-btn"
+                    <button type="button" onclick="sbGoToMe()" title="Go to my position" id="map-me-btn"
                             class="fs-ctl absolute w-11 h-11 rounded-xl flex items-center justify-center" style="top:60px;right:8px;z-index:3;">
-                        <i class="fas fa-binoculars"></i></button>
+                        <i class="fas fa-crosshairs"></i></button>
                     <span id="map-corner-more">
                     <button type="button" onclick="resetMapView(event)" title="Fit everything"
                             class="fs-ctl absolute w-11 h-11 rounded-xl flex items-center justify-center" style="top:112px;right:8px;z-index:3;">
@@ -22069,15 +21870,20 @@ if (!openMap) {
                 </div>` : ''}
                 ${mapCanvasExpanded ? `<div class="px-4 pt-3 pb-3">${sbLayerButtonsHtml('map')}</div>` : ''}
                 ${sbMapCrosshair ? `<div class="px-4 pb-3" id="sb-map-cross-panel">
-                    <p class="text-sm font-semibold text-gray-800 mb-1">${sbMapCrosshairStart === 'gps' ? 'The crosshair starts at your GPS position. Drag the map to adjust it, then tap Add a place here.' : (sbMapCrosshairStart === 'hidden' ? 'Your position is hidden, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.' : 'No GPS fix yet, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.')}</p>
+                    <p class="text-sm font-semibold text-gray-800 mb-1">${sbMapCrosshairStart === 'look' ? 'This is the spot under the cross. Drag the map to move it.' + (mapLocked ? ' The map is locked: tap the padlock to unlock it.' : '') : sbMapCrosshairStart === 'gps' ? 'The crosshair starts at your GPS position. Drag the map to adjust it, then tap Add a place here.' : (sbMapCrosshairStart === 'hidden' ? 'Your position is hidden, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.' : 'No GPS fix yet, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.')}</p>
                     <div id="sb-map-cross-readout" class="text-sm text-gray-900 mb-2">—</div>
                     <div class="flex gap-2">
                         <button type="button" onclick="sbAddPlaceHereMap()" class="flex-1 h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
-                        <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">Cancel</button>
+                        <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">${sbMapCrosshairStart === 'look' ? 'Close' : 'Cancel'}</button>
                     </div>
                 </div>` : `<div class="px-4 pb-3">
                     <button type="button" id="sb-add-place-btn" onclick="sbStartAddPlaceMap()" class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place</button>
+                    <div class="flex gap-2 mt-2">
+                        <button type="button" id="sb-coords-btn" onclick="sbShowCoords()" class="flex-1 rounded-xl font-bold text-sm" style="min-height:44px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-crosshairs mr-2"></i>Coordinates</button>
+                        <button type="button" id="sb-offline-btn" aria-expanded="${offlineSheetOpen}" onclick="offlineToggle()" class="flex-1 rounded-xl font-bold text-sm" style="min-height:44px;border:2px solid #0369a1;${offlineSheetOpen ? 'background:#0369a1;color:#fff;' : 'background:#fff;color:#075985;'}"><i class="fas fa-download mr-2"></i>Offline maps</button>
+                    </div>
                 </div>`}
+                ${offlineSheetOpen && !sbMapCrosshair ? `<div class="px-4 pb-4" id="sb-offline">${offlineSheetHtml()}</div>` : ''}
                 ${qlPanelOpen === 'map-' ? `<div class="px-4 pb-4" id="sb-add-place-panel">${qlPanelHtml('map-')}</div>` : ''}
                 <div id="planned-route-toolbar-slot"></div>
                 <div id="map-canvas-controls" class="px-4 pb-4" style="${mapCanvasExpanded ? '' : 'display:none'}">
@@ -25769,14 +25575,6 @@ function _getQuickFormNameAndType() {
 function sbRequireOpenPlanForAdd() {
     return maps.find(s => s.status === 'Open') || sbUseMaster();
 }
-function sbStartAddPlaceExplore() {
-    if (!sbRequireOpenPlanForAdd()) return;
-    if (typeof exploreMap === 'undefined' || !exploreMap) { showMessage('The Explore map is not ready yet.', 'error'); return; }
-    const c = exploreMap.getCenter();
-    sbAddPlaceCoords = { lat: c.lat, lon: c.lng };
-    _quickFormIntended = true;
-    openQlPanel('ex-');
-}
 function sbScrollToId(id) {
     requestAnimationFrame(() => {
         const el = document.getElementById(id);
@@ -25836,7 +25634,22 @@ function sbUpdateMapCrossReadout() {
     const el = document.getElementById('sb-map-cross-readout');
     if (!el || typeof _mlMap === 'undefined' || !_mlMap || !_mlMap.getCenter) return;
     const c = _mlMap.getCenter();
-    el.innerHTML = renderCopyCoordsHtml(c.lat, c.lng, { compact: true });
+    const html = sbExploreReadoutHtml(c.lat, c.lng, false);
+    if (el._sbWas !== html) { el._sbWas = html; el.innerHTML = html; }
+}
+/* V2.1: the cross, with the coordinates, grid reference, Google Maps and nearest place for the spot under it */
+function sbShowCoords() {
+    offlineSheetOpen = false; sbMapCrosshair = true; sbAddPlaceCoords = null; sbMapCrosshairStart = 'look';
+    refreshCompassPanels(); setTimeout(sbUpdateMapCrossReadout, 60);
+}
+function sbGoToMe() {
+    const go = (lat, lon) => { try { _mlUserInteracted = true; _mlMap.easeTo({ center: [lon, lat], zoom: Math.max(_mlMap.getZoom(), 14), duration: 600 }); } catch (e) {} };
+    const c = smoothedUserCoords || currentUserCoords || sbNearPos() || null;
+    if (c && isFinite(c.lat)) { go(c.lat, c.lon); return; }
+    if (!navigator.geolocation) { showMessage('No GPS on this device.', 'error'); return; }
+    showMessage('Finding your position…', 'info');
+    navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude),
+        () => showMessage('Could not get your position.', 'error'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 function sbAddPlaceHereMap() {
     if (!sbRequireOpenPlanForAdd()) return;
@@ -26877,10 +26690,6 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
         <i class="fas fa-map-marked-alt text-2xl"></i>
         <span class="text-xs font-semibold mt-0.5">Map</span>
       </button>
-      <button class="nav-btn flex-1 flex flex-col items-center py-2 text-gray-500 hover:text-primary" data-page="Explore">
-        <i class="fas fa-binoculars text-2xl"></i>
-        <span class="text-xs font-semibold mt-0.5">Explore</span>
-      </button>
       <button class="nav-btn flex-1 flex flex-col items-center py-2 text-gray-500 hover:text-primary" data-page="More">
         <i class="fas fa-ellipsis-h text-2xl"></i>
         <span class="text-xs font-semibold mt-0.5">More</span>
@@ -26946,6 +26755,7 @@ function sbNearFind(){
  if(sbNear.mode!=='place'){const p=sbNearPos();return p?{c:{lat:p.lat,lon:p.lon,from:''}}:{wait:true}}
  const q=sbNorm(sbSearch);if(!q)return{blank:true};
  try{const g=OSGB.parseGridRef(sbSearch);if(g){const ll=OSGB.enToWgs84(g[0],g[1]);return{c:{lat:ll[0],lon:ll[1],from:sbSearch.trim().toUpperCase()}}}}catch(e){}
+ {const c=parseCoordinateText(sbSearch);if(c)return{c:{lat:c.lat,lon:c.lon,from:sbSearch.trim()}}}
  const same=sbTowns.filter(t=>t.n===q);
  if(same.length){const t=same.find(x=>sbTownKey(x)===sbNear.town)||same[0];
   return{c:{lat:t.lat,lon:t.lon,from:t.name},town:t,offer:same.length>1?same:[]}}
@@ -27459,18 +27269,45 @@ function sbResAgain(){if(!sbRes)return;const draft=sbFormNow(),old=sbRes;sbFormP
  try{if(_mlMap&&currentPage==='Compass')sbMapMoved(_mlMap,'map',true)}catch(e){}
  const t=document.getElementById('sb-fs-words');if(t)t.textContent=sbResWords(sbRes)}
 function sbResSoon(){if(!sbRes)return;clearTimeout(sbResTimer);sbResTimer=setTimeout(sbResAgain,120)}
+/* V2.1: Just go there. Any place in the world, with nothing hidden: the map moves and the cross marks the spot.
+   Towns, listed places and names saved on the phone work with no signal; anything else is looked up in OpenStreetMap. */
+let sbThere=null,sbThereBusy=false,sbThereTurn=0;
+async function sbGoThere(){const q=sbSearch.trim(),turn=++sbThereTurn;sbFindSay='';sbThere=null;
+ if(!q){sbFindSay='Type a place, grid reference or coordinates first.';sbFindDraw();return}
+ const g=OSGB.parseGridRef(q);if(g){const ll=OSGB.enToWgs84(g[0],g[1]);sbThereGo({lat:ll[0],lon:ll[1],zoom:g[2]>=1000?13:g[2]>=100?15:17});return}
+ const c=parseCoordinateText(q);if(c){sbThereGo({lat:c.lat,lon:c.lon,zoom:16});return}
+ const n=sbNorm(q),at=_mlMap?_mlMap.getCenter():null,out=[],seen=new Set();
+ const add=r=>{const k=sbNorm(r.name)+'|'+r.lat.toFixed(1)+'|'+r.lon.toFixed(1);if(seen.has(k))return;seen.add(k);out.push(r)};
+ sbTowns.filter(t=>t.n===n).forEach(t=>add({name:t.name,detail:t.near?'Near '+t.near:'Town or village in England',lat:t.lat,lon:t.lon,zoom:13}));
+ sbList.filter(m=>(m.n1||(m.n1=sbNorm(m.name)))===n).slice(0,4).forEach(m=>add({name:m.name,detail:sbCatLabel(m),lat:m.lat,lon:m.lon,zoom:16}));
+ offlineSearchNames(q,at?{lat:at.lat,lon:at.lng}:null).slice(0,3).forEach(r=>add(Object.assign({zoom:15},r)));
+ if(navigator.onLine!==false){sbThere=out.slice();sbThereBusy=true;sbFindDraw();
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}}),l=r.ok?await r.json():[];
+   (Array.isArray(l)?l:[]).forEach(x=>{const o={name:x.name||String(x.display_name||'').split(',')[0],detail:String(x.display_name||''),lat:Number(x.lat),lon:Number(x.lon),zoom:15,bbox:Array.isArray(x.boundingbox)?x.boundingbox.map(Number):null};if(isFinite(o.lat)&&isFinite(o.lon))add(o)})}catch(e){if(!out.length)sbFindSay='Could not look that up. It needs an internet connection, except for English towns, listed places, grid references and coordinates.'}
+  sbThereBusy=false;if(turn!==sbThereTurn||!sbFindOpen)return}
+ if(out.length===1){sbThereGo(out[0]);return}
+ sbThere=out;if(!out.length&&!sbFindSay)sbFindSay='Nothing found with that name. Check the spelling, or try a grid reference.';sbFindDraw()}
+function sbThereGo(r){if(typeof r==='number')r=sbThere&&sbThere[r];if(!r)return;sbThereTurn++;
+ try{if(document.activeElement)document.activeElement.blur()}catch(e){}
+ sbFindClear();sbMapCrosshair=true;sbAddPlaceCoords=null;sbMapCrosshairStart='look';offlineSheetOpen=false;
+ sbMapPage({lat:r.lat,lon:r.lon,zoom:r.zoom||14},()=>{_mlUserInteracted=true;_mlMap.jumpTo({center:[r.lon,r.lat],zoom:r.zoom||14});
+  const b=r.bbox;if(b&&b.length===4&&b.every(isFinite)){const cam=_mlMap.cameraForBounds([[b[2],b[0]],[b[3],b[1]]],{padding:30,maxZoom:16});if(cam)_mlMap.jumpTo({center:[r.lon,r.lat],zoom:cam.zoom})}
+  sbMapMoved(_mlMap,'map',true);sbUpdateMapCrossReadout()});
+ setTimeout(()=>{const mc=document.getElementById('place-map-container');if(mc&&currentPage==='Compass')sbScrollTop(mc)},120)}
+function sbThereHtml(){if(!sbThere&&!sbThereBusy)return '';
+ return `<div id="sb-there" class="mt-3">${sbThere&&sbThere.length?`<p class="text-sm font-bold text-gray-700 mb-1">Which one?</p>${sbThere.map((r,i)=>`<button type="button" onclick="sbThereGo(${i})" class="w-full text-left rounded-lg mb-2" style="border:2px solid #0369a1;background:#f0f9ff;padding:8px 12px;min-height:46px;"><span class="block text-sm font-bold text-gray-900">${escapeHtml(r.name)}</span><span class="block text-xs text-gray-600">${escapeHtml(r.detail||'')}</span></button>`).join('')}`:''}${sbThereBusy?'<p class="text-sm text-gray-600"><i class="fas fa-spinner fa-spin mr-2"></i>Looking it up…</p>':''}</div>`}
 function sbFindDraw(){const e=document.getElementById('sb-find');if(e)e.outerHTML=sbFindHtml()}
 /* everything to do with the search, when it was changed from outside it */
 function sbFindRedraw(){sbFindDraw();sbResultsDraw();try{sbSyncCatControls();if(_mlMap&&currentPage==='Compass')sbMapMoved(_mlMap,'map',true)}catch(e){}}
 function sbResultsDraw(){const e=document.getElementById('sb-results');if(e)e.outerHTML=sbResultsHtml()}
-function sbFindShow(on){sbFindSay='';sbFindOpen=on;if(on&&sbRes)sbFormPut(sbRes.form);sbFindDraw();
+function sbFindShow(on){sbFindSay='';sbThere=null;sbThereBusy=false;sbThereTurn++;sbFindOpen=on;if(on&&sbRes)sbFormPut(sbRes.form);sbFindDraw();
  const e=document.getElementById('sb-find');if(e&&on)sbScrollTop(e)}
 function sbScrollTop(el){const h=document.querySelector('header.fixed');window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-(h?h.getBoundingClientRect().bottom:0)-8)})}
 /* Search */
-function sbFindGo(){const r=sbFindRun();
+function sbFindGo(){const r=sbFindRun();sbThere=null;
  if(r.blank){sbFindSay='Type a town, village or place name first.';sbFindDraw();const e=document.getElementById('sb-search-input');if(e)e.focus();return}
  try{if(document.activeElement)document.activeElement.blur()}catch(e){}
- sbCloseDetail();sbClosePopup();sbSelKey='';sbRes=r;sbFindOpen=false;sbFindSay='';sbOnlyExtra='';sbFindSave();showMapPlaces=true;
+ sbCloseDetail();sbClosePopup();sbSelKey='';sbRes=r;sbFindOpen=false;sbFindSay='';sbOnlyExtra='';sbFindSave();showMapPlaces=true;if(sbMapCrosshairStart==='look'){sbMapCrosshair=false;sbMapCrosshairStart=''}
  const b=sbOnlyBounds(r);sbMapPage(b?{lat:(b.s+b.n)/2,lon:(b.w+b.e)/2,zoom:10}:null,()=>{sbOnlyFit();sbMapMoved(_mlMap,'map',true)});
  setTimeout(()=>{const e=document.getElementById('sb-find');if(e&&currentPage==='Compass')sbScrollTop(e)},90)}
 function sbFindClear(){sbRes=null;sbFindOpen=false;sbOnlyExtra='';sbSearch='';sbContain='';sbNear.town='';sbChecks.visited=sbChecks.favourites=false;sbFindSave();sbCloseDetail();sbClosePopup();sbDeselect();
@@ -27520,7 +27357,7 @@ function sbFindHtml(){
    <div class="flex items-center justify-between mb-2"><h3 class="text-xl font-semibold text-gray-700"><i class="fas fa-search mr-2"></i>Search for places</h3><button type="button" onclick="sbFindShow(false)" aria-label="Close search" style="width:44px;height:44px;color:#4b5563;font-size:20px;"><i class="fas fa-times"></i></button></div>
    <div id="sb-near"><span class="block text-sm font-bold text-gray-700 mb-1">Near</span>
    <div class="flex gap-2">${seg(gps,'<i class="fas fa-location-arrow mr-1"></i>My location',"sbNearMode('gps')",'data-sb-near="gps"')}${seg(!gps,'<i class="fas fa-keyboard mr-1"></i>Place name',"sbNearMode('place')",'data-sb-near="place"')}</div>
-   ${gps?'':`<input id="sb-search-input" type="text" value="${escapeHtml(sbSearch)}" placeholder="Such as Helston or Leighton Hall" aria-label="Town, village or place name" autocomplete="off" enterkeyhint="search" oninput="sbSearchInput(this)" onkeydown="if(event.key==='Enter')sbFindGo()" class="w-full border border-gray-300 rounded-lg p-3 mt-2" style="font-size:16px;">
+   ${gps?'':`<input id="sb-search-input" type="text" value="${escapeHtml(sbSearch)}" placeholder="Such as Helston or SW 7654 4321" aria-label="Town, village or place name" autocomplete="off" enterkeyhint="search" oninput="sbSearchInput(this)" onkeydown="if(event.key==='Enter')sbFindGo()" class="w-full border border-gray-300 rounded-lg p-3 mt-2" style="font-size:16px;">
    ${sbFindSay?`<p id="sb-find-say" class="text-sm font-bold mt-1" style="color:#b91c1c;">${escapeHtml(sbFindSay)}</p>`:''}
    <div id="sb-offers" class="flex flex-wrap gap-2" style="margin-top:8px;">${sbOffersHtml()}</div>`}</div>
    <span class="block text-sm font-bold text-gray-700 mb-1 mt-3">Within (miles)</span>
@@ -27533,6 +27370,8 @@ function sbFindHtml(){
    <p class="text-xs text-gray-500 mt-2">Choose the kinds of place with the coloured buttons under the map.</p>
    ${sbHidden.size?`<button type="button" data-sb-unhide class="w-full py-2 mt-2 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm" onclick="sbUnhideAll()">Bring back ${sbHidden.size} hidden place${sbHidden.size===1?'':'s'}</button>`:''}
    <button type="button" data-sb-go onclick="sbFindGo()" class="${big} mt-3" style="min-height:50px;font-size:17px;background:#15803d;color:#fff;"><i class="fas fa-search mr-2"></i>Search</button>
+   ${gps?'':`<button type="button" data-sb-there onclick="sbGoThere()" class="${big} mt-2" style="min-height:48px;font-size:16px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-crosshairs mr-2"></i>Just go there</button>
+   <p class="text-xs text-gray-500 mt-1">Moves the map without searching. Works anywhere in the world: a town, street, postcode, grid reference or coordinates.</p>${sbThereHtml()}`}
   </div>`}
 function sbResultsHtml(){const r=sbRes;if(!r)return '<div id="sb-results"></div>';
  const pos=r.named?sbNearPos():r.c,list=r.items.slice(0,100),kinds=sbKindsOn().length;
@@ -27558,7 +27397,7 @@ function sbContainFn(){const forms=sbWordForms(sbContain);if(!forms.length)retur
 function sbContainInput(el){sbContain=el.value;const x=document.getElementById('sb-contain-clear');if(x)x.style.display=el.value?'flex':'none'}
 function sbContainClear(){const el=document.getElementById('sb-contain-input');if(!el)return;el.value='';sbContainInput(el);el.focus()}
 /* towns of the same name are offered as you type; the box itself is never replaced */
-function sbSearchInput(el){sbSearch=el.value;sbNear.town='';sbFindSay='';const y=document.getElementById('sb-find-say');if(y)y.remove();clearTimeout(window._sbST);window._sbST=setTimeout(()=>{const o=document.getElementById('sb-offers');if(o)o.innerHTML=sbOffersHtml()},300)}
+function sbSearchInput(el){sbSearch=el.value;sbNear.town='';sbFindSay='';sbThere=null;['sb-find-say','sb-there'].forEach(i=>{const y=document.getElementById(i);if(y)y.remove()});clearTimeout(window._sbST);window._sbST=setTimeout(()=>{const o=document.getElementById('sb-offers');if(o)o.innerHTML=sbOffersHtml()},300)}
 /* V1.11: Trekta pops a small card over the map (Tesco pin screenshot).
    Tapping a red area or monument marker shows that small MapLibre popup
    anchored at the tap/monument, with a small X to close as Trekta has.
@@ -29230,7 +29069,7 @@ function sbHookMap(mp,kind){if(!mp||sbHooked.has(mp))return;sbHooked.add(mp);
   if(mp.getLayer('sb-monuments-star'))mp.setLayoutProperty('sb-monuments-star','text-size',['interpolate',['linear'],['zoom'],0,9,8,9,10,11,12,13]);
   if(mp.getLayer('sb-monuments-labels'))mp.setLayoutProperty('sb-monuments-labels','text-size',['interpolate',['linear'],['zoom'],0,10,9,10,11,12])}catch(e){}
   sbMapMoved(mp,kind,true)}catch(e){}};
- mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));mp.on('render',()=>sbDrawDots(mp,kind));mp.on('move',()=>sbDrawDots(mp,kind));if(mp.loaded&&mp.loaded())setup();
+ mp._sbSetup=setup;mp._sbKind=kind;mp.on('load',setup);mp.on('style.load',setup);mp.on('moveend',()=>sbMapMoved(mp,kind));mp.on('render',()=>sbDrawDots(mp,kind));mp.on('move',()=>{sbDrawDots(mp,kind);if(kind==='map'&&sbMapCrosshair)sbUpdateMapCrossReadout()});if(mp.loaded&&mp.loaded())setup();
  mp.on('error',ev=>{try{const msg=String((ev&&ev.error&&ev.error.message)||'');
   if(!/tile|style|fetch|network|load/i.test(msg))return;
   const host=mp.getContainer&&mp.getContainer();if(!host||host.querySelector('.sb-map-error'))return;
@@ -29507,6 +29346,7 @@ setInterval(()=>{try{sbCentreOpenMap()}catch(e){}try{sbPlanFrameTick()}catch(e){
   else sbMapMoved(pocketMap,'pocket')}}catch(e){}
  sbExploreTick(); try{if(sbRes&&sbRes.wait&&sbLoaded&&!tourState){if(sbNearPos())sbFindGo();else{sbAskPos()}}}catch(e){}
  try{if(sbMapCrosshair)sbUpdateMapCrossReadout()}catch(e){}
+ try{const o=offlineSheetOpen&&document.getElementById('offline-est');if(o&&_mlMap){const t=offlineEstText(offlineEstimate());if(o.textContent!==t)o.textContent=t}}catch(e){}
  try{if((sbDetailId||sbSmDetail||sbUserDetail)&&!document.getElementById('sb-detail')
   &&(currentPage==='Compass'||currentPage==='Explore')){
   if(sbDetailId)sbRenderDetail(false);else if(sbUserDetail)sbRenderUserDetail(false);else sbSmCard(sbSmDetail.name,sbSmDetail.link,false)}}catch(e){}},1000);

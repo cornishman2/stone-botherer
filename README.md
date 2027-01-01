@@ -2,7 +2,7 @@
 
 England's monuments, castles and trig points. Formerly Stone Botherer (renamed V1.44; storage keys, databases and backup folders unchanged, so existing plans, visits and photos carry over). Built from Trekta V2.046 (copied and adapted; Trekta itself unchanged), renamed Stone Botherer V1.0; V1.2 restores Trekta's My Maps home page, called My Plans here, with plans and folders.
 
-Home is your plans and folders, as in Trekta, with your total visited and nearest unvisited monument at the top. Create a plan for one or more places of interest and add monuments to it from their cards. Map and Explore show the red Scheduled Monument areas; tap a red area for its full name. Plan routes, follow them, record journeys, keep photos and notes.
+Home is your plans and folders, as in Trekta, with your total visited and nearest unvisited monument at the top. Create a plan for one or more places of interest and add monuments to it from their cards. The Map shows the red Scheduled Monument areas; tap a red area for its full name. Plan routes, follow them, record journeys, keep photos and notes.
 
 England only. A red area means the place is protected by law; it does not mean you may enter. Check access, paths and signs on the ground. Some sites are on private land or buried with nothing to see.
 
