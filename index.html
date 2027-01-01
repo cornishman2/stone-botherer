@@ -298,6 +298,7 @@ return maplibregl$1;
   #places-list { background: #f5efe3; border-radius: 16px; padding: 10px; }
   #places-list .place-card { background: #fff; border: 1px solid #e7dcc8; border-left: 6px solid var(--pc, #15803d); border-radius: 14px;
                              box-shadow: 0 2px 6px rgba(80, 60, 20, 0.12); }
+  #places-list:not(:has(.place-card:not([data-sb-hidden-by-detail]))):not(:has([data-sb-none])) { display: none; }   /* V2.0.1: its only card is open under the map */
   #places-list .place-card.sb-in-plan { background: #fde7a3; border-color: #e0b04a; border-left-color: var(--pc, #15803d); }   /* V1.99.22 (Laurence): in the open plan; amber as on the map */
   #places-list .place-card.sb-in-plan .text-gray-600 { color: #374151; }
   #places-list .place-card.sb-in-plan .text-gray-400 { color: #6b7280; }
@@ -1524,7 +1525,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.0.0';         // change whenever you publish; header follows this
+const APP_VERSION = '2.0.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5691,7 +5692,7 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { page: 'Compass', setup: () => sbTourShow('castle'), target: () => document.getElementById('sb-find'),
       text: "The map now shows only what was found, with the places in your open plan. The same places are listed under the map, nearest first. Clear search brings everything back." },
     { page: 'Compass', setup: () => sbTourShow('castle'), target: () => sbTourFirstCard(),
-      text: "Tap a place in the list to see it on the map, with its details underneath. There you can choose a trip for it. Places in your open plan have an amber background." },
+      text: "Tap a place in the list to see it on the map, with a pink ring, and its details underneath. There you can choose a trip for it. Places in your open plan have an amber background." },
     { page: 'Compass', target: () => tourTabButton('More'),
       text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals, trig bagging, attractions, nature and country parks, and beaches. Enjoy your days out!" }
 ] };
@@ -6494,7 +6495,7 @@ function renderHelpPage() {
           <p><strong>Containing.</strong> Type a word or two to narrow it down: Penzance with <em>stone circle</em> finds just the stone circles near Penzance. It looks at the name and type of each place, not at directions such as “180m north of”.</p>
           <p><strong>Visited and Favourites.</strong> Tick one to see only those. Tick both to see places that are either. Choose <strong>Any</strong> to see them all.</p>
           <p><strong>Kinds.</strong> The coloured buttons under the map choose the kinds of place, for the map and the search alike. If none are on, a search looks in all of them. Your own places are always included.</p>
-          <p><strong>The list.</strong> Tap a place to see it on the map with its details underneath: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. <strong>Back to the list</strong> takes you back to where you were. Places in the open plan have an amber background.</p>
+          <p><strong>The list.</strong> Tap a place to see it on the map with its details underneath: photos, notes, Mark visited (or Mark bagged), Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. On the map it has a pink ring, so you can see which one it is. <strong>Back to the list</strong> takes you back to where you were. Places in the open plan have an amber background.</p>
           <p><strong>Google Maps to here</strong>, on official places and your own, opens Google Maps with directions from where you are now. It starts with driving; tap walking, cycling or public transport in Google Maps to change it. It takes you to the nearest road Google knows, so for a place in a field or on a hill, check parking and access first. Needs an internet connection.</p>
           <p><strong>Your own places</strong> are marked Your place. Change the name, type and notes on the card. Show QR, Share and Delete are at the bottom. Delete asks first, then removes it.</p>
         </div>
@@ -16194,6 +16195,7 @@ case 'edit': {
             .setLngLat([lon, lat])
             .setDOMContent(div)
             .addTo(_mlMap);
+        try { _mlPopup._sbPlace = place.id; _mlPopup.on('close', sbSelSoon); sbSelSoon(); } catch (e) {}
     }
 }
 
@@ -27532,7 +27534,8 @@ function sbFindHtml(){
   </div>`}
 function sbResultsHtml(){const r=sbRes;if(!r)return '<div id="sb-results"></div>';
  const pos=r.named?sbNearPos():r.c,list=r.items.slice(0,100),kinds=sbKindsOn().length;
- const card=it=>it.kind==='user'?sbUserPlaceCard(it.u,pos):sbCard(it.m,pos);
+ const open=String(sbDetailCardId()||'');
+ const card=it=>{const h=it.kind==='user'?sbUserPlaceCard(it.u,pos):sbCard(it.m,pos);return it.key===open?h.replace('style="--pc','data-sb-hidden-by-detail="1" style="display:none;--pc'):h};
  setTimeout(()=>{try{sbFillThumbs();sbFillCardPhotos()}catch(e){}},0);
  return `<div id="sb-results" class="mb-4">
   <h3 id="sb-list-heading" class="text-2xl font-bold text-gray-700 mb-1 mt-4" style="overflow-wrap:anywhere;">${r.wait?'Searching':'Found ('+r.items.length.toLocaleString('en-GB')+')'}</h3>
@@ -27621,7 +27624,7 @@ function sbShowPopup(mp,m,lngLat){if(!mp||typeof maplibregl==='undefined'||!mapl
  sbCloseDetail();sbClosePopup();
  const ll=lngLat||[m.lon,m.lat];
  sbPopup=new maplibregl.Popup({closeButton:true,closeOnClick:false,maxWidth:'230px',anchor:sbPopupAnchor(mp,ll),offset:10})
-  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp);sbPopup._sbId=String(m.id);sbPopup._sbAt=Date.now()}
+  .setLngLat(ll).setDOMContent(sbPopupDiv(m)).addTo(mp);sbPopup._sbId=String(m.id);sbPopup._sbAt=Date.now();sbPopup.on('close',sbSelSoon);sbSelSoon()}
 function sbShowSmPopup(mp,name,link,lngLat){if(!mp||typeof maplibregl==='undefined'||!maplibregl.Popup){sbSmCard(name,link);return}
  sbCloseDetail();sbClosePopup();
  const div=document.createElement('div');
@@ -27642,9 +27645,9 @@ function sbOpenDetail(id){if(currentPage==='Home'){sbGoPlace(String(id));return}
    never card plus panel, which looked like two copies of the place.
    Collapsing the panel closes it and the card comes back. */
 function sbDetailCardId(){return sbDetailId||(sbUserDetail?('user:'+sbUserDetail.planId+':'+sbUserDetail.placeId):null)}
-function sbHideDetailCard(){const id=sbDetailCardId();if(!id)return;const card=document.querySelector('[data-sb-card-id="'+id+'"]');if(card){card.style.display='none';card.dataset.sbHiddenByDetail='1'}}
+function sbHideDetailCard(){sbRestoreDetailCards();const id=sbDetailCardId();if(!id||currentPage!=='Compass')return;const card=[...document.querySelectorAll('#places-list [data-sb-card-id]')].find(c=>c.dataset.sbCardId===String(id));if(card){card.style.display='none';card.dataset.sbHiddenByDetail='1'}}
 function sbRestoreDetailCards(){document.querySelectorAll('[data-sb-hidden-by-detail="1"]').forEach(c=>{c.style.display='';delete c.dataset.sbHiddenByDetail})}
-function sbCloseDetail(){sbFromList='';sbDetailId=null;sbSmDetail=null;sbUserDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbRestoreDetailCards();try{sbFillCardPhotos(true)}catch(err){}sbDetailMapResize()}
+function sbCloseDetail(){sbFromList='';sbDetailId=null;sbSmDetail=null;sbUserDetail=null;const e=document.getElementById('sb-detail');if(e)e.remove();sbRestoreDetailCards();sbSelSoon();try{sbFillCardPhotos(true)}catch(err){}sbDetailMapResize()}
 function sbToggleDetail(){const k=sbFromList;sbCloseDetail();
  if(k)setTimeout(()=>{const c=[...document.querySelectorAll('#places-list [data-sb-card-id]')].find(x=>x.dataset.sbCardId===k);if(c)c.scrollIntoView({block:'center'})},90)}
 /* V1.12: Details is an expanding/collapsing panel UNDER the map, in page
@@ -27685,7 +27688,7 @@ function sbRenderDetail(scroll){sbCloseDetailKeep();const m=sbById.get(sbDetailI
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${v.date?'#15803d':'#7c3aed'};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
  <div id="sb-detail-body" data-sb-panel>
  ${sbMonumentBodyHtml(m,'<div id="sb-photo-slot"></div>')}</div></div>`;
- if(!sbPlaceDetailPanel(el,scroll))return;sbShowPhoto(m.id);
+ if(!sbPlaceDetailPanel(el,scroll))return;sbHideDetailCard();sbSelSoon();sbShowPhoto(m.id);
  if(leftFs)setTimeout(()=>{if(sbDetailId===m.id&&!document.getElementById('sb-detail'))sbRenderDetail(true)},550)}
 
 /* V1.36 (Laurence): “Places should have the same buttons as the
@@ -27796,7 +27799,7 @@ function sbRenderUserDetail(scroll){sbCloseDetailKeep();
  <span class="w-10 h-10 rounded-full flex-none inline-flex items-center justify-center text-white" style="background:${pc};"><i id="sb-detail-chev" class="fas fa-chevron-up"></i></span></div>
  <div id="sb-detail-body" data-sb-panel>
  ${sbUserBodyHtml({planId:String(u.plan.id),placeId:String(t.id),planName:u.plan.name||'Unnamed plan',name:t.description||'Unnamed place',type:t.type||'Something else',status:t.status,favourite:!!t.favourite,intended:sbIsIntended(t),notes:t.notes||''},'<div id="sb-photo-slot"></div>')}</div></div>`;
- if(!sbPlaceDetailPanel(el,scroll))return;sbShowUserPhoto(u.plan.id,t.id);
+ if(!sbPlaceDetailPanel(el,scroll))return;sbHideDetailCard();sbSelSoon();sbShowUserPhoto(u.plan.id,t.id);
  if(leftFs)setTimeout(()=>{if(sbUserDetail&&!document.getElementById('sb-detail'))sbRenderUserDetail(true)},550)}
 function sbCloseDetailKeep(){const e=document.getElementById('sb-detail');if(e)e.remove()}
 function sbUnmarkVisited(id,btn){const v=sbVisits(),e=v[id];if(!e||!e.date)return;
@@ -29087,6 +29090,34 @@ const SB_ICON_ZOOM=11, sbMarkIcons={};
  sbMarkIcons[k]=img});
 function sbTripBadge(ctx,x,y,mark){ctx.beginPath();ctx.font='bold 11px sans-serif';const half=Math.max(0,(ctx.measureText(String(mark)).width-9)/2);ctx.arc(x-half,y,7.5,Math.PI/2,Math.PI*1.5);ctx.arc(x+half,y,7.5,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fillStyle='#451a03';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#ffffff';ctx.stroke();
  ctx.fillStyle='#ffffff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(mark),x,y+0.5)}
+/* V2.0.1 (Laurence): the selected place stands out. Selected means its small card or its details are open.
+   Bigger, on top, its name beside it, and a bright pink ring: pink is used for nothing else on the map. */
+const SB_PINK='#ff1493',SB_OWN_LABELS=['ex-place-names','stone-botherer-places-labels'];
+function sbSelected(kind){
+ if(sbDetailId)return{m:sbById.get(String(sbDetailId)),key:String(sbDetailId)};
+ if(sbUserDetail)return sbSelOwn(sbFindUserPlace(sbUserDetail.planId,sbUserDetail.placeId));
+ if(sbPopup&&sbPopup._sbId&&sbPopup.isOpen())return{m:sbById.get(String(sbPopup._sbId)),key:String(sbPopup._sbId),card:true};
+ if(typeof _mlPopup!=='undefined'&&_mlPopup&&_mlPopup._sbPlace&&_mlPopup.isOpen()){const o=sbOpenPlan(),x=o&&sbSelOwn(sbFindUserPlace(o.id,_mlPopup._sbPlace));if(x)x.card=true;return x}
+ if(kind==='explore'&&typeof exploreSelectedPlace!=='undefined'&&exploreSelectedPlace){const o=sbOpenPlan();return o?sbSelOwn(sbFindUserPlace(o.id,exploreSelectedPlace)):null}
+ return null}
+function sbSelOwn(u){return u?{u,key:u.id}:null}
+let sbSelTimer=0;
+function sbSelSoon(){clearTimeout(sbSelTimer);sbSelTimer=setTimeout(()=>{
+ try{if(typeof _mlMap!=='undefined'&&_mlMap&&currentPage==='Compass')sbMapMoved(_mlMap,'map')}catch(e){}
+ try{if(typeof exploreMap!=='undefined'&&exploreMap&&currentPage==='Explore')sbMapMoved(exploreMap,'explore')}catch(e){}},0)}
+function sbSelRing(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.lineWidth=8;ctx.strokeStyle='#ffffff';ctx.stroke();ctx.lineWidth=5;ctx.strokeStyle=SB_PINK;ctx.stroke()}
+function sbSelName(ctx,x,y,r,name){const words=sbLabelName(name).split(' '),lines=[''];words.forEach(t=>{const i=lines.length-1;if(lines[i]&&(lines[i]+' '+t).length>22)lines.push(t);else lines[i]=(lines[i]+' '+t).trim()});
+ ctx.font='bold 13px sans-serif';ctx.textBaseline='top';ctx.textAlign='center';ctx.lineJoin='round';   // under the ring, clear of the buttons on the right
+ lines.forEach((l,i)=>{const ty=y+r+5+i*16;ctx.lineWidth=4;ctx.strokeStyle='#ffffff';ctx.strokeText(l,x,ty);ctx.fillStyle='#111827';ctx.fillText(l,x,ty)})}
+/* the map's ordinary label of one of your own places steps aside while it is selected */
+function sbSelLabels(mp,sel){const id=sel&&sel.u?String(sel.u.t.id):'';if((mp._sbSelLab||'')===id)return;let ok=false;
+ SB_OWN_LABELS.forEach(l=>{if(mp.getLayer(l)){if(mp._sbLabWas===undefined)mp._sbLabWas={};if(!(l in mp._sbLabWas))mp._sbLabWas[l]=mp.getFilter(l)||null;
+  const was=mp._sbLabWas[l],not=['!=',['to-string',['get','id']],id];mp.setFilter(l,id?(was?['all',was,not]:not):was);ok=true}});if(ok)mp._sbSelLab=id}
+/* one of your own places: its pin, or its amber trip mark */
+function sbSelDrawOwn(ctx,mp,sel,mark,w){const t=sel.u.t,p=mp.project([sel.u.lon,sel.u.lat]),r=17;
+ if(mark){const done=t.status==='Visited';ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=done?'#16a34a':'#f59e0b';ctx.fill();ctx.fillStyle=done?'#ffffff':'#451a03';ctx.font='bold '+(String(mark).length>2?12:17)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(mark),p.x,p.y+1)}
+ else{const pin=sbPlacePin(t),k=2*r/Math.max(pin.width,pin.height);ctx.drawImage(pin,p.x-pin.width*k/2,p.y-pin.height*k/2,pin.width*k,pin.height*k)}
+ sbSelRing(ctx,p.x,p.y,r+5);if(!sel.card)sbSelName(ctx,p.x,p.y,r+8,sel.u.name)}
 function sbDrawDots(mp,kind){try{
  const host=mp.getContainer&&mp.getContainer();if(!host)return;
  let cv=host.querySelector(':scope > canvas.sb-dots');
@@ -29107,10 +29138,10 @@ function sbDrawDots(mp,kind){try{
  const feats=sbDotFeats.get(mp)||[];const z=mp.getZoom();
  const rOrd=Math.max(3.5,Math.min(8,3.5+(z-8)*0.9));
  const rInt=Math.max(6.5,Math.min(12,6.5+(z-8)*1.1));
- let drawn=0;const badges=[];
- for(const f of feats){const c=f.geometry.coordinates;const pt=mp.project(c);
+ let drawn=0;const badges=[];const sel=kind==='pocket'?null:sbSelected(kind),isSel=f=>!!(sel&&sel.m&&f.properties&&f.properties.id===sel.m.id&&(f.properties.cat||'scheduled')===(sel.m.cat||'scheduled'));
+ for(const f of sel&&sel.m?feats.filter(f=>!isSel(f)).concat(feats.filter(isSel).slice(0,1)):feats){const big=isSel(f);const c=f.geometry.coordinates;const pt=mp.project(c);
   if(pt.x<-20||pt.y<-20||pt.x>w+20||pt.y>h+20)continue;
-  const pr0=f.properties||{};const num=order.get('m:'+pr0.id);const pr=num&&!pr0.intended?Object.assign({},pr0,{intended:true}):pr0;const icons=z>=SB_ICON_ZOOM;const r=icons?(pr.cat==='trig'?(pr.intended?11:8.5):(pr.intended?12:11)):(pr.intended?rInt:rOrd);
+  const pr0=f.properties||{};const num=order.get('m:'+pr0.id);const pr=num&&!pr0.intended?Object.assign({},pr0,{intended:true}):pr0;const icons=big||z>=SB_ICON_ZOOM;const r=big?(pr.cat==='trig'?13:17):icons?(pr.cat==='trig'?(pr.intended?11:8.5):(pr.intended?12:11)):(pr.intended?rInt:rOrd);
   ctx.beginPath();
   if(pr.cat==='trig'){const tr=r+2.5;ctx.moveTo(pt.x,pt.y-tr);ctx.lineTo(pt.x-tr,pt.y+tr*0.8);ctx.lineTo(pt.x+tr,pt.y+tr*0.8);ctx.closePath()}
   else ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
@@ -29127,6 +29158,7 @@ function sbDrawDots(mp,kind){try{
    else{ctx.fillStyle=pr.visited?'#ffffff':'#451a03';
    ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.fillText(mark,pt.x,pt.y+1)}}
+  if(big){sbSelRing(ctx,pt.x,pt.y,22);if(!sel.card)sbSelName(ctx,pt.x,pt.y,25,sel.m.name)}
   drawn++}
  badges.forEach(b=>sbTripBadge(ctx,...b));
  /* own places on a trip get the same numbered amber dot */
@@ -29137,6 +29169,7 @@ function sbDrawDots(mp,kind){try{
   ctx.fillStyle=done?'#ffffff':'#451a03';ctx.font='bold '+Math.max(9,rInt*1.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const mark=String(num||tripMark(n));
   if(mark.length>1)sbTripBadge(ctx,pt.x+rInt*0.85,pt.y-rInt*0.85,mark);else ctx.fillText(mark,pt.x,pt.y+1)});
  if(kind==='map')sbDrawOthers(ctx,mp,rInt);
+ if(sel&&sel.u){const n=order.get('u:'+sel.u.t.id)||(sbInOpenPlan(sel.u.plan.id)&&!(openPlan&&openPlan.master)&&sbTripsOf(sel.u.t).length?tripMark(sbTripsValue(sbTripsOf(sel.u.t))):'');sbSelDrawOwn(ctx,mp,sel,n,w)}
  masterTop();
  window.__sbDots={kind,zoom:+z.toFixed(2),rows:feats.length,drawn};
 }catch(e){}}
@@ -29358,13 +29391,16 @@ function sbMapMoved(mp,kind,force){try{sbRememberMapArea(mp,kind);if(kind!=='poc
   const only=kind==='explore'?null:sbOnly(),forced=sbForcedMonuments();
   if(only)[sbOnlyExtra,...sbTripMap().keys()].forEach(id=>{const m=id&&sbById.get(String(id));if(m&&!forced.includes(m))forced.push(m)});
   let vh=0;Object.keys(visits).forEach(key=>{const k=key+(visits[key]&&visits[key].date?'v':'');for(let q=0;q<k.length;q++)vh=(vh*31+k.charCodeAt(q))>>>0});
-  const sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+[...sbTripMap()].join(';')+'/'+sbShownTrip()+'|'+SB_CATS.map(c=>sbCats[c[0]]?1:0).join('')+'|'+(only?only.at:'');
+  let sig=mp.getZoom().toFixed(2)+'|'+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join('/')+'|'+Object.keys(visits).length+':'+vh+'|'+forced.map(m=>m.id).join(',')+'|'+[...sbTripMap()].join(';')+'/'+sbShownTrip()+'|'+SB_CATS.map(c=>sbCats[c[0]]?1:0).join('')+'|'+(only?only.at:'');
+  const selNow=kind==='pocket'?null:sbSelected(kind);sig+='|'+(selNow?selNow.key+(selNow.card?'c':''):'');
+  if(kind!=='pocket')try{sbSelLabels(mp,selNow)}catch(e){}
   if(!force&&sbMarkerSig.get(mp)===sig){sbDrawDots(mp,kind);return}
   const intendedIds=new Set(sbTripMap().keys());
   const centre=mp.getCenter?mp.getCenter():{lat:(b.getSouth()+b.getNorth())/2,lng:(b.getWest()+b.getEast())/2};
   const rows=sbMarkerRows(b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),mp.getZoom(),visits,intendedIds,sbFavs(),new Set(forced.map(m=>m.id)),only);
   sbSmVisibility(mp,only,forced);
   const feats=sbMonumentFeatures(rows,forced,visits,intendedIds,{lat:centre.lat,lon:centre.lng});
+  if(selNow&&selNow.m)feats.forEach(f=>{if(f.properties.id===selNow.m.id)f.properties.label=f.properties.name=''});
   mp.getSource('sb-monuments').setData({type:'FeatureCollection',features:feats});sbMarkerSig.set(mp,sig);sbDotFeats.set(mp,feats);sbDrawDots(mp,kind)}}catch(e){try{console.warn('[sb dots]',e)}catch(_){}}}
 /* Explore readout, Detekta style: coordinates, grid reference and Google Maps
    each on one line; short red warning with a gap when the crosshair is inside
