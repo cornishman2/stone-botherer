@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.3.1';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -28513,7 +28513,7 @@ async function sbRepairMonumentPhotos(){
    const f=await sbFitPhoto(await c.h.getFile());
    await new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(f,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
    restored++}
-  if(typeof showMessage==='function')showMessage((restored?restored+' photo'+(restored===1?'':'s')+' put back. ':'')+(notFound?'There is no copy of '+(notFound===1?'1 photo':notFound+' photos')+', so '+(notFound===1?'it':'they')+' cannot be put back. Open the monument and use the dustbin on the missing picture to clear the message.':''),notFound?'info':'success');
+  if(typeof showMessage==='function')showMessage((restored?restored+' photo'+(restored===1?'':'s')+' put back. ':'')+(notFound?'There is no copy of '+(notFound===1?'1 photo':notFound+' photos')+', so '+(notFound===1?'it':'they')+' cannot be put back. Open the place and use the dustbin on the missing picture to clear the message.':''),notFound?'info':'success');
   if(sbDetailId)sbShowPhoto(sbDetailId);
   await sbCheckMonumentPhotos();
  }catch(e){if(typeof showMessage==='function')showMessage('Repair stopped: '+(e.message||e.name)+'. Nothing was deleted.','error')}}
@@ -28540,7 +28540,7 @@ function sbMissingBannerHtml(){if(!sbMissing.length)return '';
   <p class="font-extrabold text-red-700 text-lg mb-1"><i class="fas fa-exclamation-triangle mr-1"></i>${n} monument photo${n===1?' is':'s are'} missing from this phone</p>
   <p class="text-sm text-gray-800 mb-2">${names.join(', ')}${sbMissing.length>8?' and '+(sbMissing.length-8)+' more':''}. Your visits and notes are safe.</p>
   <button type="button" onclick="sbRepairMonumentPhotos()" class="w-full py-3 rounded-xl bg-red-600 text-white font-bold shadow mb-2"><i class="fas fa-tools mr-1"></i>Repair</button>
-  <p class="text-sm text-gray-800">Repair puts them back from the copies in ${bkPlace()}/Photos. If there is no copy, open the monument and use the dustbin on the missing picture to clear this message.</p></div>`}
+  <p class="text-sm text-gray-800">Repair puts them back from the copies in ${bkPlace()}/Photos. If there is no copy, open the place and use the dustbin on the missing picture to clear this message.</p></div>`}
 /* Photo addresses are given back once their card has gone, so they do not pile up in memory. */
 const sbPhotoUrls=[];
 function sbTrackUrls(slot,urls){
@@ -28595,7 +28595,7 @@ function sbParkingListHtml(m,rows,radius){
  ${rows.slice(0,3).map((r,i)=>`<div style="padding:12px 0;${i?'border-top:2px solid #0369a1;':''}">
   <button type="button" class="block w-full text-left py-3 px-3 rounded-xl border border-sky-300" style="background:#fffdf7;" onclick="sbShowParkingOnMap(${r.lat},${r.lon})">
    <span class="block font-bold text-gray-900">${escapeHtml(r.name)}</span>
-   <span class="block text-sm text-gray-700 mt-1">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of ${m.kind==='place'?'this place':'the monument'}${r.note?' · '+escapeHtml(r.note):''}</span>
+   <span class="block text-sm text-gray-700 mt-1">${sbFmtDist(r.d)} ${sbDir(m.lat,m.lon,r.lat,r.lon)} of this place${r.note?' · '+escapeHtml(r.note):''}</span>
   </button>
   <a class="block w-full text-center mt-2 py-3 px-3 rounded-xl bg-sky-700 text-white font-bold" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}">Directions</a>
  </div>`).join('')}
