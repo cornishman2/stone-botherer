@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.3.4';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.5';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5613,7 +5613,7 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
     { page: 'Compass', target: () => document.getElementById('map-me-btn'),
       text: "This one moves the map to where you are." },
     { page: 'Compass', target: () => document.querySelector('[onclick="resetMapView(event)"]'),
-      text: "Tap this to show everything: the map fits all your plan's places, routes and journeys on the screen, and anything you have searched for. Useful when you've zoomed in and lost your bearings." },
+      text: "Tap this to show everything: the map fits all your plan's places, routes and journeys on the screen, anything you have searched for, and you too if your blue dot is showing. Useful when you've zoomed in and lost your bearings." },
     { page: 'Compass', target: () => document.getElementById('toggle-gps-btn'),
       text: "The arrow shows or hides your position, the blue dot. When it's dark, your position is shown. The map itself stays where it is." },
     { page: 'Compass', target: () => tourVisible('#lock-ctl-btn'),
@@ -5623,7 +5623,7 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
     { page: 'Compass', target: () => tourVisible('[onclick="fsCentreOnMe()"]'),
       text: "Centre on me moves the map to where you are." },
     { page: 'Compass', target: () => tourVisible('[onclick="fsFitAll()"]'),
-      text: "Show everything fits all your places and routes on the screen." },
+      text: "Show everything fits all your places and routes on the screen, and you too if your blue dot is showing." },
     { page: 'Compass', target: () => tourVisible('#fs-gps-btn'),
       text: "The arrow shows or hides your position, the blue dot, as on the normal map." },
     { page: 'Compass', target: () => tourVisible('[onclick="sbAddPlaceFromFullscreen()"]'),
@@ -6300,7 +6300,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-compass"></i> Map Page</h3>
         <p class="text-sm text-gray-700 mb-3">The main field screen: a map of the open plan's places and routes, with your GPS position as a pulsing dot. It opens on the whole plan and stays still when the GPS finds you. Drag to move the map and pinch to zoom; the buttons in the map's corner are: <i class="fas fa-expand"></i> full screen, <i class="fas fa-crosshairs"></i> go to my position, <i class="fas fa-expand-arrows-alt"></i> fit everything, <i class="fas fa-location-arrow"></i> show or hide your position, <i class="fas fa-lock"></i> <strong>lock</strong> the map, and under it <strong>Pocket lock</strong>.</p>
-        <p class="text-sm text-gray-700 mb-3">The pale blue circle round your position shows how accurate the GPS says it is — you are probably somewhere inside it. The map switches between tabs without losing your zoom and position; <i class="fas fa-expand-arrows-alt"></i> fit everything shows the open plan’s places, the routes and journeys ticked to show, and anything a search found. The map's credit (OpenFreeMap / OpenStreetMap) is the small line on the map.</p>
+        <p class="text-sm text-gray-700 mb-3">The pale blue circle round your position shows how accurate the GPS says it is — you are probably somewhere inside it. The map switches between tabs without losing your zoom and position; <i class="fas fa-expand-arrows-alt"></i> fit everything shows the open plan’s places, the routes and journeys ticked to show, anything a search found, and you if your blue dot is showing. The map's credit (OpenFreeMap / OpenStreetMap) is the small line on the map.</p>
         <p class="text-sm text-gray-700 mb-3"><strong>Lock</strong> stops touches moving or zooming the map, so it can't be knocked in a pocket or on a bike mount. Tapping a place still opens it, and a finger on the map scrolls the page. The map <strong>locks itself when you start recording a journey</strong>; tap the padlock to unlock it. <strong>Pocket lock</strong>, the button under it, locks the whole screen.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Map pictures and no signal</p>
         <p class="text-sm text-gray-700 mb-3">The map pictures come from <strong>OpenFreeMap</strong> (free, built from OpenStreetMap). They are downloaded when you view an area and kept on your phone, so areas you have already looked at still show without signal. Before a trip to somewhere with poor signal, open the map at home and look around the area at the zoom levels you will use. Your places, routes and photos never need signal.</p>
@@ -18538,7 +18538,7 @@ function buttonTipText(b) {
         [/toggleExploreFullscreen/, () => (typeof exploreFullscreen !== 'undefined' && exploreFullscreen) ? "Leave full screen." : "Full screen: hide the bars, to see more of the map."],
         [/enterMapFullscreen|^map-fs-btn$/, () => "Full screen: the map fills the whole screen."],
         [/exitMapFullscreen/, () => "Leave full screen."],
-        [/resetMapView|fsFitAll/, () => "Show everything: zoom out to fit your places and routes."],
+        [/resetMapView|fsFitAll/, () => "Show everything: your places and routes, and you if your blue dot is showing."],
         [/^toggle-gps-btn$|toggleGps|toggleUserPosition/, () => "Show or hide your position, the blue dot."],
         [/sbGoToMe|fsCentreOnMe|centreOnMe/, () => "Go to my position."],
         [/setShowMonuments/, () => "Scheduled Monuments: show or hide them. Red means they are showing."],
@@ -19355,12 +19355,20 @@ function sbEverythingBox() {
     const found = sbOnly(); if (found) found.items.forEach(x => add(x.lat, x.lon));
     return b;
 }
+/** V2.3.5: where you are, for Show everything: only while your blue dot is showing. */
+function fitMyPosition() {
+    if (!showUserPosition) return null;
+    const c = (typeof getBestLiveGpsCoordsOrNull === 'function' && getBestLiveGpsCoordsOrNull()) || smoothedUserCoords || currentUserCoords || null;
+    return c && isFinite(c.lat) && isFinite(c.lon) ? { lat: Number(c.lat), lon: Number(c.lon) } : null;
+}
 function resetMapView(event) {
     if (event && event.preventDefault) { event.preventDefault(); event.stopPropagation(); }
     if (!_mlMap || !_mlMapReady) return;
-    if (sbMasterOpen() && !sbOnly()) { sbFit(SB_ENGLAND, 9); return; }
+    const me = fitMyPosition();
+    if (sbMasterOpen() && !sbOnly()) { const E = SB_ENGLAND; sbFit(me ? { w: Math.min(E.w, me.lon), s: Math.min(E.s, me.lat), e: Math.max(E.e, me.lon), n: Math.max(E.n, me.lat) } : E, 9); return; }
     let b = sbEverythingBox();
     if (!b) { const c = smoothedUserCoords || currentUserCoords || sbNearPos(); if (!c || !isFinite(c.lat)) { showMessage('This plan has nothing on the map yet.', 'info'); return; } b = [c.lon, c.lat, c.lon, c.lat]; }
+    if (me) b = [Math.min(b[0], me.lon), Math.min(b[1], me.lat), Math.max(b[2], me.lon), Math.max(b[3], me.lat)];
     _mlSavedView = null; _mlUserInteracted = true;
     // clear of the buttons down the right, and of those along the bottom in full screen
     const full = typeof isMapFullscreen !== 'undefined' && isMapFullscreen, bar = full ? document.querySelector(sbMapCrosshair ? '#fs-controls [data-sb-fs-cross]' : '#fs-controls [data-sb-only], #fs-controls [data-sb-layer-buttons]') : null;
