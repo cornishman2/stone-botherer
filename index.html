@@ -1523,7 +1523,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.1';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -2971,6 +2971,7 @@ function renderFsControls() {
     const rec = (typeof isAnyRouteRecording === 'function') && isAnyRouteRecording();
     const journey = (typeof journeyLiveDet !== 'undefined') && !!journeyLiveDet.pts;
     const designing = (typeof plannedRouteDesign !== 'undefined') && !!plannedRouteDesign;
+    const cross = sbMapCrosshair && !designing;   // V2.2.2: Coordinates works in full screen too
     const btn = (onclick, inner, title, extra = '') => `<button type="button" onclick="${onclick}" title="${title}" ${extra}
         class="fs-ctl w-12 h-12 rounded-xl font-bold text-lg flex items-center justify-center">${inner}</button>`;
     el.innerHTML = `
@@ -2979,18 +2980,32 @@ function renderFsControls() {
         </div>
         <div style="position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:47;" class="flex flex-col gap-2">
             ${btn('exitMapFullscreen()', '<i class="fas fa-compress"></i>', 'Leave full screen')}
-            ${btn('fsCentreOnMe()', '<i class="fas fa-location-arrow"></i>', 'Centre on me')}
+            ${btn('fsCentreOnMe()', '<i class="fas fa-crosshairs"></i>', 'Go to my position')}
             ${btn('fsFitAll()', '<i class="fas fa-expand-arrows-alt"></i>', 'Show everything')}
             ${mapLockBtnHtml('', true)}
         </div>
-        <div style="position:fixed;left:8px;right:8px;bottom:calc(124px + env(safe-area-inset-bottom));z-index:47;${designing ? 'display:none;' : ''}">
+        ${cross ? `<div id="sb-fs-cross" aria-hidden="true" style="position:fixed;left:50%;top:50%;top:50dvh;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:46;">
+            <div style="position:absolute;left:21px;top:0;width:2px;height:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
+            <div style="position:absolute;top:21px;left:0;height:2px;width:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
+        </div>
+        <div data-sb-fs-cross class="fs-panel rounded-xl p-2" style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;max-width:440px;margin:0 auto;">
+            ${mapLocked ? '<p class="text-sm font-semibold text-gray-800 mb-1">The map is locked: tap the padlock to move it.</p>' : ''}
+            <div id="sb-fs-cross-readout" class="text-sm text-gray-900 mb-2"></div>
+            <div class="flex gap-2">
+                <button type="button" onclick="sbAddPlaceHereMap()" class="flex-1 h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place here</button>
+                <button type="button" onclick="sbCancelMapCrosshair()" class="flex-1 h-11 rounded-xl font-bold shadow bg-gray-200 text-gray-800 text-sm">Close</button>
+            </div>
+        </div>` : ''}
+        <div style="position:fixed;left:8px;right:8px;bottom:calc(124px + env(safe-area-inset-bottom));z-index:47;${designing || cross ? 'display:none;' : ''}">
             ${typeof sbLayerButtonsHtml === 'function' ? sbLayerButtonsHtml('map-fullscreen') : ''}
         </div>
-        <div style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;${designing ? 'display:none;' : ''}" class="flex gap-2">
+        <div style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;${designing || cross ? 'display:none;' : ''}" class="flex gap-2">
             <button type="button" onclick="sbAddPlaceFromFullscreen()" class="fs-ctl flex-1 min-w-0 h-12 px-2 rounded-xl font-extrabold text-sm"><i class="fas fa-map-pin mr-1"></i> ADD A PLACE</button>
+            <button type="button" id="sb-fs-coords-btn" onclick="sbShowCoords()" title="Coordinates" aria-label="Coordinates" class="fs-ctl ${rec || journey ? 'w-12 flex-none' : 'flex-1 min-w-0 px-2'} h-12 rounded-xl font-extrabold text-sm"><i class="fas fa-plus" style="color:#dc2626;"></i>${rec || journey ? '' : ' COORDINATES'}</button>
             ${rec ? `<button type="button" onclick="handleStopRouteClick();setTimeout(renderFsControls,300)" class="fs-ctl h-12 px-3 rounded-xl font-extrabold text-sm flex-none" style="color:#b91c1c;"><i class="fas fa-stop mr-1"></i> STOP</button>` : ''}
             ${(rec || journey) ? pocketLockBtnHtml('fs-track px-3 h-11 rounded-xl bg-gray-900 text-white font-bold whitespace-nowrap flex-none') : ''}
         </div>`;
+    if (cross) sbUpdateMapCrossReadout();
     try { syncPlannedRouteDesignToolbar(); } catch (e) {}
 }
 
@@ -5654,7 +5669,7 @@ TOURS.pocket = { title: 'Pocket lock', mins: 2, icon: 'fa-lock', steps: [
     { page: 'Settings', target: () => { const c = document.querySelector('input[onchange="setPocketBuzzOn(this.checked)"]'); return c ? c.closest('label') : null; },
       text: "Tick Buzz when the countdown starts, and the phone gives one short buzz, so you notice even when you're not looking. Journeys use the pocket lock too, set in the Journeys settings. That's the pocket lock." }
 ] };
-TOURS.explore = { title: 'Going anywhere & offline maps', mins: 2, icon: 'fa-crosshairs', steps: [
+TOURS.explore = { title: 'Going anywhere & offline maps', mins: 2, icon: 'fa-map-marked-alt', steps: [
     { text: "This tour shows how to look anywhere in the world on the Map, and how to keep maps working with no internet connection." },
     { page: 'Compass', setup: () => { sbRes = null; sbFindOpen = true; sbNear.mode = 'place'; sbFindRedraw(); }, target: () => document.querySelector('[data-sb-there]'),
       text: "Tap Search for places, choose Place name, and type a town, a street, a postcode, a grid reference or coordinates. Just go there moves the map to it, and hides nothing." },
@@ -6167,14 +6182,14 @@ function renderHelpPage() {
       <!-- FULL SCREEN, COPY, PLANNING -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-expand"></i> Full-screen map</h3>
-        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, centre on me, show everything, lock, <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when your position is showing and there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
+        <p class="text-sm text-gray-700">On the Map tab, tap the <i class="fas fa-expand"></i> button in the top-right corner of the map. The map fills the screen with a few buttons over it: leave full screen, Sunlight, go to my position, show everything, lock, Pocket lock, <strong>Coordinates</strong> (the red cross, with the details along the bottom), <strong>Add a place</strong> (leaves full screen; the crosshair starts at your GPS position when your position is showing and there is a fix) and, while a journey is recording, <strong>Stop journey</strong>. The phone's Back gesture also leaves full screen.</p>
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-copy"></i> Copying a position</h3>
         <p class="text-sm text-gray-700">Wherever a position is shown — a place card, your current GPS, the cross on the map — tap the <i class="fas fa-copy"></i> chip to copy it. The first chip copies the coordinates (e.g. <em>50.338840, -5.142500</em>) for Google Maps, What3words or most map apps. In Great Britain a second chip copies the OS grid reference. Below them, the blue <strong>Google Maps</strong> button opens that spot in Google Maps (on Android, in the Google Maps app) — handy for directions by road.</p>
       </div>
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
-        <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-crosshairs"></i> Planning ahead</h3>
+        <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-map-marked-alt"></i> Planning ahead</h3>
         <p class="text-sm text-gray-700"><strong>Just go there.</strong> On the Map, tap <strong>Search for places</strong>, choose <strong>Place name</strong>, type where you want to look, then tap <strong>Just go there</strong>. The map moves without hiding anything. It takes a town, street or postcode anywhere in the world (these need signal, apart from English towns and names saved on your phone), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em>. <i class="fas fa-crosshairs"></i> on the map brings you back to your own position.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Coordinates.</strong> Tap it under the map for a red cross. Move the map so the cross is on a spot: underneath are its coordinates, grid reference, a Google Maps button and the nearest place, with a short red warning when the cross is inside a Scheduled Monument. <strong>Add a place here</strong> saves the spot into your open plan. Tap <strong>Close</strong> when you have finished.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap it under the map, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved areas are listed there, to show or remove.</p>
@@ -19200,7 +19215,7 @@ function resetMapView(event) {
     if (!b) { const c = smoothedUserCoords || currentUserCoords || sbNearPos(); if (!c || !isFinite(c.lat)) { showMessage('This plan has nothing on the map yet.', 'info'); return; } b = [c.lon, c.lat, c.lon, c.lat]; }
     _mlSavedView = null; _mlUserInteracted = true;
     // clear of the buttons down the right, and of those along the bottom in full screen
-    const full = typeof isMapFullscreen !== 'undefined' && isMapFullscreen, bar = full ? document.querySelector('#fs-controls [data-sb-only], #fs-controls [data-sb-layer-buttons]') : null;
+    const full = typeof isMapFullscreen !== 'undefined' && isMapFullscreen, bar = full ? document.querySelector(sbMapCrosshair ? '#fs-controls [data-sb-fs-cross]' : '#fs-controls [data-sb-only], #fs-controls [data-sb-layer-buttons]') : null;
     const bottom = bar ? Math.min(window.innerHeight * 0.5, window.innerHeight - bar.getBoundingClientRect().top + 20) : 40;
     try { _mlMap.resize(); _mlMap.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 35, left: 35, right: 80, bottom }, maxZoom: 15, duration: 500 }); } catch (e) { console.warn('[fit]', e); }
 }
@@ -21819,7 +21834,7 @@ if (!openMap) {
                 </div>` : `<div class="px-4 pb-3">
                     <button type="button" id="sb-add-place-btn" onclick="sbStartAddPlaceMap()" class="w-full h-11 rounded-xl font-bold shadow bg-green-700 text-white text-sm"><i class="fas fa-map-pin mr-2"></i>Add a place</button>
                     <div class="flex gap-2 mt-2" id="sb-map-tools">
-                        <button type="button" id="sb-coords-btn" onclick="sbShowCoords()" class="flex-1 rounded-xl font-bold text-sm" style="min-height:44px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-crosshairs mr-2"></i>Coordinates</button>
+                        <button type="button" id="sb-coords-btn" onclick="sbShowCoords()" class="flex-1 rounded-xl font-bold text-sm" style="min-height:44px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-plus mr-2" style="color:#dc2626;"></i>Coordinates</button>
                         <button type="button" id="sb-offline-btn" aria-expanded="${offlineSheetOpen}" onclick="offlineToggle()" class="flex-1 rounded-xl font-bold text-sm" style="min-height:44px;border:2px solid #0369a1;${offlineSheetOpen ? 'background:#0369a1;color:#fff;' : 'background:#fff;color:#075985;'}"><i class="fas fa-download mr-2"></i>Offline maps</button>
                     </div>
                 </div>`}
@@ -25568,18 +25583,18 @@ function sbCancelMapCrosshair() {
     // the Map page so crosshair, readout and buttons leave the screen.
     sbMapCrosshair = false; sbAddPlaceCoords = null; sbMapCrosshairStart = '';
     if (qlPanelOpen === 'map-') { qlPanelOpen = ''; if (qlP === 'map-') qlP = ''; }
-    refreshCompassPanels();
+    if (isMapFullscreen) renderFsControls(); else refreshCompassPanels();
 }
 function sbUpdateMapCrossReadout() {
-    const el = document.getElementById('sb-map-cross-readout');
-    if (!el || typeof _mlMap === 'undefined' || !_mlMap || !_mlMap.getCenter) return;
-    const c = _mlMap.getCenter();
-    const html = sbExploreReadoutHtml(c.lat, c.lng, false);
-    if (el._sbWas !== html) { el._sbWas = html; el.innerHTML = html; }
+    if (typeof _mlMap === 'undefined' || !_mlMap || !_mlMap.getCenter) return;
+    const els = ['sb-map-cross-readout', 'sb-fs-cross-readout'].map(id => document.getElementById(id)).filter(Boolean); if (!els.length) return;
+    const c = _mlMap.getCenter(), html = sbExploreReadoutHtml(c.lat, c.lng, false);
+    els.forEach(el => { if (el._sbWas !== html) { el._sbWas = html; el.innerHTML = html; } });
 }
 /* V2.1: the cross, with the coordinates, grid reference, Google Maps and nearest place for the spot under it */
 function sbShowCoords() {
     offlineSheetOpen = false; sbMapCrosshair = true; sbAddPlaceCoords = null; sbMapCrosshairStart = 'look';
+    if (isMapFullscreen) { sbClosePopup(); renderFsControls(); return; }
     refreshCompassPanels(); setTimeout(sbUpdateMapCrossReadout, 60);
 }
 function sbGoToMe() {
@@ -25598,6 +25613,11 @@ function sbAddPlaceHereMap() {
     sbAddPlaceCoords = { lat: c.lat, lon: c.lng };
     _quickFormIntended = true;
     qlP = 'map-'; qlPanelOpen = 'map-';
+    if (isMapFullscreen) {   // the form is on the page: leave full screen, on the same spot
+        exitMapFullscreen(false);
+        setTimeout(() => { try { _mlUserInteracted = true; _mlMap.jumpTo({ center: [c.lng, c.lat] }); } catch (e) {} sbScrollToId('sb-add-place-panel'); }, 700);
+        return;
+    }
     refreshCompassPanels();
     sbScrollToId('sb-add-place-panel');
 }
@@ -27310,7 +27330,7 @@ function sbFindHtml(){
    <p class="text-xs text-gray-500 mt-2">Choose the kinds of place with the coloured buttons under the map.</p>
    ${sbHidden.size?`<button type="button" data-sb-unhide class="w-full py-2 mt-2 rounded-xl bg-gray-200 text-gray-800 font-bold text-sm" onclick="sbUnhideAll()">Bring back ${sbHidden.size} hidden place${sbHidden.size===1?'':'s'}</button>`:''}
    <button type="button" data-sb-go onclick="sbFindGo()" class="${big} mt-3" style="min-height:50px;font-size:17px;background:#15803d;color:#fff;"><i class="fas fa-search mr-2"></i>Search</button>
-   ${gps?'':`<button type="button" data-sb-there onclick="sbGoThere()" class="${big} mt-2" style="min-height:48px;font-size:16px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-crosshairs mr-2"></i>Just go there</button>
+   ${gps?'':`<button type="button" data-sb-there onclick="sbGoThere()" class="${big} mt-2" style="min-height:48px;font-size:16px;border:2px solid #0369a1;background:#fff;color:#075985;"><i class="fas fa-plus mr-2" style="color:#dc2626;"></i>Just go there</button>
    <p class="text-xs text-gray-500 mt-1">Moves the map without searching. Works anywhere in the world: a town, street, postcode, grid reference or coordinates.</p>${sbThereHtml()}`}
   </div></div>`}
 function sbResultsHtml(){const r=sbRes;if(!r)return '<div id="sb-results"></div>';
