@@ -1526,7 +1526,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.7';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.8';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1685,10 +1685,9 @@ let showMapFavouriteLabels   = true;
 let showMapRouteLabels  = true;
 
 // Map layers panel (Compass/Map page) expand/collapse state
-let mapLayersExpanded = true;
+let mapLayersExpanded = false;   // V2.2.8 (Laurence): rarely touched, so last on the page and closed
 let routesPanelExpanded = true;
-let journeysPanelExpanded = true; // V2.012: Journeys is its own panel, with Record a journey inside it
-let gpsInfoExpanded   = true;
+let journeysPanelExpanded = false, journeysWasRecording = false;   // V2.2.8: closed, and opened when a recording starts // V2.012: Journeys is its own panel, with Record a journey inside it
 
 // V1.63: the Show/Hide position choice is remembered. Shown by default.
 let showUserPosition = true;
@@ -5390,8 +5389,8 @@ TOURS.routes = { title: 'Routes & Journeys', mins: 3, icon: 'fa-route', steps: [
       text: "While a journey is recording, Pocket lock shows the live map and journey line, and ignores touches so nothing gets pressed in your pocket. It can come on by itself, after a ten-second countdown you can cancel." },
     { page: 'Compass', setup: () => { journeysPanelExpanded = true; expandedRouteCardIds.add('r:__tr1'); }, target: () => { const b = document.querySelector('[onclick="tidyRoute(\'__tr1\')"]'); return b ? (b.closest('.border-b') || b.parentElement.parentElement) : null; },
       text: "Routes and journeys have separate panels on the Map screen. Tidy removes any jumps afterwards and shows the gaps as dashed lines. Undo tidy puts it back as it was." },
-    { page: 'Compass', target: () => document.getElementById('map-layers-details'),
-      text: "Map layers lets you show or hide routes, journeys, places and their labels." },
+    { page: 'Compass', setup: () => { mapLayersExpanded = true; refreshCompassPanels(); }, target: () => document.getElementById('map-layers-details'),
+      text: "Map Layers, at the bottom of the Map page, lets you show or hide routes, journeys, places and their labels." },
     { page: 'Settings', target: () => TOUR_H('h3', /^\s*Journeys\s*$/),
       text: "Journeys are recorded by themselves whenever you travel with Daze Out open: walks, runs, bike rides, car and train trips, and flights. They are drawn in purple unless you pick another colour. Their settings are here in More, then Settings, as in Detekta." },
     { page: 'Settings', target: () => TOUR_H('h3', /^\s*Journeys\s*$/),
@@ -5616,8 +5615,8 @@ TOURS.mapbtns = { title: 'The map buttons', mins: 3, icon: 'fa-map-marked-alt', 
       text: "The arrow shows or hides your position, the blue dot, as on the normal map." },
     { page: 'Compass', target: () => tourVisible('[onclick="sbAddPlaceFromFullscreen()"]'),
       text: "Add a place leaves full screen and puts the crosshair on the Map, starting at your GPS position when your position is showing and there is a fix. Drag the map to adjust it, then tap Add a place here." },
-    { page: 'Compass', setup: () => { try { if (isMapFullscreen) exitMapFullscreen(); } catch (e) {} }, target: () => document.getElementById('map-layers-details'),
-      text: "Back on the normal screen, Map Layers lets you choose what the map shows: routes, journeys, places, favourites and their labels. Turn things off when the map gets busy. That's the map buttons." }
+    { page: 'Compass', setup: () => { try { if (isMapFullscreen) exitMapFullscreen(); } catch (e) {} mapLayersExpanded = true; refreshCompassPanels(); }, target: () => document.getElementById('map-layers-details'),
+      text: "Back on the normal screen, Map Layers, at the bottom of the page, lets you choose what the map shows: routes, journeys, places, favourites and their labels. Turn things off when the map gets busy. That's the map buttons." }
 ] };
 TOURS.navigate = { title: 'Getting there', mins: 2, icon: 'fa-location-arrow', steps: [
     { text: "This tour shows how to get to a castle, monument or trig point." },
@@ -5770,7 +5769,7 @@ function tourStart(id, auto, queue) {
     tourAddPracticeJourneys();
     tourState = { id, i: 0, auto: !!auto, queue: queue || [], prevOpenId: prevOpen ? prevOpen.id : null, timer: 0, prevPage: currentPage, prevExpanded: new Set(expandedMapIds),
         sb: { cats: Object.assign({}, sbCats), res: sbRes, findOpen: sbFindOpen, contain: sbContain, near: Object.assign({}, sbNear), search: sbSearch, checks: Object.assign({}, sbChecks), sort: sbSort, area: sbMapArea, expanded: [...sbExpanded], tripsOpen: tripsPanelExpanded },
-        ui: { mapRoutingExpanded, mapPlanRouteExpanded, routesPanelExpanded, journeysPanelExpanded, quickLogMin, placesFilterExpanded, expandedPlaceIds: new Set(expandedPlaceIds) } };
+        ui: { mapRoutingExpanded, mapPlanRouteExpanded, routesPanelExpanded, journeysPanelExpanded, mapLayersExpanded, quickLogMin, placesFilterExpanded, expandedPlaceIds: new Set(expandedPlaceIds) } };
     offlineSheetOpen = false; sbRes = null; sbFindOpen = false; sbCloseDetail(); sbSelKey = ''; sbFindRedraw();
     expandedMapIds.delete('__tour'); expandedMapIds.add('__seen___tour');
     render();
@@ -5788,7 +5787,7 @@ function tourEnd(finished) {
         sbExpanded.clear(); st.sb.expanded.forEach(x => sbExpanded.add(x)); try { sbMarkerSig.delete(_mlMap) } catch (e) {} }
     if (st.prevOpenId) { const m = maps.find(x => x.id === st.prevOpenId); if (m) m.status = 'Open'; }
     expandedMapIds = st.prevExpanded || expandedMapIds;
-    if (st.ui) { mapRoutingExpanded = st.ui.mapRoutingExpanded; mapPlanRouteExpanded = st.ui.mapPlanRouteExpanded; routesPanelExpanded = st.ui.routesPanelExpanded; journeysPanelExpanded = st.ui.journeysPanelExpanded; quickLogMin = st.ui.quickLogMin; placesFilterExpanded = st.ui.placesFilterExpanded; expandedPlaceIds = st.ui.expandedPlaceIds; }
+    if (st.ui) { mapRoutingExpanded = st.ui.mapRoutingExpanded; mapPlanRouteExpanded = st.ui.mapPlanRouteExpanded; routesPanelExpanded = st.ui.routesPanelExpanded; journeysPanelExpanded = st.ui.journeysPanelExpanded; mapLayersExpanded = st.ui.mapLayersExpanded; quickLogMin = st.ui.quickLogMin; placesFilterExpanded = st.ui.placesFilterExpanded; expandedPlaceIds = st.ui.expandedPlaceIds; }
     offlineSheetOpen = false; if (currentPage === 'Compass') refreshCompassPanels();
     const el = document.getElementById('tour-layer'); if (el) el.remove();
     window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true);
@@ -6094,6 +6093,56 @@ function renderContactPage() {
     </div>`;
 }
 
+/* V2.2.8 (Laurence): Current GPS, moved here from the foot of the Map page. Only the numbers: showing or hiding the blue dot
+   is the arrow on the map. It looks for your position while it is open, and follows it. */
+function gpsPageBodyHtml() {
+    return `    ${(() => {
+      const c = getBestLiveGpsCoordsOrNull() || lastKnownMapCoords;
+      const acc = (typeof currentUserAccuracy === 'number' && isFinite(currentUserAccuracy)) ? currentUserAccuracy : 0;
+      const accClass = acc <= 5 ? 'text-green-600' : acc <= 15 ? 'text-amber-600' : 'text-red-600';
+      if (!c) return (
+        '<div class="flex items-center gap-2 text-gray-500 text-sm mb-3">' +
+        '<i class="fas fa-satellite-dish text-gray-400 mr-1"></i>' +
+        '<span>No GPS fix yet</span>' +
+        '</div>' + (gpsStillNoFix() ? '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-300 rounded-lg p-2 mb-3">' + GPS_NO_FIX_HELP + '</p>' : '')
+      );
+      const accBadge = showUserPosition
+        ? '<span class="' + accClass + ' font-medium">±' + acc.toFixed(1) + 'm</span>'
+        : '<span class="text-gray-500 italic">last known</span>';
+      return (
+        '<div class="mb-1">' +
+        renderCopyCoordsHtml(c.lat, c.lon) +
+        '</div>' +
+        '<div class="text-xs text-gray-500 mb-3"><i class="fas fa-satellite-dish ' + accClass + ' mr-1"></i>Accuracy: ' + accBadge + '</div>'
+      );
+    })()}`;
+}
+let gpsPageTimer = null, gpsPageWas = '';
+function gpsPageStart() {
+    if (gpsPageTimer) return;
+    gpsPageWas = '';
+    try { if (liveMapWatchId === null) startLiveMapLocationWatch(); } catch (e) { console.warn('[gps page]', e); }
+    gpsPageTimer = setInterval(() => {
+        const el = document.getElementById('gps-page-now');
+        if (currentPage !== 'GPS' || !el) { clearInterval(gpsPageTimer); gpsPageTimer = null;
+            try { if (!needsGpsNow()) stopLiveMapLocationWatch(); } catch (e) {} return; }
+        const h = gpsPageBodyHtml(); if (h !== gpsPageWas) { gpsPageWas = h; el.innerHTML = h; }
+    }, 1000);
+}
+function renderGpsPage() {
+    setTimeout(gpsPageStart, 0);
+    return `
+    <div class="p-4 space-y-3 pb-24">
+        <h2 class="text-3xl font-bold text-primary mb-2">Current GPS</h2>
+        <div class="bg-white rounded-xl shadow border border-gray-100 p-4" id="gps-page-now">${gpsPageBodyHtml()}</div>
+        <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
+            <h3 class="text-xl font-semibold text-gray-700">GPS details</h3>
+            <p class="text-sm text-gray-600 mt-1">What the phone has said about your position, newest first. Useful if GPS isn't working: send a screenshot to support.</p>
+        <pre id="gps-diary" style="white-space:pre-wrap;font-size:11px;line-height:1.35;background:#f3f4f6;border:1px solid #d1d5db;border-radius:8px;padding:8px;margin-top:4px;max-height:16rem;overflow:auto;">${(window.gpsDiary || []).slice(0, 15).join('\n') || '(nothing yet)'}</pre>
+        </div>
+    </div>`;
+}
+
 function renderMorePage() {
     const item = (page, icon, title, sub, colour) => `
         <button type="button" onclick="currentPage='${page}';render();window.scrollTo(0,0);"
@@ -6115,6 +6164,7 @@ function renderMorePage() {
         ${item('Settings', 'fa-cog', 'Settings', 'Colours, profile, journeys, pocket lock, following, backups, photos, about', 'bg-slate-600')}
         ${item('Export', 'fa-file-export', 'Export &amp; Import', 'Backups, sharing, GPX, reports', 'bg-emerald-600')}
         ${item('Help', 'fa-question-circle', 'Help', 'How to use Daze Out', 'bg-sky-600')}
+        ${item('GPS', 'fa-satellite-dish', 'Current GPS', 'Where you are, how accurate it is, and GPS details', 'bg-teal-600')}
         ${item('Contact', 'fa-envelope', 'Contact us', 'Problem, idea or question — write to us', 'bg-indigo-600')}
         <!-- V1.946: the other apps in the family -->
         <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide pt-3 px-1">Our other apps</h3>
@@ -6305,6 +6355,7 @@ function renderHelpPage() {
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-draw-polygon"></i> Routes and places to visit</h3>
         <div class="text-sm text-gray-700 space-y-2">
           <p><strong>Plan to visit.</strong> Open a place and use <strong>Plan to visit</strong>. Add it to a new route, or to one you already have: it becomes the next stop. A place can be on more than one route, and <strong>Take off</strong> removes it from one. Choose <strong>Want to visit</strong> (a star) if you do not know when yet, or <strong>Not planned</strong> to remove the mark. A place taken off its last route becomes Want to visit.</p>
+          <p>Under the map come Routes, Journeys and Map Layers. Tap a heading to open or close it. Your GPS coordinates, their accuracy and GPS details are in More, under <strong>Current GPS</strong>.</p>
           <p><strong>Want to visit</strong>, above Routes on the Map page, lists the starred places that are not on a route yet.</p>
           <p><strong>On the map</strong> the start shows <strong>S</strong>, the end <strong>E</strong>, and the stops in between are numbered in order, with an arrowhead on each line to show which way to go. Untick a route under Routes to hide it.</p>
           <p><strong>Plan a route</strong>, under Routes, is another way to make one: tap Design planned route, then tap your places in order. Tap the start again to return to it. A start or end tapped on bare map is saved as a place, such as <em>Start of Route 2</em>; it goes with the route unless you have renamed it or added notes or photos.</p>
@@ -11798,6 +11849,9 @@ switch (currentPage) {
     case 'Help':
         contentHtml = renderHelpPage();
         break;
+    case 'GPS':
+        contentHtml = renderGpsPage();
+        break;
     case 'Contact':
         contentHtml = renderContactPage();
         break;
@@ -11812,7 +11866,7 @@ switch (currentPage) {
         contentHtml = `<div class="p-4 text-center">Page Not Found</div>`;
 }
             // Sub-pages reached from More get a "back to More" bar
-            if (['Settings', 'Export', 'Help', 'Contact', 'Tours'].includes(currentPage)) {
+            if (['Settings', 'Export', 'Help', 'GPS', 'Contact', 'Tours'].includes(currentPage)) {
                 contentHtml = `
                     <div class="px-4 pt-3">
                         <button type="button" onclick="currentPage='More';render();"
@@ -15704,11 +15758,6 @@ function toggleMapPanel(panel) {
             if (header) header.classList.toggle('border-gray-100', mapLayersExpanded);
             if (body) body.style.display = mapLayersExpanded ? '' : 'none';
         }
-        return;
-    }
-    if (panel === 'gps') {
-        gpsInfoExpanded = !gpsInfoExpanded;
-        fullRerenderCompass();
         return;
     }
     if (panel === 'trips')    { tripsPanelExpanded = !tripsPanelExpanded; }
@@ -21296,6 +21345,7 @@ function altitudeCardHtml(points, color) {
 }
 
 function renderRoutesPanel(openMap) {
+    const recNow = isAnyRouteRecording(); if (recNow && !journeysWasRecording) journeysPanelExpanded = true; journeysWasRecording = recNow;
     if (!openMap) return '';
     if (openMap.master) return sbMasterPanelHtml();
 
@@ -21893,6 +21943,9 @@ if (!openMap) {
 
             ${sbResultsHtml()}
 
+            <!-- Routes and Journeys panels (V2.012: separate, creation control in each) -->
+            ${renderRoutesPanel(openMap)}
+
 <!-- Map Layers -->
 <div id="map-layers-details" class="bg-white rounded-xl shadow-sm border border-gray-200 mb-3 overflow-hidden">
   <div class="px-4 py-3 ${mapLayersExpanded ? 'border-b border-gray-100' : ''} flex items-center justify-between cursor-pointer select-none"
@@ -21944,59 +21997,7 @@ if (!openMap) {
   </div>
 </div>
 
-
-            <!-- Routes and Journeys panels (V2.012: separate, creation control in each) -->
-            ${renderRoutesPanel(openMap)}
-
             <!-- V2.015: no separate elevation panel; altitude lives in the expanded card. -->
-
-            <!-- Current GPS: demoted to the bottom of the Map screen (V2.013) -->
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-3 overflow-hidden">
-  <div class="px-4 py-3 ${gpsInfoExpanded ? 'border-b border-gray-100' : ''} flex items-center justify-between cursor-pointer select-none"
-       onclick="toggleMapPanel('gps')">
-    <h3 class="text-xl font-semibold text-gray-700 flex items-center">
-      <i class="fas fa-satellite-dish mr-2"></i> Current GPS
-    </h3>
-    <div class="flex items-center gap-2 flex-shrink-0">
-      <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${showUserPosition ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">
-        ${showUserPosition ? 'Showing' : 'Hidden'}
-      </span>
-      <i class="fas ${gpsInfoExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-gray-400"></i>
-    </div>
-  </div>
-  ${gpsInfoExpanded ? `
-  <div class="px-4 py-3">
-    ${(() => {
-      const c = getBestLiveGpsCoordsOrNull() || lastKnownMapCoords;
-      const acc = (typeof currentUserAccuracy === 'number' && isFinite(currentUserAccuracy)) ? currentUserAccuracy : 0;
-      const accClass = acc <= 5 ? 'text-green-600' : acc <= 15 ? 'text-amber-600' : 'text-red-600';
-      if (!c) return (
-        '<div class="flex items-center gap-2 text-gray-500 text-sm mb-3">' +
-        '<i class="fas fa-satellite-dish text-gray-400 mr-1"></i>' +
-        '<span>No GPS fix yet</span>' +
-        '</div>' + (gpsStillNoFix() ? '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-300 rounded-lg p-2 mb-3">' + GPS_NO_FIX_HELP + '</p>' : '')
-      );
-      const accBadge = showUserPosition
-        ? '<span class="' + accClass + ' font-medium">±' + acc.toFixed(1) + 'm</span>'
-        : '<span class="text-gray-500 italic">last known</span>';
-      return (
-        '<div class="mb-1">' +
-        renderCopyCoordsHtml(c.lat, c.lon) +
-        '</div>' +
-        '<div class="text-xs text-gray-500 mb-3"><i class="fas fa-satellite-dish ' + accClass + ' mr-1"></i>Accuracy: ' + accBadge + '</div>'
-      );
-    })()}
-    <button type="button"
-            onclick="sbToggleUserPosition()"
-            class="w-full py-2 rounded-lg text-sm font-semibold transition duration-150 ${showUserPosition ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-green-600 text-white hover:bg-green-700'}">
-      <i class="fas ${showUserPosition ? 'fa-eye-slash' : 'fa-eye'} mr-2"></i>
-      ${showUserPosition ? 'Hide my position' : 'Show my position'}
-    </button>
-    <button type="button" onclick="window.gpsDiaryOpen=!window.gpsDiaryOpen;(typeof fullRerenderCompass==='function'?fullRerenderCompass():render())" class="mt-3 text-xs text-gray-600 underline">${window.gpsDiaryOpen ? 'Hide GPS details' : 'GPS details'}</button>
-    ${window.gpsDiaryOpen ? `<p class="text-xs text-gray-500 mt-1">What the phone has said about your position, newest first. Useful if GPS isn't working: send a screenshot to support.</p>
-    <pre id="gps-diary" style="white-space:pre-wrap;font-size:11px;line-height:1.35;background:#f3f4f6;border:1px solid #d1d5db;border-radius:8px;padding:8px;margin-top:4px;max-height:16rem;overflow:auto;">${(window.gpsDiary || []).slice(0, 15).join('\n') || '(nothing yet)'}</pre>` : ''}
-  </div>` : ''}
-</div>
 
 
         </div>
@@ -28242,10 +28243,6 @@ function sbHomeHeaderHtml(){const total=sbVisitCount();
  return `<div class="px-4 pt-4"><p class="text-base font-bold text-gray-600" id="sb-total"><span class="text-2xl font-extrabold text-gray-900">${total}</span> ${SB().doneWord} of ${sbLoaded?sbList.length.toLocaleString('en-GB'):'…'}</p></div>`}
 /* Opening a map centres the Map tab on its places, once per open. */
 let sbCentredForMapId=null;
-function sbToggleUserPosition(){
- showUserPosition=!showUserPosition;sbSaveShowPosition();
- if(typeof rerenderCompassIfActive==='function')rerenderCompassIfActive();
- if(isMapFullscreen)renderFsControls()}
 /* another plan opened while the map is on the screen: show that one, once */
 function sbCentreOpenMap(){if(currentPage!=='Compass'||!_mlMap||!_mlMapReady)return;
  const open=sbOpenPlan(),id=open?String(open.id):null;if(sbCentredForMapId===id)return;sbCentredForMapId=id;
