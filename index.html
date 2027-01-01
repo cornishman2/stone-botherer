@@ -298,6 +298,9 @@ return maplibregl$1;
   #places-list { background: #f5efe3; border-radius: 16px; padding: 10px; }
   #places-list .place-card { background: #fff; border: 1px solid #e7dcc8; border-left: 6px solid var(--pc, #15803d); border-radius: 14px;
                              box-shadow: 0 2px 6px rgba(80, 60, 20, 0.12); }
+  #places-list .place-card.sb-in-plan { background: #fde7a3; border-color: #e0b04a; border-left-color: var(--pc, #15803d); }   /* V1.99.22 (Laurence): in the open plan; amber as on the map */
+  #places-list .place-card.sb-in-plan .text-gray-600 { color: #374151; }
+  #places-list .place-card.sb-in-plan .text-gray-400 { color: #6b7280; }
   #places-list .place-card .pc-body { border-top: 1px solid #efe6d6; }
   #places-list .pc-outline { background: #fff; color: rgb(var(--color-primary)); border: 2px solid rgb(var(--color-primary)); }
   #places-list .pc-outline:active { background: rgb(var(--color-primary) / 0.08); }
@@ -449,12 +452,14 @@ return maplibregl$1;
      can be on at once. Whole labels, never squeezed: two to a row. */
   /* V1.47 (Laurence): smaller, icon only; long press shows the text.
      Same compact row under Map/Explore and on both full-screen maps. */
-  .sb-layer-btn { position:relative; width:46px; height:46px; min-height:46px; padding:0; border-radius:13px;
+  /* V1.99.22 (Laurence): two rows of four, bigger icons */
+  .sb-layer-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; width:100%; max-width:440px; margin:0 auto; box-sizing:border-box; }
+  .sb-layer-btn { position:relative; width:100%; height:52px; min-height:52px; padding:0; border-radius:13px;
       border:2px solid var(--sb-col,#6b7280); background:var(--sb-tint,#f3f4f6); color:#111827;
-      display:flex; align-items:center; justify-content:center; flex:0 1 46px; min-width:0;
+      display:flex; align-items:center; justify-content:center; min-width:0;
       touch-action:manipulation; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
       box-shadow:0 2px 6px rgba(0,0,0,0.18); }
-  .sb-layer-btn svg { width:27px; height:27px; flex:0 0 auto; color:var(--sb-col,#374151); pointer-events:none; }
+  .sb-layer-btn svg { width:36px; height:36px; flex:0 0 auto; color:var(--sb-col,#374151); pointer-events:none; }
   .sb-layer-tick { position:absolute; top:-6px; right:-6px; width:18px; height:18px; border-radius:50%;
       background:#fff; color:var(--sb-col,#14532d); border:2px solid var(--sb-col,#14532d);
       font-size:12px; font-weight:900; line-height:14px; text-align:center; pointer-events:none; }
@@ -462,7 +467,10 @@ return maplibregl$1;
       background:#111827; color:#fff; font-size:15px; font-weight:700; line-height:1.2;
       padding:7px 11px; border-radius:9px; white-space:nowrap; z-index:80; pointer-events:none;
       box-shadow:0 3px 10px rgba(0,0,0,0.35); }
+  .sb-layer-btn:nth-child(4n+1) .sb-layer-tip { left:0; transform:none; }   /* names stay on the screen at the edges */
+  .sb-layer-btn:nth-child(4n) .sb-layer-tip { left:auto; right:0; transform:none; }
   .sb-layer-btn.sb-show-tip .sb-layer-tip { display:block; }
+  .sb-layer-btn.sb-show-tip { z-index:5; }
   html.hc .sb-layer-tip { background:#000 !important; color:#fff !important; border:2px solid #fff !important; }
   .sb-layer-btn.sb-layer-on { background:var(--sb-col,#14532d); color:#fff; border-color:var(--sb-col,#14532d); }
   .sb-layer-btn.sb-layer-on svg { color:#fff; }
@@ -1519,7 +1527,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.99.21';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.22';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5378,7 +5386,7 @@ function renderExplorePage() {
                 <button type="button" onclick="exploreResults=[];render()" class="w-full px-3 py-2 text-sm font-semibold text-gray-700">Close list</button>
             </div>` : ''}
         </div>
-        <div style="position:absolute;right:8px;top:45%;transform:translateY(-50%);z-index:5;" class="flex flex-col gap-2">
+        <div style="position:absolute;right:8px;top:calc(60px + env(safe-area-inset-top));z-index:5;" class="flex flex-col gap-2">
             <button type="button" onclick="toggleExploreFullscreen()" title="${exploreFullscreen ? 'Leave full screen' : 'Full screen'}" class="fs-ctl w-12 h-12 rounded-xl flex items-center justify-center ${exploreFullscreen ? 'fs-ctl-on' : ''}"><i class="fas ${exploreFullscreen ? 'fa-compress' : 'fa-expand'}"></i></button>
             <button type="button" onclick="exploreGoToMe()" title="Go to my position" class="fs-ctl w-12 h-12 rounded-xl flex items-center justify-center"><i class="fas fa-location-arrow"></i></button>
             ${mapLockBtnHtml('', true)}
@@ -5694,9 +5702,9 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { page: 'Home', target: () => document.querySelector('[onclick="sbOpenMaster()"]'),
       text: "This is Home, where your plans are. A plan holds one trip or day out. The Master plan shows all your plans on one map." },
     { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons]'),
-      text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, and Trig Points. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
+      text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, Trig Points, Attractions, Nature and Country Parks, and Beaches. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
     { page: 'Places', target: () => document.getElementById('places-list'),
-      text: "Places finds what is near you, nearest first. Choose Place name to look around a town instead, and choose how many miles. The top of the page counts the places you have visited or bagged." },
+      text: "Places finds what is near you, nearest first. Choose Place name to look around a town instead, and choose how many miles. Places in your open plan have an amber background. The top of the page counts the places you have visited or bagged." },
     { page: 'Places', target: () => tourTabButton('More'),
       text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals, trig bagging, attractions, nature and country parks, and beaches. Enjoy your days out!" }
 ] };
@@ -6357,7 +6365,7 @@ function renderHelpPage() {
         <div class="space-y-1 text-sm text-gray-700">
           <div><i class="fas fa-home text-primary mr-2"></i><strong>Home</strong> — create, open and manage your plans</div>
           <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — live field view, journey recording, adding your own places</div>
-          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — search for monuments, castles, attractions, trig points and your own places, near you or near a town</div>
+          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — search for monuments, castles, attractions, trig points and your own places, near you or near a town. Places in the open plan have an amber background</div>
           <div><i class="fas fa-binoculars text-primary mr-2"></i><strong>Explore</strong> — search anywhere and plan places to visit</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
         </div>
@@ -22067,7 +22075,7 @@ if (!openMap) {
                         <div style="position:absolute;top:21px;left:0;height:2px;width:44px;background:#dc2626;box-shadow:0 0 0 1px #fff;"></div>
                     </div>` : ''}
                 </div>` : ''}
-                ${mapCanvasExpanded ? `<div class="px-4 pt-3 pb-1">${sbLayerButtonsHtml('map')}</div>` : ''}
+                ${mapCanvasExpanded ? `<div class="px-4 pt-3 pb-3">${sbLayerButtonsHtml('map')}</div>` : ''}
                 ${sbMapCrosshair ? `<div class="px-4 pb-3" id="sb-map-cross-panel">
                     <p class="text-sm font-semibold text-gray-800 mb-1">${sbMapCrosshairStart === 'gps' ? 'The crosshair starts at your GPS position. Drag the map to adjust it, then tap Add a place here.' : (sbMapCrosshairStart === 'hidden' ? 'Your position is hidden, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.' : 'No GPS fix yet, so the crosshair is at the centre of the current map. Drag the map so the crosshair is on the place.')}</p>
                     <div id="sb-map-cross-readout" class="text-sm text-gray-900 mb-2">—</div>
@@ -27031,7 +27039,7 @@ function sbLayerBtnInner(k,label,on){
 function sbCatIconSvg(k){
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SB_CAT_ICONS[k]||'')+'</svg>'}
 function sbLayerButtonsHtml(where){
- return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers. Tap to turn a layer on or off. Long press for its name." style="display:flex;gap:5px;justify-content:center;width:100%;box-sizing:border-box">'
+ return '<div data-sb-layer-buttons="'+where+'" role="group" aria-label="Map layers. Tap to turn a layer on or off. Long press for its name." class="sb-layer-grid">'
  +SB_CATS.map(([k,label])=>'<button type="button" data-sb-cat-btn="'+k+'" aria-pressed="'+(!!sbCats[k])+'" aria-label="'+escapeHtml(label)+'" title="'+escapeHtml(label)+'" '
   +'onpointerdown="sbLayerPressStart(this,event)" onpointerup="sbLayerPressEnd(this)" onpointercancel="sbLayerPressEnd(this)" onpointerleave="sbLayerPressEnd(this)" oncontextmenu="return false" '
   +'onclick="sbCatButtonClick(this,\''+k+'\')" class="sb-layer-btn sb-layer-'+k+(sbCats[k]?' sb-layer-on':'')+'">'
@@ -27318,19 +27326,23 @@ function sbSaveMonumentNotes(id,el){const v=sbVisits();id=sbRec(v,id);const entr
 /* V1.99.5: "Trip 1" or "Want to visit" in words; the plan is named only if it is not the open one */
 function sbTripWords(list){const n=[...new Set(list)].filter(x=>x>0).sort((a,b)=>a-b);return n.length?(n.length>1?'Trips ':'Trip ')+n.join(' and '):'Want to visit'}
 function sbTripLine(id){const open=sbOpenPlan();return sbIntendedPlans(id).map(p=>escapeHtml(sbTripWords((p.targets||[]).filter(t=>sbIsIntended(t)&&String(t.monumentId)===String(id)).flatMap(sbTripsOf))+(open&&String(open.id)===String(p.id)?'':' ('+(p.name||'Unnamed plan')+')'))).join(', ')}
+/* V1.99.22: is it in the open plan? With the Master plan open, in any plan, as on the map. */
+function sbInOpenPlan(planId){const o=sbOpenPlan();return !!o&&(o.master?String(planId)!==SB_MASTER:String(planId)===String(o.id))}
+/* a place in two lists has one card, so either entry being planned counts */
+function sbPlannedEntry(m){return [m].concat(m.dups||[]).find(x=>sbIntendedPlans(x.id).some(p=>sbInOpenPlan(p.id)))||null}
 const SB_HEART='<span class="text-red-500" style="font-size:20px;line-height:1;" title="Favourite" aria-label="Favourite">♥</span>';
 function sbFarLine(d,pos,m){return pos.from&&d<20?'':sbFmtDist(d)+' '+sbDir(pos.lat,pos.lon,m.lat,m.lon)+(pos.from?' of '+escapeHtml(pos.from):'')}
 function sbHeadLines(lines){return lines.filter(Boolean).map(x=>'<p class="text-sm text-gray-600" data-sb-line style="line-height:1.4;">'+x+'</p>').join('')}
 function sbCard(m,pos){const v=sbVisits()[m.id];const fav=!!sbFavs()[m.id];const d=pos?sbDist(pos.lat,pos.lon,m.lat,m.lon):null;
- const expanded=sbExpanded.has(m.id);const pc=(v&&v.date)?'#15803d':'#7c3aed';
+ const expanded=sbExpanded.has(m.id);const pc=(v&&v.date)?'#15803d':'#7c3aed';const planned=sbPlannedEntry(m);
  const statusClass=(v&&v.date)?'bg-gray-800 text-white':'bg-green-100 text-green-800';
  const statusIcon=(v&&v.date)?'<i class="fas fa-check mr-1"></i>':'';
- return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${m.id}">
+ return `<div class="place-card overflow-hidden${planned?' sb-in-plan':''}" style="--pc:${pc};" data-sb-card-id="${m.id}">
   <div class="p-4 cursor-pointer select-none" style="position:relative;" onclick="sbToggleCard('${m.id}')">
    <div>
     <div>
      <h3 class="text-lg font-bold text-gray-800" style="overflow-wrap:anywhere;line-height:1.25;margin-bottom:2px;padding-right:32px;${expanded?'':'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;'}"><span>${escapeHtml(sbShort(m.name))}</span></h3>
-     ${sbHeadLines([escapeHtml(sbCatLabel(m)),typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'',d!=null?sbFarLine(d,pos,m):'',sbTripLine(m.id)])}
+     ${sbHeadLines([escapeHtml(sbCatLabel(m)),typeof latLonToGridRef==='function'?escapeHtml(latLonToGridRef(m.lat,m.lon,8)):'',d!=null?sbFarLine(d,pos,m):'',sbTripLine((planned||m).id)])}
      <div class="flex items-center gap-3" style="margin-top:6px;"><span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusIcon}<span>${(v&&v.date)?sbDoneCap(m):'Not '+sbDoneWord(m)}</span></span>${!expanded&&v&&v.photo?`<img src="" data-sb-photo="${(Array.isArray(v.photos)&&v.photos[0])||m.id}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200" alt="photo">`:''}${fav?SB_HEART:''}<span style="margin-left:auto;background-color:var(--pc);" class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white"><i class="fas ${m.cat==='castle'?'fa-chess-rook':(m.cat==='abbey'||m.cat==='cathedral')?'fa-church':m.cat==='trig'?'fa-caret-up':m.cat==='nature'?'fa-tree':m.cat==='beach'?'fa-umbrella-beach':m.cat==='attraction'?'fa-ticket':'fa-landmark'} text-lg"></i></span></div>
     </div>
    </div>
@@ -27389,7 +27401,7 @@ function sbUserPlaceCard(u,pos){
  const d=pos?sbDist(pos.lat,pos.lon,u.lat,u.lon):null;
  const visited=u.status==='Visited';
  const pc=getPlaceTypeColour(u.type);
- return `<div class="place-card overflow-hidden" style="--pc:${pc};" data-sb-card-id="${escapeHtml(u.id)}">
+ return `<div class="place-card overflow-hidden${sbInOpenPlan(u.planId)?' sb-in-plan':''}" style="--pc:${pc};" data-sb-card-id="${escapeHtml(u.id)}">
   <div class="p-4 cursor-pointer select-none" style="position:relative;" onclick="sbToggleUserCard('${escapeHtml(u.id)}')">
    <div>
     <div>
