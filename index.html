@@ -300,6 +300,7 @@ return maplibregl$1;
                              box-shadow: 0 2px 6px rgba(80, 60, 20, 0.12); }
   #places-list:not(:has(.place-card:not([data-sb-hidden-by-detail]))):not(:has([data-sb-none])) { display: none; }   /* V2.0.1: its only card is open under the map */
   /* V2.2.5 (Laurence): the nearest place is text you can tap, so no black box round it in Sunlight mode */
+  html.hc .fs-panel button { border: 2px solid #000 !important; box-shadow: none !important; }
   html.hc [data-sb-near-lines] button { border: 0 !important; box-shadow: none !important; }
   body.sb-designing #sb-map-tools, body.sb-designing #sb-offline { display: none; }
   #places-list .place-card.sb-selected { outline: 4px solid #ff1493; outline-offset: 1px; }   /* V2.0.2: matches the ring on the map */
@@ -1525,7 +1526,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.5';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.6';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5676,7 +5677,7 @@ TOURS.explore = { title: 'Going anywhere & offline maps', mins: 2, icon: 'fa-map
     { page: 'Compass', setup: () => { sbRes = null; sbFindOpen = true; sbNear.mode = 'place'; sbFindRedraw(); }, target: () => document.querySelector('[data-sb-there]'),
       text: "Tap Search for places, choose Place name, and type a town, a street, a postcode, a grid reference or coordinates. Just go there moves the map to it, and hides nothing." },
     { page: 'Compass', setup: () => { sbFindOpen = false; sbFindRedraw(); }, target: () => document.getElementById('sb-coords-btn'),
-      text: "Coordinates puts a red cross on the map. Drag the map to move it. Underneath are the coordinates and grid reference, which you can copy, a Google Maps button and the nearest place. You can add a place of your own there too." },
+      text: "Coordinates puts a red cross on the map. Drag the map to move it. Underneath are the coordinates and grid reference, which you can copy, a Google Maps button and the nearest place, yours included. You can add a place of your own there too." },
     { page: 'Compass', target: () => document.getElementById('map-me-btn'),
       text: "This button brings the map back to where you are." },
     { page: 'Compass', target: () => document.getElementById('sb-offline-btn'),
@@ -6193,7 +6194,7 @@ function renderHelpPage() {
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-map-marked-alt"></i> Planning ahead</h3>
         <p class="text-sm text-gray-700"><strong>Just go there.</strong> On the Map, tap <strong>Search for places</strong>, choose <strong>Place name</strong>, type where you want to look, then tap <strong>Just go there</strong>. The map moves without hiding anything. It takes a town, street or postcode anywhere in the world (these need signal, apart from English towns and names saved on your phone), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em>. <i class="fas fa-crosshairs"></i> on the map brings you back to your own position.</p>
-        <p class="text-sm text-gray-700 mt-2"><strong>Coordinates.</strong> Tap it under the map for a red cross. Move the map so the cross is on a spot: underneath are its coordinates, grid reference, a Google Maps button and the nearest place, with a short red warning when the cross is inside a Scheduled Monument. <strong>Add a place here</strong> saves the spot into your open plan. Tap <strong>Close</strong> when you have finished.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>Coordinates.</strong> Tap it under the map for a red cross. Move the map so the cross is on a spot: underneath are its coordinates, grid reference, a Google Maps button and the nearest place (your own places count too), with a short red warning when the cross is inside a Scheduled Monument. <strong>Add a place here</strong> saves the spot into your open plan. Tap <strong>Close</strong> when you have finished.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap it under the map, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved areas are listed there, to show or remove.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. On the Map, tap <strong>Add a place</strong>: the crosshair starts at your GPS position when your position is showing and there is a fix, or at the centre of the current map when your position is hidden or there is no fix yet. Drag the map to adjust it, then tap <strong>Add a place here</strong>. The form has a name, type, notes, photo and a Want to visit tick, and saves into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and a search lists them too, marked “Your place”. Tap a place to open its details under the map: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete asks first, then removes it from your plan and the map; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: they are shown large, one at a time. Swipe to see the others, or tap one to see it full screen. Tap the dustbin on a photo, then the red Delete button, to remove just that one.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Taking photos</p>
@@ -29067,15 +29068,24 @@ function sbMapMoved(mp,kind,force){try{sbRememberMapArea(mp,kind);if(kind!=='poc
 /* Explore readout, Detekta style: coordinates, grid reference and Google Maps
    each on one line; short red warning with a gap when the crosshair is inside
    a Scheduled Monument; nearest monument on its own line, tap for its card. */
+/* V2.2.6 (Laurence): your own places count as well: those of the open plan (all plans, in the Master plan), as on the map.
+   The start and end that a route names for itself are not places you made, so they are left out. */
+function sbNearestOwn(lat,lng){let best=null;
+ sbMapList().forEach(pl=>{if(!sbInOpenPlan(pl.id))return;(pl.targets||[]).forEach(t=>{
+  if(!t||t.deleted||t.monumentId||sbRouteEndUntouched(t))return;const c=parseLatLonStr(t.coordinates);if(!c)return;
+  const d=sbDist(lat,lng,c.lat,c.lon);if(!best||d<best.d)best={d,lat:c.lat,lon:c.lon,name:t.description||'Unnamed place',key:'user:'+pl.id+':'+t.id}})});
+ return best}
+function sbOpenNear(key){const u=/^user:(.+):([^:]+)$/.exec(key);if(u)sbOpenUserDetail(u[1],u[2]);else sbOpenDetail(key)}
 function sbExploreReadoutHtml(lat,lng,min){
  if(min)return renderCopyCoordsHtml(lat,lng,{noGrid:true,noGoogle:true,compact:true});
  const inside=(SB().redAreas&&sbCats.scheduled)?sbMonumentAt(lat,lng):null;
- const near=sbLoaded?sbNearest(lat,lng,m=>sbCatOn(m),1)[0]:null;
+ const db=sbLoaded?sbNearest(lat,lng,m=>sbCatOn(m),1)[0]:null,own=sbNearestOwn(lat,lng);
+ const near=own&&(!db||own.d<=db.d)?own:db?{d:db.d,lat:db.m.lat,lon:db.m.lon,name:sbShort(db.m.name),key:String(db.m.id)}:null;
  /* V2.2.4 (Laurence): always three lines high, so the coordinates stay still as the cross moves. Inside a monument the
     warning has the first line. The distance comes before the name, so a long name cut with ... never hides it. */
  return renderCopyCoordsHtml(lat,lng,{compact:true})+`<div data-sb-near-lines style="height:54px;margin-top:6px;overflow:hidden;font-size:13px;line-height:18px;">`+
   (inside?`<span class="block font-bold" style="color:#b91c1c;height:18px;white-space:nowrap;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</span>`:'')+
-  (near?`<button type="button" onclick="sbOpenDetail('${near.m.id}')" title="Open this place" class="w-full text-left text-gray-700" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${inside?2:3};overflow:hidden;font-size:13px;line-height:18px;overflow-wrap:break-word;background:none;border:none;padding:0;">Nearest ${SB().placeOne}: ${sbFmtDist(near.d)} ${sbDir(lat,lng,near.m.lat,near.m.lon)} · <strong>${escapeHtml(sbShort(near.m.name))}</strong></button>`:'')+'</div>'}
+  (near?`<button type="button" data-sb-near="${escapeHtml(near.key)}" onclick="sbOpenNear(this.dataset.sbNear)" title="Open this place" class="w-full text-left text-gray-700" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${inside?2:3};overflow:hidden;font-size:13px;line-height:18px;overflow-wrap:break-word;background:none;border:none;padding:0;">Nearest ${SB().placeOne}: ${sbFmtDist(near.d)} ${sbDir(lat,lng,near.lat,near.lon)} · <strong>${escapeHtml(near.name)}</strong></button>`:'')+'</div>'}
 let sbExploreSig='';
 function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='undefined'||!exploreMap)return;
  const c=exploreMap.getCenter();
