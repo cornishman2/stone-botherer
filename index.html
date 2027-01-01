@@ -1523,7 +1523,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.2';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.3';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -3000,8 +3000,8 @@ function renderFsControls() {
             ${typeof sbLayerButtonsHtml === 'function' ? sbLayerButtonsHtml('map-fullscreen') : ''}
         </div>
         <div style="position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:47;${designing || cross ? 'display:none;' : ''}" class="flex gap-2">
-            <button type="button" onclick="sbAddPlaceFromFullscreen()" class="fs-ctl flex-1 min-w-0 h-12 px-2 rounded-xl font-extrabold text-sm"><i class="fas fa-map-pin mr-1"></i> ADD A PLACE</button>
             <button type="button" id="sb-fs-coords-btn" onclick="sbShowCoords()" title="Coordinates" aria-label="Coordinates" class="fs-ctl ${rec || journey ? 'w-12 flex-none' : 'flex-1 min-w-0 px-2'} h-12 rounded-xl font-extrabold text-sm"><i class="fas fa-plus" style="color:#dc2626;"></i>${rec || journey ? '' : ' COORDINATES'}</button>
+            <button type="button" onclick="sbAddPlaceFromFullscreen()" class="fs-ctl flex-1 min-w-0 h-12 px-2 rounded-xl font-extrabold text-sm"><i class="fas fa-map-pin mr-1"></i> ADD A PLACE</button>
             ${rec ? `<button type="button" onclick="handleStopRouteClick();setTimeout(renderFsControls,300)" class="fs-ctl h-12 px-3 rounded-xl font-extrabold text-sm flex-none" style="color:#b91c1c;"><i class="fas fa-stop mr-1"></i> STOP</button>` : ''}
             ${(rec || journey) ? pocketLockBtnHtml('fs-track px-3 h-11 rounded-xl bg-gray-900 text-white font-bold whitespace-nowrap flex-none') : ''}
         </div>`;
