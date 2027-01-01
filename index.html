@@ -1523,7 +1523,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.2.3';         // change whenever you publish; header follows this
+const APP_VERSION = '2.2.4';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -29068,9 +29068,11 @@ function sbExploreReadoutHtml(lat,lng,min){
  if(min)return renderCopyCoordsHtml(lat,lng,{noGrid:true,noGoogle:true,compact:true});
  const inside=(SB().redAreas&&sbCats.scheduled)?sbMonumentAt(lat,lng):null;
  const near=sbLoaded?sbNearest(lat,lng,m=>sbCatOn(m),1)[0]:null;
- return renderCopyCoordsHtml(lat,lng,{compact:true})+
-  (inside?`<span class="block font-bold" style="color:#b91c1c;margin-top:6px;white-space:nowrap;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</span>`:'')+
-  (near?`<button type="button" onclick="sbOpenDetail('${near.m.id}')" title="Open this monument" class="block w-full text-left text-xs text-gray-700" style="margin-top:${inside?'2':'6'}px;white-space:normal;overflow-wrap:break-word;background:none;border:none;padding:0;">Nearest ${SB().placeOne}: <strong>${escapeHtml(sbShort(near.m.name))}</strong> · ${sbFmtDist(near.d)} ${sbDir(lat,lng,near.m.lat,near.m.lon)}</button>`:'')}
+ /* V2.2.4 (Laurence): always three lines high, so the coordinates stay still as the cross moves. Inside a monument the
+    warning has the first line. The distance comes before the name, so a long name cut with ... never hides it. */
+ return renderCopyCoordsHtml(lat,lng,{compact:true})+`<div data-sb-near-lines style="height:54px;margin-top:6px;overflow:hidden;font-size:13px;line-height:18px;">`+
+  (inside?`<span class="block font-bold" style="color:#b91c1c;height:18px;white-space:nowrap;"><i class="fas fa-ban mr-1"></i>Scheduled Monument</span>`:'')+
+  (near?`<button type="button" onclick="sbOpenDetail('${near.m.id}')" title="Open this place" class="w-full text-left text-gray-700" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${inside?2:3};overflow:hidden;font-size:13px;line-height:18px;overflow-wrap:break-word;background:none;border:none;padding:0;">Nearest ${SB().placeOne}: ${sbFmtDist(near.d)} ${sbDir(lat,lng,near.m.lat,near.m.lon)} · <strong>${escapeHtml(sbShort(near.m.name))}</strong></button>`:'')+'</div>'}
 let sbExploreSig='';
 function sbExploreTick(){try{if(currentPage!=='Explore'||typeof exploreMap==='undefined'||!exploreMap)return;
  const c=exploreMap.getCenter();
