@@ -1519,7 +1519,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.99.20';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.21';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5913,7 +5913,7 @@ TOURS.backup = { title: 'Keeping your photos safe', mins: 2, icon: 'fa-folder-op
     { page: 'Settings', target: () => { const h = [...document.querySelectorAll('h3')].find(e => e.textContent.trim() === 'Visits and favourites'); return h ? h.closest('.rounded-xl') : null; },
       text: "Your visits, bagged trig points and favourites matter too. Tap Save a copy now and then. It goes into the JSON part of your backup folder. Restore from a copy puts them back, and never removes anything." },
     { page: 'Home', target: () => document.querySelector('h2'),
-      text: "If photos ever go missing, open the plan: a red Repair photos button puts them back from the copies. Deleted photos only come back if you tick the box. That's the tour." }
+      text: "If photos ever go missing, open the plan: a red Repair photos button puts them back from the copies. The button shows only while photos are missing. That's the tour." }
 ] };
 TOUR_ORDER.push('start', 'trigs', 'monuments', 'castles', 'abbeys', 'cathedrals', 'places', 'mapbtns', 'navigate', 'journeys', 'routes', 'pocket', 'explore', 'sharing', 'backup', 'yours');
 
@@ -6525,7 +6525,7 @@ function renderHelpPage() {
           <div><strong>Following a route or journey</strong> — how far off counts as “off route”, the beep and vibration switches, and a Test button.</div>
           <div><strong>Backups</strong> — back up automatically when closing a plan that has changed.</div>
           <div><strong>Visits and favourites</strong> — Save a copy keeps your visits, their notes and photos, and favourites in one file, in the JSON part of your backup folder. Choose the file ending “with photos” when you restore. Restore from a copy only adds things back. Plan exports do not include them.</div>
-          <div><strong>Backup folder</strong> — copies of photos, backups and the log in ${bkPlace()}. Daze Out asks for the phone's OK only when it needs the folder. If photos ever go missing, open the plan and tap the red <strong>Repair photos</strong> button to put them back from the copies. Any it cannot be sure about are left alone.</div>
+          <div><strong>Backup folder</strong> — copies of photos, backups and the log in ${bkPlace()}. Daze Out asks for the phone's OK only when it needs the folder. If photos ever go missing, open the plan and tap the red <strong>Repair photos</strong> button to put them back from the copies. Any it cannot be sure about are left alone. Delete those from their places, and the button goes.</div>
           <div><strong>GPS</strong> — start or stop GPS by hand.</div>
           <div><strong>Unattached photos</strong> — photos that no longer belong to anything. Look at each one, then attach it to something or delete it.</div>
           <div><strong>Reset All Local Data</strong> — permanently deletes everything in Daze Out, and nothing in your other apps. Save a copy of your visits and export your plans first. Cannot be undone.</div>
@@ -9190,7 +9190,7 @@ async function deletePhotoBlob(id) {
         const store = tx.objectStore(PHOTO_STORE_NAME);
 
         store.delete(id);
-        tx.oncomplete = () => { photoDeletedAdd(id); resolve(true); };
+        tx.oncomplete = () => { photoDeletedAdd(id); resolve(true); if (photoSafety.missing) setTimeout(checkPhotoSafety, 300); };
         tx.onerror    = () => reject(tx.error);
         tx.onabort    = () => reject(tx.error);
     });
@@ -9202,19 +9202,18 @@ async function deletePhotoBlob(id) {
 // ========================
 
 /** Every photo id used anywhere (plans, places, routes - including deleted-but-not-purged ones). */
-// Daze Out: Repair photos, in an expanded map's tile (only when photos are lost, or removed ones are on record)
+// Daze Out: Repair photos, in an expanded map's tile (only when photos are lost)
 let bkRepairOpenId = null;
 function mapRepairHtml(map) {
-    let lostN = 0, delN = 0; try { lostN = bkMissingInDig(map.id).length; delN = bkDigPhotoSets(map.id).removed.length; } catch (e) {}
-    if (!lostN && !delN) return '';
-    if (bkRepairOpenId !== map.id) return `<button type="button" onclick="event.stopPropagation();bkRepairOpenId='${map.id}';render()" class="w-full mt-3 py-2 rounded-xl border-2 border-red-600 text-red-700 font-bold bg-white"><i class="fas fa-tools mr-1"></i>${lostN ? `Repair photos (${lostN} lost)` : 'Repair photos'}</button>`;
+    let lostN = 0; try { lostN = bkMissingInDig(map.id).length; } catch (e) {}
+    if (!lostN) return '';   // V1.99.21: only while photos are lost, not for ever after one is deleted
+    if (bkRepairOpenId !== map.id) return `<button type="button" onclick="event.stopPropagation();bkRepairOpenId='${map.id}';render()" class="w-full mt-3 py-2 rounded-xl border-2 border-red-600 text-red-700 font-bold bg-white"><i class="fas fa-tools mr-1"></i>Repair photos (${lostN} lost)</button>`;
     return `<div onclick="event.stopPropagation()" class="mt-3 p-3 rounded-xl border-2 border-red-300 bg-red-50">
         <p class="font-bold text-red-700 mb-1"><i class="fas fa-tools mr-1"></i>Repair photos</p>
-        <p class="text-sm text-gray-800 mb-2">${lostN ? `${lostN} photo${lostN === 1 ? ' is' : 's are'} lost from this plan. Daze Out will put ${lostN === 1 ? 'it' : 'them'} back from ${bkPlace()}/Photos.` : 'No photos in this plan are lost.'}</p>
-        ${delN ? `<label class="flex items-center gap-2 text-sm text-gray-800 mb-3"><input type="checkbox" id="repair-deleted-${map.id}" class="h-5 w-5"> Also bring back photos I deleted (${delN})</label>` : ''}
+        <p class="text-sm text-gray-800 mb-2">${lostN} photo${lostN === 1 ? ' is' : 's are'} lost from this plan. Daze Out will put ${lostN === 1 ? 'it' : 'them'} back from ${bkPlace()}/Photos.</p>
         <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="bkRepairOpenId=null;render()" class="py-2 rounded-lg bg-gray-200 font-bold text-sm">Cancel</button>
-            <button type="button" ${bkRepairing ? 'disabled' : ''} onclick="bkRepairDig('${map.id}', !!(document.getElementById('repair-deleted-${map.id}')||{}).checked)" class="py-2 rounded-lg bg-red-600 text-white font-bold text-sm"><i class="fas ${bkRepairing ? 'fa-spinner fa-spin' : 'fa-tools'} mr-1"></i>Repair</button>
+            <button type="button" ${bkRepairing ? 'disabled' : ''} onclick="bkRepairDig('${map.id}', false)" class="py-2 rounded-lg bg-red-600 text-white font-bold text-sm"><i class="fas ${bkRepairing ? 'fa-spinner fa-spin' : 'fa-tools'} mr-1"></i>Repair</button>
         </div></div>`;
 }
 // ===== Ported from Detekta V3.27: photo safety, backup folder Downloads/StoneBotherer, Repair, the log =====
