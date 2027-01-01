@@ -1527,7 +1527,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '1.99.23';         // change whenever you publish; header follows this
+const APP_VERSION = '1.99.24';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -5704,7 +5704,7 @@ TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', st
     { page: 'Compass', target: () => tourVisible('[data-sb-layer-buttons]'),
       text: "Choose what interests you with these buttons under the map: Scheduled Monuments, Castles, Abbeys and Priories, Cathedrals, Trig Points, Attractions, Nature and Country Parks, and Beaches. Tap one to switch it on or off. Hold one to see its name. Leave on just the ones you care about." },
     { page: 'Places', target: () => document.getElementById('places-list'),
-      text: "Places finds what is near you, nearest first. Choose Place name to look around a town instead, and choose how many miles. Places in your open plan have an amber background. Show only these on the map hides everything else there, so it is easier to build a trip. The top of the page counts the places you have visited or bagged." },
+      text: "Places finds what is near you, nearest first. Choose Place name to look around a town instead, and choose how many miles. To narrow it down, type a word or two in Containing, such as stone circle. Places in your open plan have an amber background. Show only these on the map hides everything else there, so it is easier to build a trip. The top of the page counts the places you have visited or bagged." },
     { page: 'Places', target: () => tourTabButton('More'),
       text: "That's the basics. In More, under Guided tours, there is a tour for each interest: monuments, castles, abbeys, cathedrals, trig bagging, attractions, nature and country parks, and beaches. Enjoy your days out!" }
 ] };
@@ -5739,7 +5739,7 @@ const sbTourFirstCard = () => document.querySelector('#places-list [data-sb-card
 const sbTourIn = sel => { const c = sbTourFirstCard(); return c ? c.querySelector(sel) : null; };
 function sbTourShow(kind) {
     SB_CATS.forEach(([k]) => { sbCats[k] = k === kind; sbFindCats[k] = k === kind; });
-    sbScopeTrip = 0; sbTripShown = null; sbNear.mode = 'gps'; sbNear.within = 0; sbSearch = ''; sbChecks.visited = sbChecks.favourites = false; sbSort = 'nearest'; placesFilterExpanded = false;
+    sbScopeTrip = 0; sbTripShown = null; sbNear.mode = 'gps'; sbNear.within = 0; sbSearch = ''; sbContain = ''; sbChecks.visited = sbChecks.favourites = false; sbSort = 'nearest'; placesFilterExpanded = false;
     const open = maps.find(m => m.id === '__tour'), c = open && parseLatLonStr(open.targets[0].coordinates);
     sbNearFixed = { lat: c ? c.lat : 52.6, lon: c ? c.lon : -1.5, from: '' };
     sbExpanded.clear();
@@ -6365,7 +6365,7 @@ function renderHelpPage() {
         <div class="space-y-1 text-sm text-gray-700">
           <div><i class="fas fa-home text-primary mr-2"></i><strong>Home</strong> — create, open and manage your plans</div>
           <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — live field view, journey recording, adding your own places</div>
-          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — search for monuments, castles, attractions, trig points and your own places, near you or near a town. Places in the open plan have an amber background. <strong>Show only these on the map</strong> hides everything else on the Map, which makes it easier to build a trip. Places in your open plan stay. Tap <strong>Show all places</strong> under the map to go back</div>
+          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — search for monuments, castles, attractions, trig points and your own places, near you or near a town. Use <strong>Containing</strong> to narrow it down: Penzance with <em>stone circle</em> lists just the stone circles near Penzance. It looks at the name and type of each place, not at directions such as “180m north of”. Places in the open plan have an amber background. <strong>Show only these on the map</strong> hides everything else on the Map, which makes it easier to build a trip. Places in your open plan stay. Tap <strong>Show all places</strong> under the map to go back</div>
           <div><i class="fas fa-binoculars text-primary mr-2"></i><strong>Explore</strong> — search anywhere and plan places to visit</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
         </div>
@@ -27462,8 +27462,9 @@ function sbMonumentsHtml(){const visits=sbVisits();const favs=sbFavs();
  const f=sbNearFind(),w=sbNear.within,far=w?w*1609.34:Infinity,anyBox=sbChecks.visited||sbChecks.favourites;
  const own=sbUserPlacesForList();
  const asM=m=>({kind:'monument',m,key:m.id,name:m.name,lat:m.lat,lon:m.lon}),asU=u=>({kind:'user',u,key:'user:'+u.id,name:u.name,lat:u.lat,lon:u.lon});
+ const has=sbContainFn(),hasText=has?' containing “'+sbContain.trim()+'”':'';
  const around=(c,skip)=>{const out=[],dLat=far/110000;
-  const see=(o,mk)=>{if(Math.abs(o.lat-c.lat)>dLat)return;const d=sbDist(c.lat,c.lon,o.lat,o.lon);if(d>far)return;const it=mk(o);if(skip&&skip.has(it.key))return;it.d=d;out.push(it)};
+  const see=(o,mk)=>{if(Math.abs(o.lat-c.lat)>dLat)return;const d=sbDist(c.lat,c.lon,o.lat,o.lon);if(d>far)return;const it=mk(o);if(skip&&skip.has(it.key)||has&&!has(it))return;it.d=d;out.push(it)};
   for(const m of sbList)if(filterFn(m))see(m,asM);own.forEach(u=>see(u,asU));
   return sbOnce(out,skip).sort((a,b)=>a.d-b.d)};
  let c=f.c||null,first=[],items=[],heading='',count='',empty='',sub='';
@@ -27471,10 +27472,10 @@ function sbMonumentsHtml(){const visits=sbVisits();const favs=sbFavs();
  const kindsOn=SB_CATS.filter(([k])=>sbFindCats[k]!==false),what=(anyBox?[sbChecks.visited?'Visited':'',sbChecks.favourites?'Favourites':''].filter(Boolean).join(' and ')+', from ':'')+(kindsOn.length===SB_CATS.length?'All kinds':kindsOn.length?kindsOn.map(x=>x[1]).join(', '):'Only your own places');
  if(!sbLoaded){heading='Places';empty='Loading the places list…'}
  else if(c){items=around(c);const where=c.from||'you';heading='Near '+where+' ('+nf(items.length)+')';
-  count=items.length?(items.length===1?'1 place ':nf(items.length)+' places ')+(w?miles+where:'in England')+', nearest first.'+(items.length>100?' Showing the nearest 100.':''):'';
-  if(!items.length)empty='Nothing '+(w?miles+where:'found')+'.'}
+  count=items.length?(items.length===1?'1 place ':nf(items.length)+' places ')+(w?miles+where:'in England')+hasText+', nearest first.'+(items.length>100?' Showing the nearest 100.':''):'';
+  if(!items.length)empty='Nothing '+(w?miles+where:'found')+hasText+'.'+(has&&kindsOn.length<SB_CATS.length?' Some kinds are switched off under What to show.':'')}
  else if(f.wait){heading='Near you';empty=sbPosAsk.err===1?'Daze Out is not allowed to know where you are. Allow location for it in your phone settings, or choose Place name.':sbPosAsk.err?'Your position could not be found. Check that location is turned on, or choose Place name.':'Finding where you are…';sbAskPos();
-  if(!w){const p=own.map(asU).concat(sbList.filter(filterFn).map(asM));items=sbOnce(p).sort((a,b)=>a.name.localeCompare(b.name));heading='Places ('+nf(items.length)+')';count='Your position is not known yet, so these are in A to Z order.'+(items.length>100?' Showing the first 100.':'')}}
+  if(!w){const p=own.map(asU).concat(sbList.filter(filterFn).map(asM)).filter(x=>!has||has(x));items=sbOnce(p).sort((a,b)=>a.name.localeCompare(b.name));heading='Places ('+nf(items.length)+')';count='Your position is not known yet, so these are in A to Z order.'+(items.length>100?' Showing the first 100.':'')}}
  else if(f.blank){heading='Places';empty='Type a town, village or place name.'}
  else{const words=f.q.split(' '),me=sbNearPos();
   const rank=n=>n===f.q?0:n.startsWith(f.q)?1:2;
@@ -27487,7 +27488,13 @@ function sbMonumentsHtml(){const visits=sbVisits();const favs=sbFavs();
   count=first.length?(first.length===1?'1 place':nf(first.length)+' places')+' in England with that name or type'+(me&&first.length>1?', nearest to you first':'')+'.'+(first.length>100?' Showing the first 100.':''):'';
   if(!first.length)empty='Nothing found called “'+sbSearch.trim()+'”. Check the spelling, or switch on more kinds under What to show.';
   else if(first.length===1||first[0].r===0&&first.length<=5){const b=first[0];c={lat:b.lat,lon:b.lon,from:b.name};
-   items=around(c,new Set(first.map(x=>x.key)));if(items.length)sub='Near '+b.name+' ('+nf(items.length)+')'}}
+   if(has){items=around(c);first=[];heading='Near '+b.name+' ('+nf(items.length)+')';
+    count=items.length?(items.length===1?'1 place ':nf(items.length)+' places ')+(w?miles+b.name:'in England')+hasText+', nearest first.'+(items.length>100?' Showing the nearest 100.':''):'';
+    if(!items.length)empty='Nothing '+(w?miles+b.name:'found')+hasText+'.'}
+   else{items=around(c,new Set(first.map(x=>x.key)));if(items.length)sub='Near '+b.name+' ('+nf(items.length)+')'}}
+  else if(has){first=first.filter(has);heading='“'+sbSearch.trim()+'” ('+nf(first.length)+')';
+   count=first.length?(first.length===1?'1 place':nf(first.length)+' places')+' with that name'+hasText+'.'+(first.length>100?' Showing the first 100.':''):'';
+   if(!first.length)empty='Nothing called “'+sbSearch.trim()+'”'+hasText+'.'}}
  sbNearShown=f.c&&sbNear.mode!=='place'?{lat:f.c.lat,lon:f.c.lon}:null;
  const pos=c||sbNearPos();
  const only=sbLoaded?sbOnlyOffer(first.concat(items)):'';
@@ -27512,6 +27519,9 @@ function sbMonumentsHtml(){const visits=sbVisits();const favs=sbFavs();
    <div id="sb-offers" class="flex flex-wrap gap-2" style="margin-top:8px;">${offers}</div>`}
    <span class="block text-sm font-bold text-gray-700 mb-1 mt-3">Within (miles)</span>
    <div class="flex gap-2" id="sb-within">${SB_WITHIN.map(n=>seg(w===n,n||'Any',`sbNearWithin(${n})`,n?'':'aria-label="Any distance"')).join('')}</div>
+   <label for="sb-contain-input" class="block text-sm font-bold text-gray-700 mb-1 mt-3">Containing (optional)</label>
+   <div style="position:relative;"><input id="sb-contain-input" type="text" value="${escapeHtml(sbContain)}" placeholder="Such as stone circle" autocomplete="off" autocapitalize="none" enterkeyhint="search" oninput="sbContainInput(this)" onkeydown="if(event.key==='Enter')this.blur()" class="w-full border border-gray-300 rounded-lg p-3" style="font-size:16px;padding-right:52px;">
+    <button type="button" id="sb-contain-clear" onclick="sbContainClear()" aria-label="Clear Containing" style="position:absolute;right:2px;top:0;bottom:0;width:48px;display:${sbContain?'flex':'none'};align-items:center;justify-content:center;color:#4b5563;font-size:18px;"><i class="fas fa-times"></i></button></div>
   </div>
   <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden" id="sb-what">
    <div class="px-4 py-3 flex items-center justify-between cursor-pointer select-none" role="button" aria-expanded="${placesFilterExpanded}" onclick="placesFilterExpanded=!placesFilterExpanded;render()">
@@ -27543,6 +27553,19 @@ function sbMonumentsHtml(){const visits=sbVisits();const favs=sbFavs();
 /* V1.14: typing in the Monuments search updates only the list, heading
    and count underneath — the search box itself is never replaced, so it
    keeps focus, caret and keyboard letter after letter. */
+/* V1.99.24 (Laurence): Containing. The words together, in the name or type of place. The part of a name that only
+   gives directions ("180m north of the Merry Maidens Stone Circle") is left out, or every barrow near a circle is listed. */
+let sbContain='';
+function sbOwnWords(name){return String(name||'').replace(/\(?\b\d[\d.,]*\s?(?:m|km|yds?|yards?|metres?|miles?|ft|feet)\b(?:(?!\s(?:and|with)\s(?:an?|one|two|three|four|five|several|associated|part|adjacent)\b)[^,;:])*?\s(?:of|from)\s(?:(?!\s(?:and|with)\s(?:an?|one|two|three|four|five|several|associated|part|adjacent)\b)[^,;:])*/gi,' | ')}
+function sbWordForms(q){const n=sbNorm(q);if(!n)return[];const f=[n];if(/[^s]s$/.test(n)&&n.length>3)f.push(n.slice(0,-1));if(/(ch|sh|x|s)es$/.test(n))f.push(n.slice(0,-2));if(/ies$/.test(n))f.push(n.slice(0,-3)+'y');return f}
+function sbContainFn(){const forms=sbWordForms(sbContain);if(!forms.length)return null;
+ const text=(name,kind)=>' '+sbOwnWords(name).split('|').concat(kind||'').map(sbNorm).filter(Boolean).join(' | ');
+ return x=>{let t;if(x.kind==='user')t=text(x.u.name,x.u.type);
+  else{const m=x.m;if(m.cw==null)m.cw=text(m.name,!m.cat||m.cat==='scheduled'?'':sbCatLabel(m).split(' · ')[0]);t=m.cw}
+  return forms.some(f=>t.includes(' '+f))}}
+function sbContainInput(el){sbContain=el.value;sbExpanded.clear();const x=document.getElementById('sb-contain-clear');if(x)x.style.display=el.value?'flex':'none';
+ clearTimeout(window._sbCT);window._sbCT=setTimeout(()=>{if(currentPage==='Places')sbUpdateMonumentsList()},350)}
+function sbContainClear(){const el=document.getElementById('sb-contain-input');if(!el)return;el.value='';sbContainInput(el);el.focus()}
 function sbSearchInput(el){sbSearch=el.value;sbNear.town='';sbExpanded.clear();clearTimeout(window._sbST);window._sbST=setTimeout(()=>{if(currentPage==='Places')sbUpdateMonumentsList()},350)}
 function sbUpdateMonumentsList(){
  const list=document.getElementById('places-list');
