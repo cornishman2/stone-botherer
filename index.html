@@ -1552,7 +1552,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.5.0';         // change whenever you publish; header follows this
+const APP_VERSION = '2.5.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -3192,7 +3192,7 @@ function sbCrossButtonsHtml() {
 
 // =====================================================================
 // V1.919: OFFLINE AREAS - save the map (and its place names) for use with no signal,
-// search names offline, save the area around you automatically, Google's offline map button.
+// search names offline, save the area around you automatically.
 // =====================================================================
 const OFFLINE_CACHE = 'stone-botherer-offline-areas-v1';            // never trimmed (the service worker knows it too)
 const OFFLINE_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -3397,7 +3397,7 @@ async function offlineDeleteArea(id) {
     for (const [k, v] of offlineNames) if (v[4] === 'area') offlineNames.delete(k);
     offlineSetAreas(rest);
     offlineLoadNames();
-    showMessage(`${a.name} removed from offline maps.`, 'info');
+    showMessage(`${offlineAreaName(a)} removed from offline maps.`, 'info');
     offlineRedraw();
 }
 function offlineSaveMapView() {
@@ -3411,10 +3411,6 @@ function offlineSaveMapView() {
 function offlineEstimate() {
     if (!_mlMap) return 0;
     const b = _mlMap.getBounds(); return offlineTilesFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], 8, 14).length;
-}
-function offlineOpenGoogle() {
-    const c = _mlMap ? _mlMap.getCenter() : null; if (!c) return;
-    window.open(`https://www.google.com/maps/@${c.lat.toFixed(5)},${c.lng.toFixed(5)},13z`, '_blank', 'noopener');
 }
 // --- the area around you, saved quietly when there's signal ---
 let offlineAutoLast = 0;
@@ -3444,30 +3440,53 @@ async function offlineMaybeSaveForNewMap(name) {
     } catch (e) {}
 }
 function offlineEstText(est) { return est > OFFLINE_MAX_TILES ? 'Too big to save: zoom in a little.' : 'About ' + Math.max(1, Math.round(est * 0.03)) + ' MB. The map, street names and place names then work with no signal.'; }
-function offlineRedraw() { if (currentPage === 'Compass') { const e = document.getElementById('sb-offline'); if (e) e.innerHTML = offlineSheetHtml(); } }
-function offlineShowArea(w, s, e, n) { mapBack(); setTimeout(() => { try { _mlMap.resize(); _mlUserInteracted = true; _mlMap.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0 }); } catch (x) {} }, 80); }
+function offlineRedraw() {
+    const e = document.getElementById('sb-offline'), l = document.getElementById('settings-offline');
+    if (e) e.innerHTML = offlineSheetHtml(); if (l) l.innerHTML = offlineSettingsHtml();
+}
+function offlineShowArea(w, s, e, n) {
+    sbMapPage({ lat: (s + n) / 2, lon: (w + e) / 2, zoom: 11 }, () => { _mlUserInteracted = true; _mlMap.resize(); _mlMap.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0 }); });
+}
+/** V2.5.1 (Laurence): an area saved by itself is called after the nearest town or village. Worked out when shown, so older ones are too. */
+function offlineAreaName(a) {
+    if (!a.auto || !/^Around /.test(a.name || '')) return a.name;
+    const named = String(a.name).replace(/\s*\([^)]*\)$/, ''); if (named !== 'Around here') return named;   // the date is on the line below
+    const [w, s, e, n] = a.bbox, lat = (s + n) / 2, lon = (w + e) / 2; let best = '', bd = 10000;
+    const see = (name, la, lo) => { if (Math.abs(la - lat) > .1) return; const d = qlDistM(lat, lon, la, lo); if (d < bd) { bd = d; best = name; } };
+    sbTowns.forEach(t => see(t.name, t.lat, t.lon));
+    if (!best) offlineNames.forEach(v => { if (/^(city|town|village|hamlet|suburb)$/.test(v[3])) see(v[0], v[1], v[2]); });   // outside England
+    return best ? 'Around ' + best : named;
+}
+let offlineListOpen = false;
+function offlineListToggle() { offlineListOpen = !offlineListOpen; offlineRedraw(); }
+/** In Layers: only what needs the map you are looking at. */
 function offlineSheetHtml() {
-    const areas = offlineAreas(); const est = offlineEstimate();
-    const fmtD = t => new Date(t).toLocaleDateString();
     return `<div onclick="event.stopPropagation()"><div class="bg-white px-3 pt-3 pb-3 rounded-xl border border-gray-200">
         <p class="text-lg font-semibold text-gray-700 mb-2">Offline maps</p>
         <button type="button" onclick="offlineSaveMapView()" ${offlineBusy ? 'disabled' : ''}
             class="w-full py-2 rounded-lg font-bold text-sm text-white shadow bg-sky-700">${offlineBusy ? '<i class="fas fa-spinner fa-spin mr-1"></i> Saving…' : '<i class="fas fa-download mr-1"></i> Save the area the map shows'}</button>
-        <p id="offline-est" class="text-xs text-gray-600 mt-1">${offlineEstText(est)}</p>
-        <label class="flex items-start gap-2 mt-3 text-sm text-gray-800"><input type="checkbox" class="mt-1 h-4 w-4" ${offlineAutoOn() ? 'checked' : ''} onchange="offlineSetAuto(this.checked)">
-            <span>Save the area around me automatically when there's signal (about 6 × 6 km), and a place when I name a new plan after it</span></label>
-        ${areas.length ? `<div class="mt-3 text-xs font-bold text-gray-700 uppercase tracking-wide">Saved areas</div>
-        <div class="mt-1 divide-y divide-gray-100">${areas.map(a => `
-            <div class="flex items-center gap-2 py-2">
-                <div class="flex-1 min-w-0"><div class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(a.name)}</div>
-                    <div class="text-xs text-gray-600">${fmtD(a.saved)} · ${a.mb} MB${a.names ? ' · ' + a.names + ' names' : ''}${a.auto ? ' · automatic' : ''}</div></div>
-                <button type="button" onclick="offlineShowArea(${a.bbox.join(',')})" class="px-2 py-1 rounded-md border border-sky-700 text-sky-800 text-xs font-bold">Show</button>
-                <button type="button" onclick="offlineDeleteArea('${a.id}')" class="px-2 py-1 rounded-md border border-red-600 text-red-700 text-xs font-bold" title="Remove"><i class="fas fa-trash"></i></button>
-            </div>`).join('')}</div>` : ''}
-        <button type="button" onclick="offlineOpenGoogle()" class="w-full mt-3 py-2 rounded-lg font-semibold text-sm bg-white text-gray-800 border-2 border-gray-300">
-            <i class="fas fa-external-link-alt mr-1"></i> Get Google's offline map of this area</button>
-        <p class="text-xs text-gray-600 mt-1">Opens Google Maps here. Then tap your picture → <strong>Offline maps</strong> → <strong>Select your own map</strong> → Download.</p>
+        <p id="offline-est" class="text-xs text-gray-600 mt-1">${offlineEstText(offlineEstimate())}</p>
+        <p class="text-sm text-gray-600 mt-2">Saved maps are listed in <strong>Settings</strong>, under More.</p>
     </div></div>`;
+}
+/** In Settings: everything saved, for all plans, and whether areas save themselves. */
+function offlineSettingsHtml() {
+    const areas = offlineAreas(), total = areas.reduce((t, a) => t + (Number(a.mb) || 0), 0), fmtD = t => new Date(t).toLocaleDateString();
+    return `<div id="offline-list-head" role="button" tabindex="0" aria-expanded="${offlineListOpen}" class="flex items-center justify-between gap-2 cursor-pointer select-none" onclick="offlineListToggle()" onkeydown="if(event.key==='Enter')offlineListToggle()">
+            <div class="flex-1 min-w-0"><h3 class="text-lg font-semibold text-gray-700">Maps saved on this phone</h3>
+                <p class="text-sm text-gray-600">${areas.length ? `${areas.length} ${areas.length === 1 ? 'area' : 'areas'} · ${total < 10 ? total.toFixed(1) : Math.round(total)} MB` : 'None yet'}</p></div>
+            <i class="fas ${offlineListOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-gray-400"></i></div>
+        <p class="text-sm text-gray-600 mt-1">For use with no signal. Shared by all your plans.</p>
+        ${offlineListOpen ? `<label class="flex items-start gap-2 mt-3 text-sm text-gray-800"><input type="checkbox" class="mt-1 h-4 w-4" ${offlineAutoOn() ? 'checked' : ''} onchange="offlineSetAuto(this.checked)">
+            <span>Save the area around me automatically when there's signal (about 6 × 6 km), and a place when I name a new plan after it</span></label>
+        ${areas.length ? `<div id="offline-list" class="mt-2 divide-y divide-gray-100">${areas.map(a => `
+            <div class="flex items-center gap-2 py-2">
+                <div class="flex-1 min-w-0"><div class="text-sm font-semibold text-gray-900" style="overflow-wrap:anywhere;">${escapeHtml(offlineAreaName(a))}</div>
+                    <div class="text-xs text-gray-600">${fmtD(a.saved)} · ${a.mb} MB${a.names ? ' · ' + a.names + ' names' : ''}${a.auto ? ' · automatic' : ''}</div></div>
+                <button type="button" onclick="offlineShowArea(${a.bbox.join(',')})" class="px-2 py-1 rounded-md border border-sky-700 text-sky-800 text-xs font-bold" style="min-height:44px;">Show</button>
+                <button type="button" onclick="offlineDeleteArea('${a.id}')" class="px-2 py-1 rounded-md border border-red-600 text-red-700 text-xs font-bold" style="min-height:44px;min-width:44px;" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
+            </div>`).join('')}</div>
+        <p class="text-sm text-gray-600 mt-2">Removing one does not change your plans, places or routes.</p>` : ''}` : ''}`;
 }
 
 // =====================================================================
@@ -5784,10 +5803,8 @@ TOURS.explore = { title: 'Going anywhere & offline maps', mins: 2, icon: 'fa-map
       text: "This button brings the map back to where you are." },
     { page: 'Compass', map: 'layers', target: () => document.querySelector('[onclick="offlineSaveMapView()"]'),
       text: "Offline maps are in Layers. Before you go somewhere with a poor internet connection, save the area the map shows. The map, street names and place names in that area then work with no internet connection at all." },
-    { page: 'Compass', map: 'layers', target: () => { const c = document.querySelector('input[onchange="offlineSetAuto(this.checked)"]'); return c ? c.closest('label') : null; },
-      text: "With this ticked, Daze Out saves the area around you by itself whenever there's an internet connection, and a whole town when you name a new plan after it." },
-    { page: 'Compass', map: 'layers', target: () => document.querySelector('[onclick="offlineOpenGoogle()"]'),
-      text: "This opens Google Maps at the same spot, so you can download Google's own offline map too, for road directions with no internet connection. That's it." }
+    { page: 'Settings', setup: () => { offlineListOpen = true; }, target: () => { const c = document.querySelector('input[onchange="offlineSetAuto(this.checked)"]'); return c ? c.closest('label') : null; },
+      text: "The maps you have saved are listed here in Settings, for all your plans. With this ticked, Daze Out saves the area around you by itself whenever there's an internet connection, and a whole town when you name a new plan after it. That's it." }
 ] };
 TOURS.sharing = { title: 'Sharing & Reports', mins: 3, icon: 'fa-share-alt', steps: [
     { text: "This tour shows how to make a report of a plan, keep a backup, and share plans with other people." },
@@ -5873,6 +5890,7 @@ function tourStart(id, auto, queue) {
 }
 /** Put everything back as it was: your open plan, your page. Nothing from the tour is kept. */
 function tourEnd(finished) {
+    offlineListOpen = false;
     if (!tourState) return;
     const st = tourState; tourState = null;
     clearTimeout(st.timer); tourStopVoice();
@@ -6352,7 +6370,7 @@ function renderHelpPage() {
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-map-marked-alt"></i> Planning ahead</h3>
         <p class="text-sm text-gray-700"><strong>Just go there.</strong> On the Map, tap <strong>Search</strong>, choose <strong>Place name</strong>, type where you want to look, then tap <strong>Just go there</strong>. The map moves without hiding anything. It takes a town, street or postcode anywhere in the world (these need signal, apart from English towns and names saved on your phone), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em>. <i class="fas fa-crosshairs"></i> on the map brings you back to your own position.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Coordinates.</strong> Tap the red plus on the left of the map for a red cross. Move the map so the cross is on a spot: above the map are its coordinates, grid reference, a Google Maps button and the nearest place (your own places count too), with a short red warning when the cross is inside a Scheduled Monument. <strong>Add a place here</strong> saves the spot into your open plan. Tap <strong>Close</strong> when you have finished.</p>
-        <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap <strong>Layers</strong>, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved areas are listed there, to show or remove.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap <strong>Layers</strong>, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved maps are listed in <strong>Settings</strong>, under <strong>Maps saved on this phone</strong>, where you can show or remove them. They are shared by all your plans. Some save themselves: where you have been, and a place you name a new plan after. Removing one does not change your plans, places or routes.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. On the Map, tap <strong>Place</strong> to save where you are, or <strong>Photo</strong> to save it with a picture. To save somewhere else, tap <strong>Coordinates</strong>, put the cross on the spot and tap <strong>Add a place here</strong>. It goes into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and a search lists them too, marked “Your place”. Tap a place, then <strong>Details</strong>: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete asks first, then removes it from your plan and the map; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: they are shown large, one at a time. Swipe to see the others, or tap one to see it full screen. Tap the dustbin on a photo, then the red Delete button, to remove just that one.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Taking photos</p>
         <p class="text-sm text-gray-700 mb-3"><strong>Photo</strong> on the map, or <strong>Add Photo</strong> on a card, opens Daze Out's own camera. Tap the round white button, then <strong>Use photo</strong>, or <strong>Take again</strong>. <strong>Light</strong> turns on the phone's light, if it has one. <strong>Gallery</strong> uses photos already on the phone instead: you can pick several at once when adding to a place or a plan, or one from the map. Gallery photos do not get the name, date and position stamp. If the camera will not start, tap <strong>Use the phone's camera</strong>. Photos are made smaller to save space (Settings → Photo Settings).</p>
@@ -21835,6 +21853,8 @@ return `
             </div>
 
             <!-- 3. PHOTO SETTINGS -->
+<div class="bg-white p-4 rounded-xl shadow-lg mb-6 border border-gray-100" id="settings-offline">${offlineSettingsHtml()}</div>
+
 <div class="bg-white p-4 rounded-xl shadow-lg mb-6 border-l-4 border-sky-500">
   <h3 class="text-lg font-semibold text-gray-700 mb-2">Photo Settings</h3>
   <p class="text-sm text-gray-600 mb-3">
