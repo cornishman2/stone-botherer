@@ -655,6 +655,9 @@ return maplibregl$1;
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Compass" title="Map">
                         <i class="fas fa-map-marked-alt text-xl"></i>
                     </button>
+                    <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="Places" title="Places">
+                        <i class="fas fa-map-pin text-xl"></i>
+                    </button>
                     <button class="nav-btn p-2 rounded-full text-gray-500 hover:text-primary transition duration-150" data-page="More" title="More">
                         <i class="fas fa-ellipsis-h text-xl"></i>
                     </button>
@@ -1549,7 +1552,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.4.1';         // change whenever you publish; header follows this
+const APP_VERSION = '2.5.0';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -1615,6 +1618,7 @@ const MAP_PANELS = { search: 'Search', layers: 'Layers', routes: 'Routes', journ
 const MAP_PANEL_ICONS = { search: 'fa-search', layers: 'fa-layer-group', routes: 'fa-draw-polygon', journeys: 'fa-route', want: 'fa-star', maps: 'fa-draw-polygon', stops: 'fa-list-ol', detail: 'fa-info-circle' };
 let mapPick = null;              // the place tapped on the map, named in the strip under it: { key } or { sm: { name, link } }
 let mapPanel = (() => { try { const v = localStorage.getItem('stonebotherer_map_panel'); return ['search', 'layers', 'routes', 'journeys', 'want'].includes(v) ? v : ''; } catch (e) { return ''; } })();
+let sbFromPlaces = '';           // V2.5: the place whose Details were opened from the Places tab, so that Back returns there
 let mapTemp = '';                // a panel shown for now and not remembered: the stops of a route being edited, or a tour's
 let mapSaved = null;             // the place just saved, while Name it and Undo are offered
 const mapGuides = { nav: '', follow: '' };   // the bars for navigating and following
@@ -2844,7 +2848,7 @@ window.addEventListener('popstate', () => {
     if (!fsBackArmed) return;
     fsBackArmed = false;
     if (typeof pocketLocked !== 'undefined' && pocketLocked) { fsArmBack(); return; }   // Back can't undo the pocket lock
-    if (currentPage === 'Compass' && mapScreen !== 'map') mapShow('map');
+    if (currentPage === 'Compass' && mapScreen !== 'map') { if (sbFromPlaces) sbPlacesBack(); else mapShow('map'); }
 });
 
 /** The panel on the right-hand screen. With the Master plan open, Routes lists your plans, to open one first. */
@@ -2889,6 +2893,7 @@ function mapSlide(from, to, left) {
 function mapShow(screen, panel) {
     if (currentPage !== 'Compass') return;
     mapBlur();
+    if (screen !== 'panel' || panel && panel !== 'detail') sbFromPlaces = '';
     const from = mapScreen, left = mapLeaving();
     const going = panel === 'detail' ? [sbDetailId, sbUserDetail, sbSmDetail] : null;
     mapClearEdits();
@@ -3083,7 +3088,8 @@ async function mapSavedUndo() {
 
 /** The large buttons: the map's buttons again, big enough for gloves, with their names, in the same places. */
 function mapHeadHtml(icon, title, under, side) {
-    const back = `<button type="button" id="map-arrow-back" class="map-arrow" onclick="mapShow('map')" title="Back to the map" aria-label="Back to the map"><i class="fas fa-arrow-${side}"></i></button>`, gap = '<span class="gap"></span>';
+    const list = sbFromPlaces && side === 'left', to = list ? 'Back to your places' : 'Back to the map';
+    const back = `<button type="button" id="map-arrow-back" class="map-arrow" onclick="${list ? 'sbPlacesBack()' : "mapShow('map')"}" title="${to}" aria-label="${to}"><i class="fas fa-arrow-${side}"></i></button>`, gap = '<span class="gap"></span>';
     return `<div class="bar">${side === 'left' ? back : gap}<div class="mid"><div class="text-lg font-bold text-primary truncate"><i class="fas ${icon} mr-2"></i>${title}</div><div class="text-sm font-bold text-gray-700 truncate">${under}</div></div>${side === 'left' ? gap : back}</div>`;
 }
 /** What each panel is for, in a few lines under its controls. The full detail is in Help. */
@@ -5428,15 +5434,16 @@ function loadAppLimits() {
  *  when you tap Map or explicitly open a plan; starting never jumps there. */
 function startupLastTab() {
     let t = ''; try { t = localStorage.getItem('stonebotherer_last_tab') || ''; } catch (e) {}
-    if (t === 'Places' || t === 'Explore') return 'Compass';   // V2.0, V2.1: both are part of the Map
-    return ['Home', 'Compass', 'More'].includes(t) ? t : 'Home';
+    if (t === 'Explore') return 'Compass';   // V2.1: part of the Map
+    return ['Home', 'Compass', 'Places', 'More'].includes(t) ? t : 'Home';
 }
 function startupChooseTab() {
     currentPage = startupLastTab();
 }
 function getNavTabForPage(page) {
-    if (page === 'Home' || page === 'Compass') return page;
-    if (page === 'Favourites' || page === 'Places' || page === 'Explore') return 'Compass';
+    if (page === 'Home' || page === 'Compass' || page === 'Places') return page;
+    if (page === 'Favourites') return 'Places';
+    if (page === 'Explore') return 'Compass';
     return 'More';
 }
 
@@ -5456,8 +5463,8 @@ function tourGoPage(p) {
     window.scrollTo(0, 0);
 }
 // V1.933: which tab at the bottom each page belongs to
-const TOUR_TAB_OF = { Home: 'Home', Compass: 'Compass', More: 'More', Export: 'More', Settings: 'More', Help: 'More', Tours: 'More' };
-const TOUR_TAB_INFO = { Home: ['Home', 'fa-home'], Compass: ['Map', 'fa-map-marked-alt'], More: ['More', 'fa-ellipsis-h'] };
+const TOUR_TAB_OF = { Home: 'Home', Compass: 'Compass', Places: 'Places', More: 'More', Export: 'More', Settings: 'More', Help: 'More', Tours: 'More' };
+const TOUR_TAB_INFO = { Home: ['Home', 'fa-home'], Compass: ['Map', 'fa-map-marked-alt'], Places: ['Places', 'fa-map-pin'], More: ['More', 'fa-ellipsis-h'] };
 const TOUR_SUBPAGE = { Export: 'Export & Import', Settings: 'Settings', Help: 'Help', Tours: 'Guided tours' };
 function tourTabButton(tab) { return tourVisible(`nav .nav-btn[data-page="${tab}"]`) || tourVisible(`.nav-btn[data-page="${tab}"]`); }
 function tourTabText(page) {
@@ -5591,7 +5598,7 @@ const TOUR_GM_PICTURE = `<svg viewBox="0 0 320 150" style="width:100%;height:aut
 TOURS.start = { title: 'Getting Started', mins: 3, icon: 'fa-flag-checkered', steps: [
     { text: "Welcome to Daze Out. Are you a trig bagger? Do you love castles, or ancient monuments, abbeys or cathedrals? Daze Out helps you find them, visit them and keep your own history of where you have been in England. This tour uses a practice plan, so nothing of yours is changed." },
     { page: 'Home', target: () => { const b = tourTabButton('Home'); return b ? (b.closest('nav') || b.parentElement) : null; },
-      text: "There are three tabs along the bottom: Home, Map and More. The tab you're on is lit up." },
+      text: "There are four tabs along the bottom: Home, Map, Places and More. The tab you're on is lit up." },
     { page: 'Home', target: () => document.querySelector('[onclick="sbOpenMaster()"]'),
       text: "This is Home, where your plans are. A plan holds a day out or a holiday. The Master plan shows all your plans on one map." },
     { page: 'Compass', target: () => tourVisible('#map-box'),
@@ -5674,6 +5681,8 @@ TOURS.places = { title: 'Your own places and plans', mins: 3, icon: 'fa-map-mark
     { text: "This tour shows how to add places of your own, such as a layby to park in or a viewpoint on the way, and how routes put your places in order." },
     { page: 'Compass', target: () => document.getElementById('map-place-btn'),
       text: "Tap the blue Place button, and where you are is saved in one go. Tap Name it underneath to give it a name, or Undo if you tapped by mistake. The camera above it does the same with a photo. To save somewhere else, tap the red plus, Coordinates, and put the cross on the spot." },
+    { page: 'Places', target: () => document.querySelector('#places-list .place-card'),
+      text: "The Places tab lists every place in your plan, newest first, with those you want to visit at the top. Tap one to open its details." },
     { page: 'Compass', map: 'search', setup: () => sbTourOwn(false), target: () => document.getElementById('sb-results'),
       text: "When you search, your own places are listed with all the others, nearest first." },
     { page: 'Compass', map: 'detail', setup: () => sbTourOwn(true), target: () => document.getElementById('sb-detail'),
@@ -6317,11 +6326,12 @@ function renderHelpPage() {
       <!-- NAVIGATION -->
       <div class="bg-white rounded-xl shadow border border-gray-100 p-4">
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-bars"></i> Navigation</h3>
-        <p class="text-sm text-gray-700 mb-2">The three tabs along the bottom are:</p>
+        <p class="text-sm text-gray-700 mb-2">The four tabs along the bottom are:</p>
         <div class="space-y-1 text-sm text-gray-700">
           <div><i class="fas fa-home text-primary mr-2"></i><strong>Home</strong> — create, open and manage your plans</div>
           <div><i class="fas fa-map-marked-alt text-primary mr-2"></i><strong>Map</strong> — your places and routes, journey recording, searching, adding your own places, coordinates and offline maps</div>
           <div><i class="fas fa-search text-primary mr-2"></i><strong>Search</strong> — at the top right of the Map. Look near you or near a town for monuments, castles, attractions, trig points and your own places. The map then shows only what was found, with the places in your open plan. <strong>List</strong>, above the map, shows them as a list, and <strong>Clear</strong> brings everything back</div>
+          <div><i class="fas fa-map-pin text-primary mr-2"></i><strong>Places</strong> — every place in the open plan, newest first, with those you want to visit at the top. Tap one for its details. With the Master plan open, it lists the places in all your plans</div>
           <div><i class="fas fa-ellipsis-h text-primary mr-2"></i><strong>More</strong> — Guided tours, Settings, Export &amp; Import, Help, and Contact us</div>
         </div>
         <p class="text-sm text-gray-700 mt-2">When you start Daze Out, it opens on the tab you last used. It goes to the Map only when you tap Map or open a plan.</p>
@@ -11876,7 +11886,7 @@ function loadDataFromLocalStorage() {
             if (typeof sbLayerButtonsHtml !== 'function' && document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => render(), { once: true }); return; }
             if (typeof sbMasterSync === 'function') sbMasterSync();
     if (currentPage === 'Explore') currentPage = 'Compass';   // V2.1
-    if (currentPage === 'Places') { currentPage = 'Compass'; const k = [...sbExpanded].pop(); sbExpanded.clear(); if (k) setTimeout(() => sbGoPlace(String(k).replace(/^user:user:/, 'user:')), 0); }   // V2.0
+    if (currentPage !== 'Compass') sbFromPlaces = '';
     try { if (!document.getElementById('tour-layer')) localStorage.setItem('stonebotherer_last_tab', getNavTabForPage(currentPage)); } catch (e) {}   // V1.950
     if (typeof exploreFullscreen !== 'undefined' && exploreFullscreen && currentPage !== 'Explore') exitExploreFullscreen(false);
             const appContent = document.getElementById('app-content');
@@ -17391,182 +17401,65 @@ function renderMapCard(map, isOpen = false) {
         </div>
     `;
 }
-        /** Renders the content for the Places page. */
-        function renderPlacesPage() {
-            const openMap = maps.find(s => s.status === 'Open');
-
-            // Default to open plan filter when opening the tab
-            if (openMap && placesFilter.mapId === 'open') {
-                // 'open' is a sentinel meaning "use current open plan"
-            }
-
-// Determine which maps to show places from
-const mapsToShow = placesFilter.mapId === 'All'
-    ? maps.filter(s => !s.deleted)
-    : placesFilter.mapId === 'open'
-        ? (openMap ? [openMap] : [])
-        : maps.filter(s => s.id === placesFilter.mapId && !s.deleted);
-
-// All active places from selected maps
-const allActive = mapsToShow.flatMap(m =>
-    (Array.isArray(m.targets) ? m.targets : [])
-        .filter(t => !t.deleted)
-        .map(t => ({ ...t, _mapName: m.name, _mapId: m.id }))
-);
-
-// V1.951: no plan open - say so, offer to open one, and still show the filter (All plans works)
-let noMapHtml = '';
-if (!openMap && placesFilter.mapId !== 'All') {
-    const _last = maps.filter(m => m && !m.deleted && m.status !== 'Archived').sort((a, b) => (b.dateLastChanged || 0) - (a.dateLastChanged || 0))[0];
-    noMapHtml = '<div class="bg-white p-5 rounded-xl shadow border-l-4 border-amber-400 mb-4">'
-         + '<h3 class="text-xl font-bold text-amber-600 mb-2">No plan open</h3>'
-         + '<p class="text-gray-700 mb-3">Open a plan to see its places and to log new ones. </p>'
-         + (_last ? '<button type="button" onclick="handleMapAction(this)" data-action="open" data-id="' + _last.id + '" data-name="' + escapeHtml(_last.name || '') + '" class="w-full mb-2 inline-flex items-center justify-center px-3 py-3 rounded-xl bg-emerald-600 text-white text-base font-bold shadow"><i class="fas fa-folder-open mr-2"></i> Open ' + escapeHtml(_last.name || 'your plan') + '</button>' : '')
-         + '<button type="button" onclick="currentPage=\'Home\';render();try{updateActiveNavButtons()}catch(e){}" class="w-full inline-flex items-center justify-center px-3 py-3 rounded-xl border-2 border-gray-800 text-gray-800 text-base font-bold"><i class="fas fa-home mr-2"></i> Go to Home</button>'
-         + '</div>';
+/** V2.5 (Laurence): the Places tab, as in Trekta: every place in the open plan, newest first, with those you want to
+ *  visit at the top. Finding new places stays in Search, on the map. */
+function sbPlacesAll(open) {
+    const visits = sbVisits(), favs = sbFavs(), pos = sbPos(), out = [];
+    const when = t => { const v = t.dateCreated || t.time || 0, n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : 0; };
+    (open.master ? [open].concat(sbOthers()) : [open]).forEach(plan => { const seen = new Set(); (plan.targets || []).forEach(t => {
+        if (!t || t.deleted) return;
+        const id = t.monumentId ? String(t.monumentId) : '';
+        if (id && (!sbIsIntended(t) || seen.has(id))) return;   // an official place taken out of the plan
+        if (id) seen.add(id);
+        const m = id ? sbById.get(id) : null, c = m ? { lat: m.lat, lon: m.lon } : parseLatLonStr(t.coordinates), v = id && visits[id];
+        const on = sbIsIntended(t) || !id ? sbRoutesWith(plan, sbPlaceKey(t), c).map(sbRouteName) : [];
+        out.push({ key: id || 'user:' + plan.id + ':' + t.id, own: !id, name: m ? sbShort(m.name) : (t.description || 'Unnamed place'), kind: m ? sbCatLabel(m) : (t.type || ''), type: t.type,
+            icon: m ? (m.cat === 'castle' ? 'fa-chess-rook' : m.cat === 'abbey' || m.cat === 'cathedral' ? 'fa-church' : m.cat === 'trig' ? 'fa-caret-up' : m.cat === 'nature' ? 'fa-tree' : m.cat === 'beach' ? 'fa-umbrella-beach' : m.cat === 'attraction' ? 'fa-ticket' : 'fa-landmark') : getPlaceTypeIcon(t.type),   // as on its card in Search
+            on, want: sbIsIntended(t) && !on.length, planned: sbIsIntended(t) || !!on.length, visited: id ? !!(v && v.date) : t.status === 'Visited', fav: id ? !!favs[id] : !!(t.favourite || t.isFavourite),
+            far: pos && c ? sbFmtDist(sbDist(pos.lat, pos.lon, c.lat, c.lon)) + ' ' + sbDir(pos.lat, pos.lon, c.lat, c.lon) : '', plan: open.master ? (plan.master ? 'Not in a plan' : plan.name || 'Unnamed plan') : '', at: when(t) });
+    }); });
+    return out.sort((a, b) => b.at - a.at);
+}
+function sbPlacesRow(p) {
+    const colour = p.own ? getPlaceTypeColour(p.type) : p.visited ? '#15803d' : '#7c3aed', line = t => t ? `<p class="text-sm text-gray-600" style="line-height:1.4;overflow-wrap:anywhere;">${escapeHtml(t)}</p>` : '';
+    return `<div class="place-card overflow-hidden${p.planned ? ' sb-in-plan' : ''}" style="--pc:${colour};" data-place-key="${escapeHtml(p.key)}">
+        <div role="button" tabindex="0" class="p-4 cursor-pointer select-none flex items-center gap-3" onclick="sbPlacesOpen(this.parentElement.dataset.placeKey)" onkeydown="if(event.key==='Enter')this.click()">
+            <div class="flex-1 min-w-0"><h4 class="text-lg font-bold text-gray-800" style="overflow-wrap:anywhere;line-height:1.25;">${p.want ? '<span style="color:#b45309;">★</span> ' : ''}${escapeHtml(p.name)}</h4>
+                ${line([p.kind, p.visited ? 'Visited' : ''].filter(Boolean).join(' · '))}${line(p.on.length ? 'On ' + p.on.join(' and ') : '')}${line(p.plan)}${line(p.far)}</div>
+            ${p.fav ? SB_HEART : ''}<span style="background-color:var(--pc);" class="inline-flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full text-white"><i class="fas ${p.icon} text-lg"></i></span>
+        </div></div>`;
+}
+function renderPlacesPage() {
+    const open = sbOpenPlan(), button = (act, text) => `<button type="button" onclick="${act}" class="w-full mt-3 rounded-xl bg-green-700 text-white text-base font-bold" style="min-height:48px;">${text}</button>`;
+    const note = (title, text, b) => `<div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200"><h3 class="text-xl font-bold text-gray-800 mb-1">${title}</h3><p class="text-base text-gray-700">${text}</p>${b}</div>`;
+    const go = page => `currentPage='${page}';render();navScrollTop()`;
+    let body = '';
+    if (!open) body = note('No plan open', 'Open a plan to see its places.', button(go('Home'), 'Go to your plans'));
+    else {
+        const all = sbPlacesAll(open), want = all.filter(p => p.want), rest = all.filter(p => !p.want);
+        const group = (title, list) => list.length ? `<h3 class="text-xl font-bold text-gray-700 mb-2 mt-4">${title} (${list.length})</h3><div class="space-y-3">${list.map(sbPlacesRow).join('')}</div>` : '';
+        body = all.length ? `<div id="places-list">${group('Want to visit', want)}${group(want.length ? 'Other places' : 'Places', rest)}</div>`
+            : note('No places yet', 'On the map, tap the blue Place button to save where you are, or use Search to find somewhere to visit.', button(go('Compass'), 'Go to the map'));
+        if (all.length) body += `<div class="map-why"><p>Tap a place to open its details. <strong>Centre Map</strong> there shows it on the map.</p><p>The newest are first. A <strong>★</strong> is a place you want to visit that is not on a route yet.</p><p>To find somewhere new, use <strong>Search</strong> on the map.</p></div>`;
+    }
+    return `<div class="p-4" id="places-page"><h2 class="text-3xl font-bold text-primary mb-2" style="overflow-wrap:anywhere;">${open ? 'Places: ' + escapeHtml(open.name || 'Unnamed plan') : 'Places'}</h2>${body}</div>`;
+}
+/** Opens a place's Details. The arrow there, and the phone's Back, return to this list. */
+function sbPlacesOpen(key) {
+    const um = /^user:(.+):([^:]+)$/.exec(key);
+    if (um ? !sbFindUserPlace(um[1], um[2]) : !sbById.get(key)) { showMessage(um ? 'This place has no position saved.' : sbLoaded ? 'This place is no longer in the official list.' : 'The list of places is still loading. Try again in a moment.', 'info'); return; }
+    currentPage = 'Compass'; render();
+    sbFromPlaces = key;
+    if (um) sbOpenUserDetail(um[1], um[2]); else sbOpenDetail(key);
+}
+function sbPlacesBack() {
+    const key = sbFromPlaces; sbFromPlaces = ''; mapBlur();
+    currentPage = 'Places'; render();
+    const c = [...document.querySelectorAll('#places-list [data-place-key]')].find(x => x.dataset.placeKey === key);
+    if (c) c.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
 }
 
-// Build type options from actual data
-const placeTypeSet = new Set();
-allActive.forEach(t => { if (t.type) placeTypeSet.add(t.type); });
-const placeTypeOptions = Array.from(placeTypeSet).sort();
 
-// Apply filters
-let places = allActive.filter(t => {
-    // V1.950: Name search
-    if (placesFilter.query && !String(t.description || '').toLowerCase().includes(String(placesFilter.query).toLowerCase())) return false;
-    // Type filter
-    if (placesFilter.type !== 'All' && (t.type || 'Unknown') !== placesFilter.type) return false;
-    // Status filter
-    if (placesFilter.status !== 'All' && (t.status || 'Not visited') !== placesFilter.status) return false;
-    // Favourite filter
-    if (placesFilter.favourite === 'Yes' && !t.favourite) return false;
-    if (placesFilter.favourite === 'No'  &&  t.favourite) return false;
-    return true;
-});
-
-// Sort
-if (placeSortMode === 'id') {
-    places.sort((a, b) => (a.type || 'Unknown').localeCompare(b.type || 'Unknown'));
-} else {
-    // V1.923: places keep their date in 'time' (older ones may have 'dateCreated' or a date string)
-    const when = t => { const v = t.dateCreated || t.time || 0; const n = typeof v === 'number' ? v : Date.parse(v); return isFinite(n) ? n : 0; };
-    places.sort((a, b) => when(b) - when(a));
-}
-
-places.sort((a,b)=>((b.intendedDestination?1:0)-(a.intendedDestination?1:0)));
-const listHeading = `Places (${places.length} of ${allActive.length})`;
-const emptyMsg = placesFilter.query || placesFilter.mapId === 'All' || placesFilter.type !== 'All' || placesFilter.status !== 'All' || placesFilter.favourite !== 'All'
-    ? 'No places match the current filter.'
-    : 'No places logged in this plan yet.';
-
-// Filter bar HTML
-const filterBarHtml = `
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden">
-        <div class="px-4 py-3 flex items-center justify-between cursor-pointer select-none"
-             onclick="placesFilterExpanded=!placesFilterExpanded;render()">
-            <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                <i class="fas fa-filter text-primary"></i>
-                Search &amp; Filter
-                ${placesFilter.query || placesFilter.mapId === 'All' || placesFilter.type !== 'All' || placesFilter.status !== 'All' || placesFilter.favourite !== 'All'
-                    ? '<span class="text-xs bg-primary text-white px-2 py-0.5 rounded-full" style="background-color:rgb(var(--color-primary))">Active</span>'
-                    : ''}
-            </h3>
-            <i class="fas ${placesFilterExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-gray-400"></i>
-        </div>
-        ${placesFilterExpanded ? `
-        <div class="px-4 pb-4 space-y-3 border-t border-gray-100">
-            <div class="pt-3">
-                <label class="block text-xs font-semibold text-gray-600 mb-1" for="places-search-input">Name</label>
-                <input id="places-search-input" type="text" value="${escapeHtml(placesFilter.query || '')}" oninput="placesSearchInput(this)"
-                       class="w-full border border-gray-300 rounded-md p-2 text-sm">
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Type</label>
-                ${typePickerHtml('places-filter-type', 'place', placesFilter.type, placeTypeOptions, { allValue: 'All', allLabel: 'All types', onchange: 'placesFilter.type=this.value;render()', buttonClass: 'text-sm' })}
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
-                    <select onchange="placesFilter.status=this.value;render()"
-                            class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                        <option value="All" ${placesFilter.status==='All'?'selected':''}>All statuses</option>
-                        <option value="Not visited" ${placesFilter.status==='Not visited'?'selected':''}>Not visited</option>
-                        <option value="Visited" ${placesFilter.status==='Visited'?'selected':''}>Visited</option>
-                        <option value="To return" ${placesFilter.status==='To return'?'selected':''}>To return</option>
-                        <option value="Avoid" ${placesFilter.status==='Avoid'?'selected':''}>Avoid</option>
-                    </select>
-                </div>
-                <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Favourites</label>
-                <select onchange="placesFilter.favourite=this.value;render()"
-                        class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    <option value="All" ${placesFilter.favourite==='All'?'selected':''}>All places</option>
-                    <option value="Yes" ${placesFilter.favourite==='Yes'?'selected':''}>♥ Favourites only</option>
-                    <option value="No"  ${placesFilter.favourite==='No'?'selected':''}>Non-favourites only</option>
-                </select>
-                </div>
-            </div>
-            <div class="mt-3">
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Map</label>
-                <select onchange="placesFilter.mapId=this.value;render()"
-                        class="w-full border border-gray-300 rounded-md p-2 text-sm">
-                    <option value="open" ${placesFilter.mapId==='open'?'selected':''}>
-                        ${openMap ? openMap.name + ' (open)' : 'Open plan'}
-                    </option>
-                    <option value="All" ${placesFilter.mapId==='All'?'selected':''}>All plans</option>
-                    ${maps.filter(m=>!m.deleted&&m.id!==openMap?.id).map(m =>
-                        '<option value="' + m.id + '" ' + (placesFilter.mapId===m.id?'selected':'') + '>' + (m.name||'Unnamed') + '</option>'
-                    ).join('')}
-                </select>
-            </div>
-            <button onclick="placesFilter={mapId:'open',type:'All',status:'All',favourite:'All',query:''};render()"
-                    class="mt-3 w-full py-2 text-sm font-semibold bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
-                <i class="fas fa-times mr-1"></i> Clear filters
-            </button>
-            <div class="mt-3">
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Sort</label>
-                <div class="flex gap-2">
-                    <button onclick="placeSortMode='date';render()"
-                            class="flex-1 px-3 py-2 rounded-md font-semibold text-sm ${placeSortMode==='date' ? 'text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
-                            ${placeSortMode==='date' ? 'style="background-color:rgb(var(--color-primary))"' : ''}>
-                        By Date
-                    </button>
-                    <button onclick="placeSortMode='id';render()"
-                            class="flex-1 px-3 py-2 rounded-md font-semibold text-sm ${placeSortMode==='id' ? 'text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
-                            ${placeSortMode==='id' ? 'style="background-color:rgb(var(--color-primary))"' : ''}>
-                        By Type
-                    </button>
-                </div>
-            </div>
-        </div>` : ''}
-    </div>`;
-
-            return `
-                <div class="p-4">
-                    <h2 class="text-3xl font-bold text-primary mb-2">${placesFilter.mapId === 'All' ? 'Places: All Plans' : (openMap ? 'Places: ' + escapeHtml(openMap.name || '') : 'Places')}</h2>
-
-                    ${filterBarHtml}
-
-                    ${noMapHtml}
-                    <!-- V1.950: Log New Place saves the place where you are and opens it, ready to name -->
-                    <button type="button" onclick="logNewPlaceQuick()" style="${openMap ? '' : 'display:none'}"
-                        class="w-full mb-4 inline-flex items-center justify-center px-3 py-3 rounded-xl bg-emerald-600 text-white text-base font-bold shadow">
-                        <i class="fas fa-plus mr-2"></i> Log New Place
-                    </button>
-
-                    ${noMapHtml ? '' : `<h3 class="text-2xl font-bold text-gray-700 mb-3 mt-4">${listHeading}</h3>`}
-                    <div id="places-list" class="space-y-4">
-                        ${noMapHtml ? '' : places.length === 0 ?
-                            buildEmptyStateHtml('fa-map-marker-alt', 'No places yet', emptyMsg) : 
-                            places.map(t => renderPlaceCard(t, t._mapId || (openMap && openMap.id))).join('')}
-                    </div>
-                </div>
-            `;
-        }
-
-        
 /** Renders a single place card. */
 
 /**
@@ -26366,6 +26259,10 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
         <i class="fas fa-map-marked-alt text-2xl"></i>
         <span class="text-xs font-semibold mt-0.5">Map</span>
       </button>
+      <button class="nav-btn flex-1 flex flex-col items-center py-2 text-gray-500 hover:text-primary" data-page="Places">
+        <i class="fas fa-map-pin text-2xl"></i>
+        <span class="text-xs font-semibold mt-0.5">Places</span>
+      </button>
       <button class="nav-btn flex-1 flex flex-col items-center py-2 text-gray-500 hover:text-primary" data-page="More">
         <i class="fas fa-ellipsis-h text-2xl"></i>
         <span class="text-xs font-semibold mt-0.5">More</span>
@@ -26791,10 +26688,12 @@ function sbUserBodyHtml(u,photoSlotHtml){const visited=u.status==='Visited';cons
 async function sbDeleteOwnPlace(planId,placeId){const plan=(typeof maps!=='undefined'?maps:[]).find(x=>x&&x.id===planId);
  const place=plan&&Array.isArray(plan.targets)?plan.targets.find(t=>t&&t.id===placeId):null;
  if(!place||place.monumentId){if(typeof showMessage==='function')showMessage('Only your own places can be deleted.','error');return}
+ const list=sbFromPlaces;
  try{sbExpanded.delete('user:'+planId+':'+placeId)}catch(e){}
  try{if(sbUserDetail&&sbUserDetail.planId===planId&&sbUserDetail.placeId===placeId)sbCloseDetail()}catch(e){}
  await confirmInlinePlaceDelete(placeId,planId);if(!sbFindUserPlace(planId,placeId))sbDeselect();sbResSoon();
- try{sbPinsAgain()}catch(e){}}
+ try{sbPinsAgain()}catch(e){}
+ if(list&&!sbFindUserPlace(planId,placeId))sbPlacesBack()}
 function sbSaveMonumentNotes(id,el){const v=sbVisits();id=sbRec(v,id);const entry=Object.assign({},v[id],{notes:el?el.value:''});
  if(!entry.notes&&!entry.date&&!entry.photo&&!(Array.isArray(entry.photos)&&entry.photos.length))delete v[id];else v[id]=entry;
  sbSaveVisits(v)}
