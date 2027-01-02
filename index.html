@@ -1549,7 +1549,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.4.0';         // change whenever you publish; header follows this
+const APP_VERSION = '2.4.1';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -3099,7 +3099,7 @@ const MAP_WHY = {
         '<strong>Save the area the map shows</strong> keeps that part of the map on your phone. The map, street names and place names there then work with no signal.'],
     routes: () => ['A route is planned before you go. Tick it to show it, or tap its name to open it.',
         '<strong>Follow</strong> shows how far is left and tells you if you wander off it. <strong>Edit route</strong> changes its stops, name and colour.',
-        '<strong>Google Maps this route</strong> gives directions by road, through the stops in order. It needs a signal.'],
+        '<strong>Google Maps this route</strong> gives directions by road, through the stops in order. A stop away from a road takes you to the nearest one. It needs a signal.'],
     journeys: () => ['A journey has been travelled. Daze Out records them by itself while it is open and you are moving. You can also start one with the green button on the map.',
         '<strong>Tidy</strong> removes GPS jumps, such as in a tunnel. <strong>Follow</strong> takes you along the same way again.',
         '<strong>Other plans</strong> are journeys near here that belong to your other plans.'],
@@ -3108,7 +3108,7 @@ const MAP_WHY = {
     maps: () => ['Routes and journeys belong to your own plans, so open one of them first.',
         'The Master plan shows all your plans together. A place saved while it is open can be moved into a plan later, in its Details.'],
     stops: () => ['<strong>S</strong> is the start and <strong>E</strong> the end. The arrows move a stop up or down, and the cross takes it off the route. The place itself stays in your plan.',
-        'To add a stop, go back to the map and tap a place. Tap <strong>Save</strong> there when the route is ready.'],
+        'To add a stop, go back to the map and tap a place, or any point. Dragging a <strong>+</strong> only bends the line, so it is not listed. Tap <strong>Save</strong> there when the route is ready.'],
     detail: () => ['<strong>Plan to visit</strong> puts the place on a route, or stars it as Want to visit.',
         '<strong>Google Maps to here</strong> gives directions from where you are now. Check access and signs when you arrive.']
 };
@@ -7940,13 +7940,13 @@ function buildEmptyStateHtml(icon, heading, message) {
         + '</div>';
 }
 
-/** V1.906: the colour a route is drawn in. A colour you picked for this route wins; otherwise its type's colour
- *  (Settings), as before. */
+/** V1.906: the colour a route is drawn in. A colour you picked for this route wins; otherwise the colour saved with the route,
+ *  which its list shows. */
 function routeDisplayColor(r) {
     if (!r) return '#2563eb';
     if (r.colorChosen && r.color) return r.color;
     if (r.journeyRoute) return JOURNEY_COLOUR;
-    return getRouteTypeColor(r.type) || r.color || '#2563eb';
+    return r.color || getRouteTypeColor(r.type) || '#2563eb';   // V2.4.1: the colour its list shows, chosen or not
 }
 function getRouteTypeColor(type) {
     return (routeTypeSettings[type] && routeTypeSettings[type].color) || '#000000';
@@ -20557,7 +20557,7 @@ function startPlannedRouteDesign(routeId) {
         type,
         color: chosen || sbNextRouteColour(openMap),
         colorChosen: route ? !!route.colorChosen : true,
-        points: route ? (route.points || []).filter(p => p && isFinite(p.lat) && isFinite(p.lon)).map(p => Object.assign({ lat: Number(p.lat), lon: Number(p.lon) }, p.place ? { place: p.place } : {})) : [],
+        points: route ? (route.points || []).filter(p => p && isFinite(p.lat) && isFinite(p.lon)).map(p => Object.assign({ lat: Number(p.lat), lon: Number(p.lon) }, p.place ? { place: p.place } : p.stop ? { stop: true } : {})) : [],
         destination: null,
         destinationName: '',
         selected: -1,
@@ -20614,7 +20614,7 @@ function savePlannedRouteDesign() {
     const map = maps.find(m => m && String(m.id) === String(plannedRouteDesign.mapId));
     if (!map) { showMessage('That plan is no longer there, so the planned route was not saved.', 'error'); return; }
     ensureMapRoutesArray(map);
-    const points = plannedRouteDesignAllPoints().map(p => Object.assign({ time: null, lat: p.lat, lon: p.lon, accuracy: null, alt: null }, p.place ? { place: p.place } : {}));
+    const points = plannedRouteDesignAllPoints().map(p => Object.assign({ time: null, lat: p.lat, lon: p.lon, accuracy: null, alt: null }, p.place ? { place: p.place } : p.stop ? { stop: true } : {}));
     let route = plannedRouteDesign.routeId
         ? map.tracks.find(t => t && String(t.id) === String(plannedRouteDesign.routeId)) : null;
     const before = route && Array.isArray(route.points) ? route.points.slice() : [];
@@ -20648,6 +20648,7 @@ function savePlannedRouteDesign() {
     saveMapsToLocalStorage();
     showMessage(`Planned route “${name}” saved in this plan (${dist}). It is a plan, not a journey.` + (madeEnds ? ' ' + (madeEnds === 1 ? 'A place was' : 'Two places were') + ' added for the start and end.' : ''), 'success');
     
+    sbStopKeys.clear(); sbOrders.delete(route.points); sbDotsAt.delete(route.points);   // the new start and end show their marks straight away
     setTimeout(sbRedrawDots, 100);
     refreshCompassPanels();
 }
@@ -20679,7 +20680,7 @@ function plannedRouteDesignChanged() {
 function addPlannedRoutePoint(lat, lon, place) {
     if (!plannedRouteDesign || !isFinite(lat) || !isFinite(lon)) return;
     plannedRouteSnapshot();
-    plannedRouteDesign.points.push(place ? { lat, lon, place } : { lat, lon });
+    plannedRouteDesign.points.push(place ? { lat, lon, place } : { lat, lon, stop: true });
     confirmPlannedRouteSelection('point', plannedRouteDesign.points.length - 1, false);
     plannedRouteDesign.selectionStatus = plannedRouteDesign.points.length === 1
         ? 'First position set — tap the map to add the next point.'
@@ -21488,7 +21489,7 @@ function renderRoutesPanel(openMap, which) {
                                 onchange="toggleRouteVisibility('${route.id}', this.checked)"
                                 aria-label="Show on map"
                             >
-                            <span class="route-colour-dot" style="background:${route.color || 'rgba(59,130,246,0.9)'}" aria-hidden="true"></span>
+                            <span class="route-colour-dot" style="background:${routeDisplayColor(route)}" aria-hidden="true"></span>
                             <div class="route-card-text route-card-toggle" onclick="toggleRouteCard('r:${route.id}')"
                                  role="button" aria-expanded="${cardExpanded}" title="${cardExpanded ? 'Collapse' : 'Expand'}">
                                 <span class="route-card-title text-gray-700">
@@ -27407,9 +27408,9 @@ function sbRouteMarks(plan,pts){const seen=new Map();
  return (pts||[]).map((p,i,all)=>{const key=p.place||(plan&&(all.length<=200||i===0||i===all.length-1)?sbStopKey(plan,p):null);
   if(i===0)return{mark:'S',key};
   if(i===all.length-1)return{mark:'E',key};
-  if(!key)return{mark:'',key};
-  if(!seen.has(key))seen.set(key,seen.size+1);
-  return{mark:String(seen.get(key)),key}})}
+  const k=key||(p.stop?'#'+i:'');if(!k)return{mark:'',key};   /* a + that was dragged only bends the line */
+  if(!seen.has(k))seen.set(k,seen.size+1);
+  return{mark:String(seen.get(k)),key}})}
 function sbPointLabel(pts,i){const m=sbRouteMarks(sbOpenPlan(),pts)[i];return m&&m.mark||'•'}
 /* place key -> its mark; a round trip's home shows S on the map */
 function sbOrderFor(plan,pts){const out=new Map();if(!plan)return out;
@@ -27459,10 +27460,10 @@ function sbStopAt(plan,p,near){
  return n&&sbDist(p.lat,p.lon,n.m.lat,n.m.lon)<=near?{m:n.m}:null}
 function sbRouteStops(plan,route){const pts=route.points||[];const out=[];const seen=new Map();
  pts.forEach((p,i)=>{const first=i===0,last=i===pts.length-1&&pts.length>1;
-  /* in between, only a point tapped exactly on a place is a stop: bends are not */
+  /* in between, a place or a point that was tapped is a stop: a + that was dragged is a bend */
   const at=sbStopAt(plan,p,first||last?SB_END_NEAR:3);
-  if(!at&&!first&&!last)return;
-  const key=p.place||(at?(at.m?'m:'+at.m.id:'u:'+at.own.id):null);
+  if(!at&&!first&&!last&&!p.stop)return;
+  const key=p.place||(at?(at.m?'m:'+at.m.id:'u:'+at.own.id):'#'+i);
   let mark;
   if(first)mark='S';
   else if(last)mark='E';
@@ -27470,7 +27471,7 @@ function sbRouteStops(plan,route){const pts=route.points||[];const out=[];const 
   out.push({mark,at,i})});
  return out}
 /* stops, and how far the line is */
-function sbRouteMeta(plan,r){let n=0;try{n=(r.points||[]).length>200?(r.points||[]).filter(p=>p.place).length:sbRouteStops(plan,r).length}catch(e){}
+function sbRouteMeta(plan,r){let n=0;try{n=(r.points||[]).length>200?(r.points||[]).filter(p=>p.place||p.stop).length:sbRouteStops(plan,r).length}catch(e){}
  return n+(n===1?' stop':' stops')+((r.points||[]).length>1?' \u00b7 '+plannedRouteDistanceText(r.points):'')}
 function sbRouteStopsHtml(plan,route){try{
  const visits=sbVisits();
@@ -27499,7 +27500,7 @@ function sbStopsRebuild(order){const d=plannedRouteDesign;if(!d)return;
  order.forEach((j,k)=>{const prev=order[k-1],s=stops[j];
   if(k&&j===prev+1)out.push(...pts.slice(stops[prev].i+1,s.i));
   const p=Object.assign({},pts[s.i]);
-  if(!p.place&&s.at)p.place=s.at.m?'m:'+s.at.m.id:'u:'+s.at.own.id;
+  if(!p.place&&s.at){p.place=s.at.m?'m:'+s.at.m.id:'u:'+s.at.own.id;delete p.stop}else if(!p.place)p.stop=true;
   out.push(p)});
  d.points=out;d.destination=null;d.destinationName='';d.chosen=null;d.openStart=d.openEnd=false;d.selected=-1;d.selectedSplitter=-1}
 function sbStopRemove(k){const d=plannedRouteDesign;if(!d)return;const n=sbDesignStops().length;
@@ -27523,8 +27524,8 @@ function sbListSync(){try{
  let rows='',foot='';
  if(route){const stops=sbDesignStops();
   rows=stops.map((s,k)=>{const name=s.at&&s.at.m?sbShort(s.at.m.name):s.at?(s.at.own.description||'Unnamed place'):'Point on the map';
-   return sbListRow(s.mark,name,sbListButton(`sbStopMove(${k},-1)`,'fa-arrow-up','Move '+escapeHtml(name)+' up',!k||!s.at)
-    +sbListButton(`sbStopMove(${k},1)`,'fa-arrow-down','Move '+escapeHtml(name)+' down',k===stops.length-1||!s.at)
+   return sbListRow(s.mark,name,sbListButton(`sbStopMove(${k},-1)`,'fa-arrow-up','Move '+escapeHtml(name)+' up',!k)
+    +sbListButton(`sbStopMove(${k},1)`,'fa-arrow-down','Move '+escapeHtml(name)+' down',k===stops.length-1)
     +sbListButton(`sbStopRemove(${k})`,'fa-times','Take off '+escapeHtml(name)))}).join('');
   foot=`<div class="mt-2 pt-3" style="border-top:2px solid #9ca3af;"><input type="text" aria-label="Route name" value="${escapeHtml(route.name)}" oninput="sbDesignName(this.value)" class="block w-full border border-gray-300 rounded-md p-2 text-sm">
     <div class="flex flex-wrap items-center gap-3 mt-3 mb-1">${SB_ROUTE_SWATCHES.map(c=>{const on=String(route.color).toLowerCase()===c.toLowerCase(),size=on?46:36;
@@ -27547,7 +27548,7 @@ function sbInsertIndex(c){const d=plannedRouteDesign;const pts=plannedRouteDesig
  return best}
 function sbInsertPlace(c,key){const d=plannedRouteDesign;if(!d)return;
  const i=Math.min(sbInsertIndex(c),d.points.length);
- plannedRouteSnapshot();d.points.splice(i,0,key?{lat:c.lat,lon:c.lon,place:key}:{lat:c.lat,lon:c.lon});
+ plannedRouteSnapshot();d.points.splice(i,0,key?{lat:c.lat,lon:c.lon,place:key}:{lat:c.lat,lon:c.lon,stop:true});
  d.chosen=null;d.openStart=d.openEnd=false;d.selectedSplitter=-1;d.selected=i;d.selectionStatus='Added. Undo takes it off.';
  plannedRouteDesignChanged()}
 /* the place under a screen point, for a tap on the map or on a + handle */
@@ -27578,7 +27579,7 @@ function sbMarkerTap(meta){const d=plannedRouteDesign;if(!d)return false;
   plannedRouteSnapshot();d.points=pts.slice(0,-1);d.destination=null;d.destinationName='';d.openStart=d.openEnd=false;
   d.selected=-1;d.selectedSplitter=-1;d.selectionStatus='Return taken off. Undo puts it back.';plannedRouteDesignChanged();return true}
  if(ends>1&&meta.index===0){
-  plannedRouteSnapshot();d.points=pts.concat([a.place?{lat:a.lat,lon:a.lon,place:a.place}:{lat:a.lat,lon:a.lon}]);d.destination=null;d.destinationName='';d.openStart=d.openEnd=false;
+  plannedRouteSnapshot();d.points=pts.concat([a.place?{lat:a.lat,lon:a.lon,place:a.place}:{lat:a.lat,lon:a.lon,stop:true}]);d.destination=null;d.destinationName='';d.openStart=d.openEnd=false;
   d.selected=d.points.length-1;d.selectedSplitter=-1;d.selectionStatus='Back to the start. Undo takes it off.';plannedRouteDesignChanged();return true}
  if(!sbIsStop(p))return false;
  sbRemoveStop(meta.index);return true}
@@ -27601,7 +27602,7 @@ function sbPlanSelectHtml(plan,x,target,call){
 function sbRouteHasPlace(plan,r,key,c){return (r.points||[]).some(p=>p.place===key||sbDist(p.lat,p.lon,c.lat,c.lon)<3)}
 /* takes every visit to a place off a route, with the bends beside it; returns how many points are left */
 function sbDropFromRoute(plan,r,key,c){const pts=r.points.slice();
- const is=p=>p.place?p.place===key:sbDist(p.lat,p.lon,c.lat,c.lon)<3, stop=p=>!!(p.place||sbStopAt(plan,p,3));
+ const is=p=>p.place?p.place===key:sbDist(p.lat,p.lon,c.lat,c.lon)<3, stop=p=>!!(p.place||p.stop||sbStopAt(plan,p,3));
  for(let i=pts.length-1;i>=0;i--){if(i>=pts.length||!is(pts[i]))continue;
   let a=i,z=i;while(a-1>0&&!stop(pts[a-1]))a--;while(z+1<pts.length-1&&!stop(pts[z+1]))z++;
   pts.splice(a,z-a+1);i=a}
@@ -28350,6 +28351,17 @@ function sbSelDrawOwn(ctx,mp,sel,mark,w){const t=sel.u.t,p=mp.project([sel.u.lon
  if(mark){const done=t.status==='Visited';ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=done?'#16a34a':'#f59e0b';ctx.fill();ctx.fillStyle=done?'#ffffff':'#451a03';ctx.font='bold '+(String(mark).length>2?12:17)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(mark),p.x,p.y+1)}
  else{const pin=sbPlacePin(t),k=2*r/Math.max(pin.width,pin.height);ctx.drawImage(pin,p.x-pin.width*k/2,p.y-pin.height*k/2,pin.width*k,pin.height*k)}
  sbSelRing(ctx,p.x,p.y,r+5);if(!sel.card)sbSelName(ctx,p.x,p.y,r+8,sel.u.name)}
+/* a stop tapped on bare map has no pin of its own: its mark is drawn where it is */
+function sbStopDot(ctx, mp, p, mark) {
+    const v = mp.project([p.lon, p.lat]);
+    ctx.beginPath(); ctx.arc(v.x, v.y, 11, 0, Math.PI * 2); ctx.fillStyle = '#f59e0b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#451a03'; ctx.stroke();
+    ctx.fillStyle = '#451a03'; ctx.font = 'bold ' + (mark.length > 1 ? 11 : 13) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(mark, v.x, v.y + 1);
+}
+const sbDotsAt=new WeakMap();
+function sbStopDots(ctx,mp){const plan=sbOpenPlan();if(!plan||plan.master||plannedRouteDesign||!showMapRoutes)return;
+ sbPlannedRoutes(plan).filter(r=>r.isVisible!==false).forEach(r=>{
+  let o=sbDotsAt.get(r.points);if(!o||Date.now()-o.at>2000){o={at:Date.now(),list:sbRouteStops(plan,r).filter(x=>!x.at).reverse()};sbDotsAt.set(r.points,o)}
+  o.list.forEach(x=>sbStopDot(ctx,mp,r.points[x.i],x.mark))})}
 function sbDrawDots(mp,kind){try{
  const host=mp.getContainer&&mp.getContainer();if(!host)return;
  let cv=host.querySelector(':scope > canvas.sb-dots');
@@ -28361,7 +28373,7 @@ function sbDrawDots(mp,kind){try{
  const dpr=Math.min(2,window.devicePixelRatio||1);
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- window.__sbArrows=sbDrawRouteArrows(ctx,mp,kind);
+ window.__sbArrows=sbDrawRouteArrows(ctx,mp,kind);if(kind==='map')sbStopDots(ctx,mp);
  const master=kind==='map'&&sbMasterOpen()&&sbLoaded?sbDrawMaster(ctx,mp):null;
  const masterTop=()=>{if(master)sbDrawMasterTop(ctx,mp,master)};
  if(kind==='map'&&typeof showMapPlaces!=='undefined'&&!showMapPlaces&&!sbDesigning()){window.__sbDots={kind,zoom:mp.getZoom(),rows:0,drawn:0,hidden:true};masterTop();return}
