@@ -1538,7 +1538,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.3.5';         // change whenever you publish; header follows this
+const APP_VERSION = '2.3.6';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -20676,7 +20676,7 @@ function startPlannedRouteDesign(routeId) {
     }, 650);
     sbCloseDetail(); sbClosePopup(); sbDeselect(); offlineSheetOpen = false;
     setTimeout(sbRedrawDots, 150);
-    showMessage(route ? 'Tap a place to add it. Use the list to move or take off stops. Drag + to bend the line.' : 'Tap your first stop, or use my position. Then tap the other places in order.', 'info');
+    showMessage(route ? 'Tap a place to add it. Use the list to move or take off stops. To finish at the start, tap it again.' : 'Tap your first stop, or use my position. Then tap the other places in order. To finish at the start, tap it again.', 'info');
 }
 function endPlannedRouteDesign() {
     const wasLocked = plannedRouteDesign && plannedRouteDesign.wasLocked;
@@ -28034,8 +28034,15 @@ function sbMarkerTap(meta){const d=plannedRouteDesign;if(!d)return false;
   d.chosen=meta.index;d.selectionStatus='Section chosen. Now tap the place to put in it.';return false}
  d.chosen=null;
  const pts=plannedRouteDesignAllPoints(),p=pts[meta.index],a=pts[0],z=pts[pts.length-1];
+ /* V2.3.6 (Laurence): the start, tapped again, always finishes the route there. If it already does, that takes off the return. */
+ const ends=sbDesignStops().length;
+ if(ends>1&&pts.length>2&&sbDist(a.lat,a.lon,z.lat,z.lon)<3&&(meta.index===0||meta.index===pts.length-1)){
+  plannedRouteSnapshot();d.points=pts.slice(0,-1);d.destination=null;d.destinationName='';d.openStart=d.openEnd=false;
+  d.selected=-1;d.selectedSplitter=-1;d.selectionStatus='Return taken off. Undo puts it back.';plannedRouteDesignChanged();return true}
+ if(ends>1&&meta.index===0){
+  plannedRouteSnapshot();d.points=pts.concat([a.place?{lat:a.lat,lon:a.lon,place:a.place}:{lat:a.lat,lon:a.lon}]);d.destination=null;d.destinationName='';d.openStart=d.openEnd=false;
+  d.selected=d.points.length-1;d.selectedSplitter=-1;d.selectionStatus='Back to the start. Undo takes it off.';plannedRouteDesignChanged();return true}
  if(!sbIsStop(p))return false;
- if(!d.routeId&&meta.index===0&&pts.length>2&&sbDist(a.lat,a.lon,z.lat,z.lon)>=3){addPlannedRoutePoint(a.lat,a.lon,a.place);d.selectionStatus='Back to the start.';syncPlannedRouteDesignToolbar();return true}
  sbRemoveStop(meta.index);return true}
 function sbRedrawDots(){[typeof _mlMap!=='undefined'?_mlMap:null,typeof exploreMap!=='undefined'?exploreMap:null].forEach(mp=>{if(mp){try{sbMarkerSig.delete(mp);sbMapMoved(mp,mp===_mlMap?'map':'explore',true)}catch(e){}}})}
 /* planned official places in the open plan (all plans with Master open): id -> -1, drawn as a star unless a route numbers it */
