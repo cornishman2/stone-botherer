@@ -1552,7 +1552,7 @@ document.addEventListener('visibilitychange', function() {
 //  APP META
 // =====================
 const APP_NAME = 'Daze Out';
-const APP_VERSION = '2.5.1';         // change whenever you publish; header follows this
+const APP_VERSION = '2.5.2';         // change whenever you publish; header follows this
 try{const hv=document.getElementById('sb-header-version');if(hv)hv.textContent='V'+APP_VERSION.replace(/\.0$/,'')}catch(e){}
 const APP_BUILD = '2026-12-30';      // optional, you can keep as a date string
 const appVersion = APP_VERSION;      // legacy alias used by older export/report code
@@ -3374,8 +3374,9 @@ async function offlineSaveArea(area, quiet) {
         const rec = { id, name: area.name, bbox: area.bbox.map(v => +v.toFixed(5)), tiles: tiles.length, saved: Date.now(), mb: +(r.bytes / 1048576).toFixed(1), names: names.length, auto: !!area.auto };
         let list = offlineAreas().filter(a => a.id !== id); list.unshift(rec);
         // keep at most 8 automatic areas
-        const autos = list.filter(a => a.auto); if (autos.length > 8) { const drop = autos.slice(8).map(a => a.id); list = list.filter(a => !drop.includes(a.id)); }
+        const autos = list.filter(a => a.auto), drop = autos.slice(8).map(a => a.id); if (drop.length) list = list.filter(a => !drop.includes(a.id));
         offlineSetAreas(list);
+        if (drop.length) await offlineSweep();
         if (!quiet) showMessage(`${area.name} saved for offline use (${rec.mb} MB${names.length ? ', ' + names.length + ' names to search' : ''}).`, 'success');
         offlineRedraw();
         return true;
@@ -3384,6 +3385,30 @@ async function offlineSaveArea(area, quiet) {
         return false;
     } finally { offlineBusy = false; offlineRedraw(); }
 }
+/** V2.5.2: deletes saved pieces of map, and lists of names, that belong to no area in the list. Only those: journeys and
+ *  everything else kept in the same store are left alone. If the list can't be read, nothing is deleted. */
+async function offlineSweep() {
+    let areas = null; try { areas = JSON.parse(localStorage.getItem('stonebotherer_offline_areas') || 'null'); } catch (e) {}
+    if (!Array.isArray(areas) || !areas.every(a => a && a.id && Array.isArray(a.bbox) && a.bbox.length === 4 && a.bbox.every(isFinite))) return -1;
+    try {
+        const cache = await caches.open(OFFLINE_CACHE), keep = new Set(), ids = new Set(areas.map(a => OFFLINE_NAMES_PREFIX + a.id + '.json')); let n = 0;
+        ids.add(OFFLINE_NAMES_PREFIX + 'seen.json');
+        areas.forEach(a => offlineTilesFor(a.bbox, 8, 14).forEach(t => keep.add(t.join('/'))));
+        for (const req of await cache.keys()) {
+            const m = req.url.match(/^https:\/\/tiles\.openfreemap\.org\/.*\/(\d+)\/(\d+)\/(\d+)\.pbf/);
+            if (m ? !keep.has(m[1] + '/' + m[2] + '/' + m[3]) : req.url.startsWith(OFFLINE_NAMES_PREFIX) && !ids.has(req.url)) { if (await cache.delete(req)) n++; }
+        }
+        return n;
+    } catch (e) { return -1; }
+}
+/* once: what was left behind before V2.5.2 */
+async function offlineSweepOnce() {
+    try { if (!('caches' in window) || localStorage.getItem('stonebotherer_offline_swept')) return; } catch (e) { return; }
+    if (offlineBusy) { setTimeout(offlineSweepOnce, 30000); return; }
+    offlineBusy = true;
+    try { if (await offlineSweep() >= 0) localStorage.setItem('stonebotherer_offline_swept', '1'); } catch (e) {} finally { offlineBusy = false; offlineRedraw(); }
+}
+setTimeout(offlineSweepOnce, 20000);
 async function offlineDeleteArea(id) {
     const list = offlineAreas(); const a = list.find(x => x.id === id); if (!a) return;
     const rest = list.filter(x => x.id !== id);
@@ -3486,6 +3511,7 @@ function offlineSettingsHtml() {
                 <button type="button" onclick="offlineShowArea(${a.bbox.join(',')})" class="px-2 py-1 rounded-md border border-sky-700 text-sky-800 text-xs font-bold" style="min-height:44px;">Show</button>
                 <button type="button" onclick="offlineDeleteArea('${a.id}')" class="px-2 py-1 rounded-md border border-red-600 text-red-700 text-xs font-bold" style="min-height:44px;min-width:44px;" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
             </div>`).join('')}</div>
+        <p class="text-sm text-gray-600 mt-2">The app keeps the latest 8 automatic areas. Areas you saved yourself stay until you remove them.</p>
         <p class="text-sm text-gray-600 mt-2">Removing one does not change your plans, places or routes.</p>` : ''}` : ''}`;
 }
 
@@ -6370,7 +6396,7 @@ function renderHelpPage() {
         <h3 class="text-lg font-bold text-primary mb-2 flex items-center gap-2"><i class="fas fa-map-marked-alt"></i> Planning ahead</h3>
         <p class="text-sm text-gray-700"><strong>Just go there.</strong> On the Map, tap <strong>Search</strong>, choose <strong>Place name</strong>, type where you want to look, then tap <strong>Just go there</strong>. The map moves without hiding anything. It takes a town, street or postcode anywhere in the world (these need signal, apart from English towns and names saved on your phone), an OS grid reference such as <em>SW 7654 4321</em>, or coordinates such as <em>50.3388, -5.1425</em>. <i class="fas fa-crosshairs"></i> on the map brings you back to your own position.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Coordinates.</strong> Tap the red plus on the left of the map for a red cross. Move the map so the cross is on a spot: above the map are its coordinates, grid reference, a Google Maps button and the nearest place (your own places count too), with a short red warning when the cross is inside a Scheduled Monument. <strong>Add a place here</strong> saves the spot into your open plan. Tap <strong>Close</strong> when you have finished.</p>
-        <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap <strong>Layers</strong>, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved maps are listed in <strong>Settings</strong>, under <strong>Maps saved on this phone</strong>, where you can show or remove them. They are shared by all your plans. Some save themselves: where you have been, and a place you name a new plan after. Removing one does not change your plans, places or routes.</p>
+        <p class="text-sm text-gray-700 mt-2"><strong>Offline maps.</strong> Tap <strong>Layers</strong>, then <strong>Save the area the map shows</strong>. That area then works with no signal. Saved maps are listed in <strong>Settings</strong>, under <strong>Maps saved on this phone</strong>, where you can show or remove them. They are shared by all your plans. Some save themselves: where you have been, and a place you name a new plan after. The app keeps the latest 8 automatic areas, marked <em>automatic</em>; the others stay until you remove them. Removing one does not change your plans, places or routes.</p>
         <p class="text-sm text-gray-700 mt-2"><strong>Your own places.</strong> Scheduled Monuments are the official Historic England list, each with a list entry id and a red protected boundary. Places you add yourself — a rock outcrop people might like to visit, a layby to park in, a viewpoint — are not Scheduled Monuments and never join that list. On the Map, tap <strong>Place</strong> to save where you are, or <strong>Photo</strong> to save it with a picture. To save somewhere else, tap <strong>Coordinates</strong>, put the cross on the spot and tap <strong>Add a place here</strong>. It goes into your open plan only. Your places show with an ordinary place marker and their name, with no list entry id and no red boundary, and a search lists them too, marked “Your place”. Tap a place, then <strong>Details</strong>: Photos come first, then Notes and the buttons — Mark visited, Favourite, Centre Map, Route to here, Plan to visit, Google Maps to here and Nearest parking. Your places have the same buttons as listed places, except the official Historic England record, which only an official list entry has. Your own place can be renamed and its type changed in its panel, as in Trekta, and <strong>Show QR</strong>, <strong>Share</strong> and the red <strong>Delete</strong> button sit directly at the bottom. Delete asks first, then removes it from your plan and the map; copies of photos already saved in Downloads remain. Official places cannot be deleted. You can add as many photos as you like to a monument or a place: they are shown large, one at a time. Swipe to see the others, or tap one to see it full screen. Tap the dustbin on a photo, then the red Delete button, to remove just that one.</p>
         <p class="text-sm font-bold text-gray-700 mb-1">Taking photos</p>
         <p class="text-sm text-gray-700 mb-3"><strong>Photo</strong> on the map, or <strong>Add Photo</strong> on a card, opens Daze Out's own camera. Tap the round white button, then <strong>Use photo</strong>, or <strong>Take again</strong>. <strong>Light</strong> turns on the phone's light, if it has one. <strong>Gallery</strong> uses photos already on the phone instead: you can pick several at once when adding to a place or a plan, or one from the map. Gallery photos do not get the name, date and position stamp. If the camera will not start, tap <strong>Use the phone's camera</strong>. Photos are made smaller to save space (Settings → Photo Settings).</p>
